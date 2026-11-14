@@ -12,6 +12,8 @@ Patakbuhin sa **Supabase > SQL Editor**, isang beses lang, sunod-sunod:
 8. `chat-pause.sql` — pause ng Support chat *(opsyonal)*
 9. `reply-upgrade.sql` — anonymous replies: sagot ang nagpadala sa'yo ng private song, papunta sa Inbox nila *(recommended)*
 10. `bot-upgrade.sql` — feed bots: extra cute lines, buhay agad ang Browse, at naka-ON na sila *(recommended para lively ang feed)*
+11. `love-letter-upgrade.sql` — Love Letter templates (12 designs, 4 Premium). **v2, secure** — i-run ulit kahit na-run na dati, papalitan nito ang lumang hindi secure na bersyon
+12. `animated-messages-upgrade.sql` — Animated Messages templates (12 animations, 4 Premium). **v2, secure** — i-run ulit kahit na-run na dati
 
 ## Diagnosis / pag-aayos
 - `check-card.sql` — tseke kung kumpleto ang card design setup (print ng OK o MISSING)
