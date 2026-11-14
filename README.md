@@ -1,3 +1,19 @@
+# v15.5: Theme Song sa Love Letter Creator 🎵
+## Anong bago
+Pwede nang maglagay ang users ng **theme song** sa love letter page nila — sila ang bahala kung anong kanta.
+- **Quick picks** — 8 ready-made OPM hits (Tingin, Multo, Dilaw, Binibini, Sana, Raining in Manila, Kathang Isip, Pantropiko). Pindutin lang, magse-search agad.
+- **Search** — pwedeng maghanap ng kahit anong kanta (iTunes Search API: libre, walang API key na kailangan).
+- **Sariling audio link** — pwede ring mag-paste ng sariling .mp3/.m4a link kung ayaw nila ng search results.
+- **Sa recipient page** — kapag binuksan ang letter, automatic na tumutugtog ang song (naka-loop, may play/pause button, at nakikita ang title at artist sa maliit na player).
+- **Sa Creator** — makikita ang 🎵 song tag sa bawat love letter sa listahan, at pwedeng palitan ang song sa Edit.
+## KAILANGAN MONG GAWIN (1 minuto)
+1. Supabase > SQL Editor > New query.
+2. I-paste ang LAHAT ng bagong `sql/love-sites.sql` (v2, may theme song na), tapos Run. Ligtas i-run ulit kahit na-run mo na ang v1 — automatic nitong idadagdag ang song columns.
+3. I-deploy ulit sa Render (Manual Deploy > Deploy latest commit), tapos i-hard refresh.
+Note: walang API key na kailangan — ang song search ay iTunes Search API na libre at keyless.
+
+---
+
 # v15.4: Love Letter Creator — gumawa ng sariling love letter page na may link! 💌
 ## Anong bago
 Bagong feature ang **Love Letter Creator**: hindi na basta templates lang — pwede ka nang gumawa ng BUO mong love letter page at ipasa ang link sa special someone.
