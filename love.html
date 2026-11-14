@@ -26,17 +26,22 @@ h1{font-family:'Caveat',cursive;font-size:2rem;font-weight:700}
 .letter .to{color:var(--sub);font-size:.85rem;margin-bottom:12px}
 .letter .msg{font-family:'Caveat',cursive;font-size:1.55rem;line-height:1.4;white-space:pre-wrap;word-wrap:break-word}
 .letter .from{color:var(--sub);font-size:.82rem;margin-top:18px}
+.player{display:none;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:10px 16px;margin-top:18px}
+.player .pp{width:40px;height:40px;border-radius:50%;border:none;background:var(--accent);color:#fff;font-size:15px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.player .pt{min-width:0;text-align:left}
+.player .pt b{display:block;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .pt span{color:var(--sub);font-size:.75rem}
 .quizbox{display:none;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 24px;box-shadow:0 14px 40px rgba(0,0,0,.14)}
 .quizbox h2{font-family:'Caveat',cursive;font-size:1.6rem;margin-bottom:6px}
 .quizbox p{color:var(--sub);font-size:.85rem;margin-bottom:14px}
-input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:.95rem;background:var(--card);color:var(--ink)}
-input:focus{outline:none;border-color:var(--accent)}
+input,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:.95rem;background:var(--card);color:var(--ink)}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)}
 .btn{display:inline-flex;align-items:center;justify-content:center;border:none;border-radius:999px;padding:13px 26px;font:inherit;font-weight:700;font-size:.95rem;cursor:pointer;background:var(--accent);color:#fff;width:100%;margin-top:14px}
 .qerr{color:#e5484d;font-size:.85rem;margin-top:10px;display:none}
 .replybox{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;text-align:left}
 .replybox h3{font-size:1rem;margin-bottom:10px}
 .replybox input,.replybox textarea{margin-bottom:10px;background:var(--bg)}
-textarea{min-height:80px;resize:vertical;font:inherit;font-size:.95rem}
+textarea{min-height:80px;resize:vertical}
 .rdone{display:none;text-align:center;color:var(--sub);font-size:.9rem;padding:10px}
 .shake{animation:sh .4s}
 @keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -67,6 +72,10 @@ textarea{min-height:80px;resize:vertical;font:inherit;font-size:.95rem}
   <div class="to" id="lTo"></div>
   <div class="msg" id="lMsg"></div>
   <div class="from" id="lFrom">— with love, from someone special</div>
+  <div class="player" id="player">
+   <button class="pp" id="ppBtn" aria-label="Play or pause the theme song">▶</button>
+   <div class="pt"><b id="pTitle"></b><span id="pArtist"></span></div>
+  </div>
   <div class="days" id="lDays"></div>
  </div>
 
@@ -91,6 +100,7 @@ textarea{min-height:80px;resize:vertical;font:inherit;font-size:.95rem}
 'use strict';
 var C=window.APP_CONFIG||{};
 var slug=new URLSearchParams(location.search).get('s');
+var audio=null,playing=false;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function rpc(fn,body){
@@ -109,15 +119,30 @@ function hearts(n){
   }
   setTimeout(function(){box.innerHTML='';},8000);
 }
+function startSong(url,title,artist){
+  try{
+    audio=new Audio(url);audio.loop=true;audio.volume=0.85;
+    $('pTitle').textContent=title||'Theme song';
+    $('pArtist').textContent=artist||'';
+    $('player').style.display='flex';
+    var p=audio.play();if(p&&p.catch)p.catch(function(){/* autoplay blocked, user can tap */});
+    playing=true;$('ppBtn').textContent='⏸';
+  }catch(e){}
+}
+$('ppBtn').onclick=function(){
+  if(!audio)return;
+  if(playing){audio.pause();playing=false;$('ppBtn').textContent='▶';}
+  else{audio.play().catch(function(){});playing=true;$('ppBtn').textContent='⏸';}
+};
 function openLetter(d){
   $('env').style.display='none';$('quiz').style.display='none';
   $('lTo').textContent=d.recipient_name?('Para kay '+d.recipient_name+':'):'';
   $('lMsg').textContent=d.message;
-  $('lTitle')&&0;
   $('lDays').textContent=d.expires_at?('⏳ This letter expires on '+new Date(d.expires_at).toLocaleString()):'';
   $('letter').style.display='block';
   $('replyBox').style.display='block';
   hearts(24);
+  if(d.song_url)startSong(d.song_url,d.song_title,d.song_artist);
 }
 if(!slug){
   $('loading').style.display='none';$('gone').style.display='block';
