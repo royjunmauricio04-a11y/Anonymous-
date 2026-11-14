@@ -25,6 +25,16 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--pink)}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
 .chip.on{border-color:var(--pink);background:var(--pink);color:#fff}
 .chip.lock{opacity:.6}
+.srow{display:flex;gap:8px;margin-top:8px}
+.srow input{flex:1}
+.srow .btn{margin-top:0;width:auto;padding:10px 16px}
+.sres{margin-top:8px}
+.sres .sr{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-top:6px;font-size:.85rem}
+.sres .sr b{display:block;font-size:.88rem}
+.sres .sr span{color:var(--sub);font-size:.78rem}
+.sres .sr button{margin-left:auto;flex-shrink:0}
+.picked{margin-top:10px;background:#e9f9ef;border:1px solid #bfe8d0;color:#12734a;border-radius:12px;padding:10px 12px;font-size:.85rem;display:none}
+.picked button{float:right;background:none;border:none;color:#12734a;font-weight:700;cursor:pointer;font-size:.8rem}
 .site{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
 .site b{font-size:.95rem}
 .site .meta{color:var(--sub);font-size:.8rem;margin:4px 0 8px}
@@ -42,7 +52,7 @@ a{color:var(--pink)}
 </style></head><body>
 <div id="app">
  <h1>Love Letter Creator 💌</h1>
- <p class="sub">Gumawa ng sariling love letter page. I-send ang link sa special someone — pwede siyang mag-quiz, mag-reply, at pwede mong takdaan ng expiration.</p>
+ <p class="sub">Gumawa ng sariling love letter page na may theme song. I-send ang link sa special someone — may quiz, reply, at expiration pa.</p>
 
  <div class="box" id="formBox">
   <div class="msg" id="msg"></div>
@@ -54,6 +64,14 @@ a{color:var(--pink)}
   <textarea id="fMsg" maxlength="5000" placeholder="I-type ang love letter mo dito..."></textarea>
   <label>Theme</label>
   <div class="chips" id="themes"></div>
+  <label>Theme song (optional) 🎵 — pipiliin mo, ikaw bahala</label>
+  <div class="chips" id="songPresets"></div>
+  <div class="srow">
+   <input id="songSearch" placeholder="Maghanap ng kanta (hal. Dilaw Maki)...">
+   <button class="btn small" id="songBtn" type="button">Search</button>
+  </div>
+  <div class="sres" id="songResults"></div>
+  <div class="picked" id="songPick"></div>
   <label>Quiz (optional) — tanong bago niya mabuksan ang letter</label>
   <input id="fQuizQ" maxlength="200" placeholder="Hal: Anong petsa tayo nag-kilala?">
   <input id="fQuizA" maxlength="100" placeholder="Sagot (kahit anong case)" style="margin-top:8px">
@@ -84,26 +102,28 @@ a{color:var(--pink)}
 'use strict';
 var C=window.APP_CONFIG||{};var AUTH='anon-auth';
 var THEMES=[['rose','Rose','free'],['midnight','Midnight','free'],['ocean','Ocean','free'],['sunset','Sunset','free'],['royal','Royal 👑','prem'],['aurora','Aurora 👑','prem'],['eternal','Eternal 👑','prem']];
+var PRESETS=['Tingin Cup of Joe','Multo Cup of Joe','Dilaw Maki','Binibini Zack Tabudlo','Sana I Belong to the Zoo','Raining in Manila Lola Amour','Kathang Isip Ben&Ben','Pantropiko BINI'];
 var curTheme='rose',editing=null,sites=[];
+var song={title:'',artist:'',url:''};
 function $(i){return document.getElementById(i)}
 function sess(){try{return JSON.parse(localStorage.getItem(AUTH))||JSON.parse(sessionStorage.getItem(AUTH))||null}catch(e){return null}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function showMsg(t,ok){var m=$('msg');m.textContent=t;m.className='msg '+(ok?'ok':'err')}
+function showMsg(t,ok){var m=$('msg');m.textContent=t;m.className='msg '+(ok?'ok':'err');if(ok)setTimeout(function(){m.className='msg';},8000);}
 function link(slug){return (C.SITE_URL||location.origin).replace(/\/+$/,'')+'/love.html?s='+encodeURIComponent(slug)}
-function api(fn,body,insecure){
+function api(fn,body){
   var s=sess();
   var h={'Content-Type':'application/json','apikey':C.SUPABASE_KEY};
   if(s&&s.access_token)h['Authorization']='Bearer '+s.access_token;
   return fetch(C.SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body||{})}).then(function(r){
-    return r.text().then(function(t){var d=null;try{d=t?JSON.parse(t):null}catch(e){}
-      if(!r.ok){var code='';try{code=JSON.parse(t).message||''}catch(e){}
-        throw{status:r.status,text:t};}
-      return d;});
+    return r.text().then(function(t){
+      if(!r.ok)throw{status:r.status,text:t};
+      return t?JSON.parse(t):null;});
   });
 }
 function friendly(e){
   var t=(e&&e.text)||'';if(t.indexOf('free_site_limit')>-1)return 'Free limit: 2 active love letters lang. Mag-Premium para sa hanggang 20.';
   if(t.indexOf('premium_theme')>-1)return 'Ang theme na yan ay para sa Premium users lang.';
+  if(t.indexOf('bad_song')>-1)return 'May mali ang song link (dapat https:// at hindi mahigit 600 characters).';
   if(t.indexOf('expiry_limit')>-1)return 'Free accounts: hanggang 30 days lang ang expiration. Premium: hanggang 1 year o never.';
   if(t.indexOf('bad_message')>-1)return 'May mali sa message (1-5000 characters).';
   if(t.indexOf('login_required')>-1||((e&&e.status)===401))return 'Nag-expire ang login mo. Balik ka sa app at mag-login ulit.';
@@ -119,6 +139,41 @@ function renderThemes(){
     box.appendChild(b);
   });
 }
+function renderPick(){
+  var p=$('songPick');
+  if(!song.url&&!song.title){p.style.display='none';p.innerHTML='';return;}
+  p.style.display='block';
+  p.innerHTML='🎵 <b>'+esc(song.title||'Custom song')+'</b>'+(song.artist?' · '+esc(song.artist):'')+'<button type="button" id="songClear">Remove</button>';
+  $('songClear').onclick=function(){song={title:'',artist:'',url:''};$('fSongUrl')&&0;renderPick();};
+}
+function searchSongs(term){
+  if(!term)return;
+  $('songBtn').disabled=true;$('songResults').innerHTML='<div class="sr">Searching...</div>';
+  fetch('https://itunes.apple.com/search?term='+encodeURIComponent(term)+'&media=music&entity=song&limit=8')
+    .then(function(r){return r.json();})
+    .then(function(d){
+      var box=$('songResults');box.innerHTML='';
+      (d.results||[]).forEach(function(s){
+        if(!s.previewUrl)return;
+        var row=document.createElement('div');row.className='sr';
+        row.innerHTML='<span style="font-size:1.1rem">🎵</span><div><b>'+esc(s.trackName)+'</b><span>'+esc(s.artistName)+'</span></div>';
+        var b=document.createElement('button');b.type='button';b.className='btn small';b.textContent='Use';
+        b.onclick=function(){song={title:s.trackName,artist:s.artistName,url:s.previewUrl};renderPick();box.innerHTML='';$('songSearch').value='';};
+        row.appendChild(b);box.appendChild(row);
+      });
+      if(!box.children.length)box.innerHTML='<div class="sr">Walang nahanap. Try another search o i-paste ang sarili mong audio link sa ibaba.</div>';
+    })
+    .catch(function(){$('songResults').innerHTML='<div class="sr">Search failed. Check your connection.</div>';})
+    .then(function(){$('songBtn').disabled=false;});
+}
+function renderPresets(){
+  var box=$('songPresets');box.innerHTML='';
+  PRESETS.forEach(function(t){
+    var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t.split(' ')[0];
+    b.onclick=function(){$('songSearch').value=t;searchSongs(t);};
+    box.appendChild(b);
+  });
+}
 function loadSites(){
   api('get_my_love_sites').then(function(d){sites=d||[];renderList();}).catch(function(e){showMsg(friendly(e));});
 }
@@ -131,6 +186,7 @@ function renderList(){
     var exp=s.expires_at?new Date(s.expires_at).toLocaleDateString():'never';
     d.innerHTML='<b>'+esc(s.title)+'</b>'+(s.is_active?'':'<span class="tag">paused</span>')+
       (s.quiz_question?'<span class="tag">quiz</span>':'')+
+      (s.song_title?'<span class="tag">🎵 '+esc(s.song_title)+'</span>':'')+
       '<div class="meta">👁 '+s.views+' views · 💬 '+s.reply_count+' replies · exp: '+esc(exp)+'</div>'+
       '<div class="slink">'+esc(link(s.slug))+'</div>'+
       '<div class="row">'+
@@ -157,7 +213,8 @@ function renderList(){
       editing=s.id;
       $('fTitle').value=s.title||'';$('fTo').value=s.recipient_name||'';$('fMsg').value=s.message||'';
       $('fQuizQ').value=s.quiz_question||'';$('fQuizA').value='';
-      curTheme=s.theme||'rose';renderThemes();
+      song={title:s.song_title||'',artist:s.song_artist||'',url:s.song_url||''};
+      curTheme=s.theme||'rose';renderThemes();renderPick();
       $('saveBtn').textContent='Save changes';$('cancelEdit').hidden=false;
       window.scrollTo({top:0,behavior:'smooth'});
     };
@@ -172,27 +229,28 @@ function renderList(){
     L.appendChild(d);
   });
 }
-$('cancelEdit').onclick=function(){editing=null;$('saveBtn').textContent='Create love letter page';$('cancelEdit').hidden=true;$('fTitle').value='';$('fTo').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';curTheme='rose';renderThemes();};
+$('songBtn').onclick=function(){searchSongs($('songSearch').value.trim());};
+$('songSearch').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchSongs($('songSearch').value.trim());}});
+$('cancelEdit').onclick=function(){editing=null;song={title:'',artist:'',url:''};renderPick();$('saveBtn').textContent='Create love letter page';$('cancelEdit').hidden=true;$('fTitle').value='';$('fTo').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';curTheme='rose';renderThemes();};
 $('saveBtn').onclick=function(){
   var msg=$('fMsg').value.trim();
   if(!msg){showMsg('Isulat muna ang message.');return;}
   var days=parseInt($('fDays').value,10)||0;
-  var base={p_title:$('fTitle').value.trim(),p_recipient:$('fTo').value.trim(),p_message:msg,p_theme:curTheme,p_quiz_question:$('fQuizQ').value.trim(),p_quiz_answer:$('fQuizA').value.trim()};
+  var base={p_title:$('fTitle').value.trim(),p_recipient:$('fTo').value.trim(),p_message:msg,p_theme:curTheme,p_quiz_question:$('fQuizQ').value.trim(),p_quiz_answer:$('fQuizA').value.trim(),p_song_title:song.title,p_song_artist:song.artist,p_song_url:song.url};
   $('saveBtn').disabled=true;
   var p;
   if(editing){
-    var eb=base;p_days:0;
-    eb.p_id=editing;eb.p_days=days;
+    var eb=base;eb.p_id=editing;eb.p_days=days;
     p=api('update_love_site',eb).then(function(){editing=null;$('saveBtn').textContent='Create love letter page';$('cancelEdit').hidden=true;return 'Na-save ang changes!';});
   }else{
-    p=api('create_love_site',base).then(function(r){$('fTitle').value='';$('fTo').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';return 'Gawa na ang page! 💕 Link: '+link(r.slug);});
+    p=api('create_love_site',base).then(function(r){$('fTitle').value='';$('fTo').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';song={title:'',artist:'',url:''};renderPick();return 'Gawa na ang page! 💕 Link: '+link(r.slug);});
   }
   p.then(function(t){showMsg(t,true);$('saveBtn').disabled=false;loadSites();}).catch(function(e){showMsg(friendly(e));$('saveBtn').disabled=false;});
 };
 var s=sess();
 if(!s||!s.access_token){
   document.getElementById('app').innerHTML='<div class="center"><h1>Love Letter Creator 💌</h1><p class="sub">Mag-login ka muna sa Anonymous app, tapos balik ka dito.</p><button class="btn" onclick="location.href=\'index.html\'">Open Anonymous</button></div>';
-}else{renderThemes();loadSites();}
+}else{renderThemes();renderPresets();renderPick();loadSites();}
 })();
 </script>
 </body></html>
