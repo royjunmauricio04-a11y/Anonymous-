@@ -170,7 +170,13 @@
     </button>
    </div>
    
-   <h3 class="pf-h">Safety</h3>
+   <!-- Love Letter Creator -->
+   <div class="love-letters" id="loveCreatorSection">
+    <h3 class="pf-h">Love Letter Creator</h3>
+    <p class="sub" style="margin:0 0 12px">Make your own love letter page with a secret link, a quiz, and a reply box. Send the link to someone special!</p>
+    <button type="button" class="btn full" id="loveCreatorBtn">Open Love Letter Creator &rarr;</button>
+   </div>
+      <h3 class="pf-h">Safety</h3>
    <div class="pf-safety"><p class="sub" id="blkTxt" style="margin:0 0 10px"></p><button type="button" class="btn ghost small" id="unblockAll" hidden>Unblock everyone</button></div>
    <div class="pf-boost">
     <div class="pf-bt"><b>Complete your profile</b><em id="pfPct">0%</em></div>
@@ -323,6 +329,7 @@
 <script src="card-style.js"></script>
 <script src="app.js"></script>
 <script>
+var lcB=document.getElementById('loveCreatorBtn');if(lcB)lcB.onclick=function(){location.href='love-create.html';};
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js').catch(function () {});
