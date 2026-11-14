@@ -1,3 +1,22 @@
+# v15.3: Security fix sa Love Letter at Animated Messages (IMPORTANTE: i-run ang SQL)
+## Ano ang problema
+May butas sa seguridad ang dalawang SQL files na ginawa noong v15 (`love-letter-upgrade.sql` at `animated-messages-upgrade.sql`):
+- Kahit sino na hindi naka-login ay pwedeng i-unlock ang mga **Premium** templates (Royal Love, Diamond, Eternal Love, Secret Admirer, Rose Petals, Fireworks, Golden Letter, Vintage Scroll) para sa KAHIT ANONG account, gamit lang ang tamang utos. Hindi naka-check ng server kung totoong Premium ang user.
+- Kahit sino ay pwedeng direktang magbago ng laman ng mga table (i-unlock ang lahat, baguhin ang mga naka-save na template ng ibang tao).
+## Ano ang inayos (sql/love-letter-upgrade.sql at sql/animated-messages-upgrade.sql, bagong bersyon)
+- **RLS (Row Level Security):** ang bawat user ay nakakakita lang at nakakagalaw lang ng sarili niyang data. Bawal na ang direktang pagsulat ng bisita sa mga table.
+- **auth.uid() sa server:** ang mga function (unlock, activate, get, record) ay gumagamit na ng tunay na naka-login na user mula sa server, hindi na tinatanggap ang sinasabi ng app. Walang malay na bisita = wala siyang makukuha.
+- **Totoong Premium check sa server:** bago i-unlock ang Premium template, tinitingnan ng server ang `premium` table (galing sa `premium-upgrade.sql`). Kung hindi active ang Premium o trial, hindi matutuloy ang unlock.
+- Idinagdag din sa `sql/README.md` ang dalawang files na ito sa tamang pagkakasunod (steps 11-12).
+## KAILANGAN MONG GAWIN (1-2 minuto)
+1. Supabase > SQL Editor > New query.
+2. I-paste ang LAHAT ng bagong `sql/love-letter-upgrade.sql`, tapos Run. Hintayin ang Success.
+3. I-paste ang LAHAT ng bagong `sql/animated-messages-upgrade.sql`, tapos Run. Ligtas i-run ulit kahit na-run na dati.
+4. I-deploy ulit sa Render (Manual Deploy > Deploy latest commit), tapos i-hard refresh.
+Walang binago sa app.js, index.html o style.css: pareho pa rin ang itsura at takbo ng app, secure na lang ang likod.
+
+---
+
 # v15.2: Inalis ang link box sa Profile (mas malinis)
 ## Ano ang binago (index.html, app.js)
 - Inalis sa Profile tab ang lumang link box: ang "This is your link..." na teksto, ang link mismo, at ang Facebook / "Share to IG, Messenger, more" / "Share link as story" na buttons.
