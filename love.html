@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A letter for you 💌</title>
+<meta name="theme-color" content="#E5334B">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;color:var(--ink);background:var(--bg);transition:background .6s}
+:root{--bg:#ffeef1;--card:#fff;--ink:#3a2a2e;--sub:#9a8489;--accent:#E5334B;--line:#f3dfe2}
+body.t-midnight{--bg:#141425;--card:#1f1f35;--ink:#f0eaff;--sub:#9a93b8;--accent:#b9a0ff;--line:#33325a}
+body.t-ocean{--bg:#e4f2fd;--card:#fff;--ink:#1d3a52;--sub:#6f8aa3;--accent:#2b7fc9;--line:#cfe6f8}
+body.t-sunset{--bg:#fff1e0;--card:#fff;--ink:#5a2d1e;--sub:#b08268;--accent:#f06d3c;--line:#ffe0c4}
+body.t-royal{--bg:#1c1030;--card:#2a1a45;--ink:#f6ecd2;--sub:#b3a08a;--accent:#ffd700;--line:#453063}
+body.t-aurora{--bg:linear-gradient(160deg,#0f2b2e,#22304f 55%,#3a2a55);--card:#183238;--ink:#e8fff6;--sub:#8fb8ad;--accent:#4de3c0;--line:#2c5450}
+body.t-eternal{--bg:#0c0c0c;--card:#161616;--ink:#ffd700;--sub:#a8924a;--accent:#ffd700;--line:#3a3320}
+.wrap{max-width:480px;width:100%;text-align:center}
+.envelope{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:38px 24px;box-shadow:0 14px 40px rgba(0,0,0,.14);cursor:pointer;transition:transform .25s}
+.envelope:active{transform:scale(.98)}
+.seal{width:74px;height:74px;border-radius:50%;background:var(--accent);color:#fff;font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+h1{font-family:'Caveat',cursive;font-size:2rem;font-weight:700}
+.hint{color:var(--sub);font-size:.88rem;margin-top:10px}
+.letter{display:none;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 24px;box-shadow:0 14px 40px rgba(0,0,0,.14);text-align:left}
+.letter .to{color:var(--sub);font-size:.85rem;margin-bottom:12px}
+.letter .msg{font-family:'Caveat',cursive;font-size:1.55rem;line-height:1.4;white-space:pre-wrap;word-wrap:break-word}
+.letter .from{color:var(--sub);font-size:.82rem;margin-top:18px}
+.quizbox{display:none;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 24px;box-shadow:0 14px 40px rgba(0,0,0,.14)}
+.quizbox h2{font-family:'Caveat',cursive;font-size:1.6rem;margin-bottom:6px}
+.quizbox p{color:var(--sub);font-size:.85rem;margin-bottom:14px}
+input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:.95rem;background:var(--card);color:var(--ink)}
+input:focus{outline:none;border-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:none;border-radius:999px;padding:13px 26px;font:inherit;font-weight:700;font-size:.95rem;cursor:pointer;background:var(--accent);color:#fff;width:100%;margin-top:14px}
+.qerr{color:#e5484d;font-size:.85rem;margin-top:10px;display:none}
+.replybox{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;text-align:left}
+.replybox h3{font-size:1rem;margin-bottom:10px}
+.replybox input,.replybox textarea{margin-bottom:10px;background:var(--bg)}
+textarea{min-height:80px;resize:vertical;font:inherit;font-size:.95rem}
+.rdone{display:none;text-align:center;color:var(--sub);font-size:.9rem;padding:10px}
+.shake{animation:sh .4s}
+@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.ht{position:absolute;bottom:-40px;font-size:22px;animation:rise linear forwards;opacity:.9}
+@keyframes rise{to{transform:translateY(-110vh) rotate(40deg);opacity:0}}
+.center{text-align:center;padding:40px 16px;color:var(--sub)}
+.days{color:var(--sub);font-size:.78rem;margin-top:16px}
+</style></head><body>
+<div class="wrap" id="wrap">
+ <div class="center" id="loading">Opening your letter...</div>
+
+ <div class="envelope" id="env" style="display:none">
+  <div class="seal">💌</div>
+  <h1 id="envTitle">You got a letter</h1>
+  <div class="hint">Tap to open</div>
+ </div>
+
+ <div class="quizbox" id="quiz" style="display:none">
+  <h2>Wait! 🤫</h2>
+  <p id="quizQ">May tanong muna bago mo mabuksan ang letter.</p>
+  <input id="quizA" placeholder="Your answer..." autocomplete="off">
+  <div class="qerr" id="qErr">Wrong answer, try again 😜</div>
+  <button class="btn" id="quizBtn">Unlock the letter</button>
+ </div>
+
+ <div class="letter" id="letter">
+  <div class="to" id="lTo"></div>
+  <div class="msg" id="lMsg"></div>
+  <div class="from" id="lFrom">— with love, from someone special</div>
+  <div class="days" id="lDays"></div>
+ </div>
+
+ <div class="replybox" id="replyBox" style="display:none">
+  <h3>Reply to this letter 💬</h3>
+  <input id="rName" placeholder="Your name (optional)" maxlength="40">
+  <textarea id="rMsg" placeholder="Write your reply..." maxlength="1000"></textarea>
+  <button class="btn" id="rBtn">Send reply</button>
+  <div class="qerr" id="rErr"></div>
+  <div class="rdone" id="rDone">Na-send ang reply! 💕</div>
+ </div>
+
+ <div class="center" id="gone" style="display:none">
+  <h1 style="font-family:'Caveat',cursive;color:var(--ink)">💔</h1>
+  <p id="goneTxt">This letter no longer exists or has expired.</p>
+ </div>
+</div>
+<div class="hearts" id="hearts"></div>
+<script src="config.js"></script>
+<script>
+(function(){
+'use strict';
+var C=window.APP_CONFIG||{};
+var slug=new URLSearchParams(location.search).get('s');
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function rpc(fn,body){
+  return fetch(C.SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':C.SUPABASE_KEY},body:JSON.stringify(body||{})})
+    .then(function(r){return r.text().then(function(t){if(!r.ok)throw{status:r.status};return t?JSON.parse(t):null;});});
+}
+function hearts(n){
+  var box=$('hearts');
+  for(var i=0;i<n;i++){
+    var s=document.createElement('span');s.className='ht';
+    s.textContent=['💗','💖','💕','❤️','✨','🌹'][Math.floor(Math.random()*6)];
+    s.style.left=Math.random()*100+'%';
+    s.style.animationDuration=(3+Math.random()*3)+'s';
+    s.style.animationDelay=(Math.random()*1.5)+'s';
+    box.appendChild(s);
+  }
+  setTimeout(function(){box.innerHTML='';},8000);
+}
+function openLetter(d){
+  $('env').style.display='none';$('quiz').style.display='none';
+  $('lTo').textContent=d.recipient_name?('Para kay '+d.recipient_name+':'):'';
+  $('lMsg').textContent=d.message;
+  $('lTitle')&&0;
+  $('lDays').textContent=d.expires_at?('⏳ This letter expires on '+new Date(d.expires_at).toLocaleString()):'';
+  $('letter').style.display='block';
+  $('replyBox').style.display='block';
+  hearts(24);
+}
+if(!slug){
+  $('loading').style.display='none';$('gone').style.display='block';
+  $('goneTxt').textContent='Missing letter link.';
+}else{
+  rpc('get_love_site',{p_slug:slug}).then(function(d){
+    $('loading').style.display='none';
+    if(!d||!d.found){$('gone').style.display='block';return;}
+    if(d.expired){$('gone').style.display='block';$('goneTxt').textContent='This letter has expired. ⏳';return;}
+    document.title=(d.title||'A letter for you')+' 💌';
+    $('envTitle').textContent=d.title||'You got a letter';
+    if(d.theme&&d.theme!=='rose')document.body.className='t-'+d.theme;
+    if(d.quiz_question){
+      $('quizQ').textContent=d.quiz_question;
+      $('quiz').style.display='block';
+      $('quizBtn').onclick=function(){
+        rpc('check_love_site_quiz',{p_slug:slug,p_answer:$('quizA').value}).then(function(ok){
+          if(ok){openLetter(d);}else{$('qErr').style.display='block';$('quiz').classList.add('shake');setTimeout(function(){$('quiz').classList.remove('shake');},450);}
+        }).catch(function(){$('qErr').style.display='block';});
+      };
+      $('quizA').addEventListener('keydown',function(e){if(e.key==='Enter')$('quizBtn').click();});
+    }else{
+      $('env').style.display='block';
+      $('env').onclick=function(){openLetter(d);};
+    }
+  }).catch(function(){$('loading').style.display='none';$('gone').style.display='block';});
+}
+$('rBtn').onclick=function(){
+  var t=$('rMsg').value.trim();
+  if(!t){$('rErr').textContent='Isulat muna ang reply mo.';$('rErr').style.display='block';return;}
+  $('rBtn').disabled=true;
+  rpc('reply_love_site',{p_slug:slug,p_name:$('rName').value.trim(),p_text:t}).then(function(){
+    $('replyBox').style.display='none';$('rDone').style.display='block';hearts(14);
+  }).catch(function(){$('rErr').textContent='May problema. Try again.';$('rErr').style.display='block';$('rBtn').disabled=false;});
+};
+})();
+</script>
+</body></html>
