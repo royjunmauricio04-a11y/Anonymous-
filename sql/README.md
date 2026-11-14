@@ -14,6 +14,7 @@ Patakbuhin sa **Supabase > SQL Editor**, isang beses lang, sunod-sunod:
 10. `bot-upgrade.sql` — feed bots: extra cute lines, buhay agad ang Browse, at naka-ON na sila *(recommended para lively ang feed)*
 11. `love-letter-upgrade.sql` — Love Letter templates (12 designs, 4 Premium). **v2, secure** — i-run ulit kahit na-run na dati, papalitan nito ang lumang hindi secure na bersyon
 12. `animated-messages-upgrade.sql` — Animated Messages templates (12 animations, 4 Premium). **v2, secure** — i-run ulit kahit na-run na dati
+13. `love-sites.sql` — Love Letter Creator: sariling love letter page na may link, quiz, reply, at expiration *(bagong feature, kailangan i-run para gumana)*
 
 ## Diagnosis / pag-aayos
 - `check-card.sql` — tseke kung kumpleto ang card design setup (print ng OK o MISSING)
