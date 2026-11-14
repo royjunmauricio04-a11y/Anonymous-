@@ -1,9 +1,8 @@
 -- =====================================================================
--- LOVE SITES (Love Letter Creator) — run once in Supabase > SQL Editor.
--- Safe to run again (idempotent). Requires premium-upgrade.sql (for the
--- premium table + _is_premium helper).
--- Features: create your own love letter page with a share link,
--- optional quiz gate, recipient replies, expiration, premium themes.
+-- LOVE SITES v2 (Love Letter Creator + Theme Song) — Supabase > SQL Editor.
+-- Safe to run again (idempotent). Requires premium-upgrade.sql.
+-- NEW in v2: theme song (song_title, song_artist, song_url) — the song
+-- plays on the recipient's page when they open the letter.
 -- =====================================================================
 
 -- ---------- tables ----------
@@ -15,6 +14,9 @@ CREATE TABLE IF NOT EXISTS love_sites (
     recipient_name TEXT,
     message TEXT NOT NULL,
     theme TEXT NOT NULL DEFAULT 'rose',
+    song_title TEXT,
+    song_artist TEXT,
+    song_url TEXT,
     quiz_question TEXT,
     quiz_answer TEXT,
     expires_at TIMESTAMPTZ,
@@ -24,6 +26,11 @@ CREATE TABLE IF NOT EXISTS love_sites (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- upgrade path kung na-run mo na ang lumang bersyon
+ALTER TABLE love_sites ADD COLUMN IF NOT EXISTS song_title TEXT;
+ALTER TABLE love_sites ADD COLUMN IF NOT EXISTS song_artist TEXT;
+ALTER TABLE love_sites ADD COLUMN IF NOT EXISTS song_url TEXT;
 
 CREATE TABLE IF NOT EXISTS love_site_replies (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -62,7 +69,8 @@ LANGUAGE sql VOLATILE AS $$
     SELECT substr(md5(random()::text || clock_timestamp()::text), 1, 10);
 $$;
 
--- ---------- create a love site ----------
+-- ---------- create a love site (may theme song na) ----------
+DROP FUNCTION IF EXISTS create_love_site(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER);
 CREATE OR REPLACE FUNCTION create_love_site(
     p_title TEXT,
     p_recipient TEXT,
@@ -70,7 +78,10 @@ CREATE OR REPLACE FUNCTION create_love_site(
     p_theme TEXT,
     p_quiz_question TEXT,
     p_quiz_answer TEXT,
-    p_days INTEGER
+    p_days INTEGER,
+    p_song_title TEXT,
+    p_song_artist TEXT,
+    p_song_url TEXT
 )
 RETURNS JSON
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -90,6 +101,11 @@ BEGIN
     IF p_theme IS NOT NULL AND p_theme IN ('royal','aurora','eternal') AND NOT v_premium THEN
         RAISE EXCEPTION 'premium_theme' USING ERRCODE = 'P0001';
     END IF;
+    IF p_song_url IS NOT NULL AND btrim(p_song_url) <> '' THEN
+        IF char_length(p_song_url) > 600 OR left(btrim(p_song_url), 4) <> 'http' THEN
+            RAISE EXCEPTION 'bad_song' USING ERRCODE = '22023';
+        END IF;
+    END IF;
     IF NOT v_premium THEN
         IF (SELECT count(*) FROM love_sites WHERE owner_id = v_user AND is_active) >= 2 THEN
             RAISE EXCEPTION 'free_site_limit' USING ERRCODE = 'P0001';
@@ -104,12 +120,16 @@ BEGIN
         v_slug := ls_new_slug();
         BEGIN
             INSERT INTO love_sites (owner_id, slug, title, recipient_name, message, theme,
+                                    song_title, song_artist, song_url,
                                     quiz_question, quiz_answer, expires_at)
             VALUES (v_user, v_slug,
                     COALESCE(NULLIF(btrim(p_title), ''), 'A letter for you'),
                     NULLIF(btrim(p_recipient), ''),
                     btrim(p_message),
                     COALESCE(NULLIF(btrim(p_theme), ''), 'rose'),
+                    NULLIF(btrim(p_song_title), ''),
+                    NULLIF(btrim(p_song_artist), ''),
+                    NULLIF(btrim(p_song_url), ''),
                     NULLIF(btrim(p_quiz_question), ''),
                     NULLIF(btrim(p_quiz_answer), ''),
                     CASE WHEN COALESCE(p_days, 0) > 0 THEN NOW() + make_interval(days => p_days) ELSE NULL END)
@@ -124,7 +144,7 @@ BEGIN
 END;
 $$;
 
--- ---------- my sites ----------
+-- ---------- my sites (kasama ang song info) ----------
 CREATE OR REPLACE FUNCTION get_my_love_sites()
 RETURNS JSON
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -133,7 +153,9 @@ BEGIN
     IF auth.uid() IS NULL THEN RETURN '[]'::json; END IF;
     SELECT COALESCE(json_agg(json_build_object(
         'id', s.id, 'slug', s.slug, 'title', s.title, 'recipient_name', s.recipient_name,
-        'message', s.message, 'theme', s.theme, 'quiz_question', s.quiz_question,
+        'message', s.message, 'theme', s.theme,
+        'song_title', s.song_title, 'song_artist', s.song_artist, 'song_url', s.song_url,
+        'quiz_question', s.quiz_question,
         'expires_at', s.expires_at, 'views', s.views, 'reply_count', s.reply_count,
         'is_active', s.is_active, 'created_at', s.created_at
     ) ORDER BY s.created_at DESC), '[]'::json)
@@ -143,10 +165,12 @@ BEGIN
 END;
 $$;
 
--- ---------- update (owner only) ----------
+-- ---------- update (owner only, may song na rin) ----------
+DROP FUNCTION IF EXISTS update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, BOOLEAN);
 CREATE OR REPLACE FUNCTION update_love_site(
     p_id UUID, p_title TEXT, p_recipient TEXT, p_message TEXT, p_theme TEXT,
-    p_quiz_question TEXT, p_quiz_answer TEXT, p_days INTEGER, p_is_active BOOLEAN
+    p_quiz_question TEXT, p_quiz_answer TEXT, p_days INTEGER, p_is_active BOOLEAN,
+    p_song_title TEXT, p_song_artist TEXT, p_song_url TEXT
 )
 RETURNS VOID
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -163,6 +187,11 @@ BEGIN
     IF p_message IS NOT NULL AND (btrim(p_message) = '' OR char_length(p_message) > 5000) THEN
         RAISE EXCEPTION 'bad_message' USING ERRCODE = '22023';
     END IF;
+    IF p_song_url IS NOT NULL AND btrim(p_song_url) <> '' THEN
+        IF char_length(p_song_url) > 600 OR left(btrim(p_song_url), 4) <> 'http' THEN
+            RAISE EXCEPTION 'bad_song' USING ERRCODE = '22023';
+        END IF;
+    END IF;
     IF p_days IS NOT NULL THEN
         IF NOT v_premium AND p_days > 30 THEN RAISE EXCEPTION 'expiry_limit' USING ERRCODE = 'P0001'; END IF;
         IF v_premium AND p_days > 3650 THEN RAISE EXCEPTION 'expiry_limit' USING ERRCODE = '22023'; END IF;
@@ -173,6 +202,9 @@ BEGIN
         recipient_name = COALESCE(p_recipient, recipient_name),
         message = COALESCE(NULLIF(btrim(p_message), ''), message),
         theme = COALESCE(NULLIF(btrim(p_theme), ''), theme),
+        song_title = COALESCE(p_song_title, song_title),
+        song_artist = COALESCE(p_song_artist, song_artist),
+        song_url = COALESCE(p_song_url, song_url),
         quiz_question = COALESCE(p_quiz_question, quiz_question),
         quiz_answer = COALESCE(p_quiz_answer, quiz_answer),
         expires_at = CASE WHEN p_days IS NULL THEN expires_at
@@ -194,11 +226,11 @@ BEGIN
 END;
 $$;
 
--- ---------- public view (recipient opens the link) ----------
+-- ---------- public view (recipient opens the link; kasama ang song) ----------
 CREATE OR REPLACE FUNCTION get_love_site(p_slug TEXT)
 RETURNS JSON
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE s love_sites%ROWTYPE; v_result JSON;
+DECLARE s love_sites%ROWTYPE;
 BEGIN
     SELECT * INTO s FROM love_sites WHERE slug = COALESCE(p_slug, '') LIMIT 1;
     IF NOT FOUND OR NOT s.is_active THEN
@@ -212,6 +244,7 @@ BEGIN
         'found', true, 'expired', false,
         'title', s.title, 'recipient_name', s.recipient_name,
         'message', s.message, 'theme', s.theme,
+        'song_title', s.song_title, 'song_artist', s.song_artist, 'song_url', s.song_url,
         'quiz_question', s.quiz_question,
         'expires_at', s.expires_at
     );
@@ -274,22 +307,22 @@ $$;
 
 -- ---------- permissions ----------
 REVOKE ALL ON FUNCTION ls_new_slug() FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION create_love_site(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER) FROM public, anon;
+REVOKE ALL ON FUNCTION create_love_site(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, TEXT, TEXT, TEXT) FROM public, anon;
 REVOKE ALL ON FUNCTION get_my_love_sites() FROM public, anon;
-REVOKE ALL ON FUNCTION update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, BOOLEAN) FROM public, anon;
+REVOKE ALL ON FUNCTION update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, BOOLEAN, TEXT, TEXT, TEXT) FROM public, anon;
 REVOKE ALL ON FUNCTION delete_love_site(UUID) FROM public, anon;
 REVOKE ALL ON FUNCTION get_love_site(TEXT) FROM public;
 REVOKE ALL ON FUNCTION check_love_site_quiz(TEXT, TEXT) FROM public;
 REVOKE ALL ON FUNCTION reply_love_site(TEXT, TEXT, TEXT) FROM public;
 REVOKE ALL ON FUNCTION get_love_site_replies(UUID) FROM public, anon;
-GRANT EXECUTE ON FUNCTION create_love_site(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER) TO authenticated;
+GRANT EXECUTE ON FUNCTION create_love_site(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, TEXT, TEXT, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION get_my_love_sites() TO authenticated;
-GRANT EXECUTE ON FUNCTION update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, BOOLEAN) TO authenticated;
+GRANT EXECUTE ON FUNCTION update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, BOOLEAN, TEXT, TEXT, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION delete_love_site(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION get_love_site(TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION check_love_site_quiz(TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION reply_love_site(TEXT, TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION get_love_site_replies(UUID) TO authenticated;
 
-COMMENT ON TABLE love_sites IS 'Love Letter Creator: shareable letter pages (owner only via RLS, public view via get_love_site RPC)';
+COMMENT ON TABLE love_sites IS 'Love Letter Creator: shareable letter pages with theme song, quiz, replies, expiry (owner only via RLS, public view via get_love_site RPC)';
 COMMENT ON TABLE love_site_replies IS 'Recipient replies to a love site (written via reply_love_site RPC, read by owner only)';
