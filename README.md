@@ -1,3 +1,26 @@
+# v15.4: Love Letter Creator — gumawa ng sariling love letter page na may link! 💌
+## Anong bago
+Bagong feature ang **Love Letter Creator**: hindi na basta templates lang — pwede ka nang gumawa ng BUO mong love letter page at ipasa ang link sa special someone.
+- **Sariling page na may secret link** — gumawa ng letter (title, para kanino, message), tapos bigyan ka ng link tulad ng `anonymous-ztsp.onrender.com/love.html?s=abc123`. I-send mo yan kahit kanino.
+- **Quiz gate (opsyonal)** — pwede kang maglagay ng tanong (hal. "Anong petsa tayo nag-kilala?"). Tama ang sagot, saka lang mabubuksan ang letter. Ang tamang sagot ay hindi lumalabas sa browser — naka-check sa server.
+- **Reply box** — pwedeng mag-reply ang recipient sa letter mo, at makikita mo ang mga reply sa Creator page.
+- **Expiration** — pwede mong takdaan kung kailan mag-e-expire ang letter (1 araw hanggang 1 taon, o never para sa Premium). Kapag expired, "This letter has expired" na ang makikita.
+- **7 themes** — Rose, Midnight, Ocean, Sunset (libre) + Royal, Aurora, Eternal (Premium lang, naka-check sa server).
+- **Views counter** — makikita mo kung ilang beses nabuksan ang bawat letter.
+- **Pause / Resume / Edit / Delete** — kontrolado mo ang bawat page mo.
+## Limits (para patas)
+- Free: hanggang **2 active** love letter pages, expiration hanggang **30 days**.
+- Premium: hanggang **20 active** pages, expiration hanggang **1 year o never**, at Premium themes.
+## Saan ito makikita
+- Sa **Profile**, bagong section: **Love Letter Creator** > "Open Love Letter Creator". Dodoon ang `love-create.html` (gumawa/manage) at ang `love.html` (ang page na nakikita ng recipient, may envelope, hearts animation, quiz, at reply box).
+## KAILANGAN MONG GAWIN (1 minuto)
+1. Supabase > SQL Editor > New query.
+2. I-paste ang LAHAT ng bagong `sql/love-sites.sql`, tapos Run. Hintayin ang Success.
+3. I-deploy ulit sa Render (Manual Deploy > Deploy latest commit), tapos i-hard refresh.
+Security note: ang mga bagong table ay may RLS (sarili mo lang ang data mo), at ang pag-view/reply ng bisita ay dadaan sa secure na server functions — hindi direktang access sa tables.
+
+---
+
 # v15.3: Security fix sa Love Letter at Animated Messages (IMPORTANTE: i-run ang SQL)
 ## Ano ang problema
 May butas sa seguridad ang dalawang SQL files na ginawa noong v15 (`love-letter-upgrade.sql` at `animated-messages-upgrade.sql`):
