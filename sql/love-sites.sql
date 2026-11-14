@@ -1,0 +1,295 @@
+-- =====================================================================
+-- LOVE SITES (Love Letter Creator) — run once in Supabase > SQL Editor.
+-- Safe to run again (idempotent). Requires premium-upgrade.sql (for the
+-- premium table + _is_premium helper).
+-- Features: create your own love letter page with a share link,
+-- optional quiz gate, recipient replies, expiration, premium themes.
+-- =====================================================================
+
+-- ---------- tables ----------
+CREATE TABLE IF NOT EXISTS love_sites (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    slug TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL DEFAULT 'A letter for you',
+    recipient_name TEXT,
+    message TEXT NOT NULL,
+    theme TEXT NOT NULL DEFAULT 'rose',
+    quiz_question TEXT,
+    quiz_answer TEXT,
+    expires_at TIMESTAMPTZ,
+    views INTEGER NOT NULL DEFAULT 0,
+    reply_count INTEGER NOT NULL DEFAULT 0,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS love_site_replies (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    site_id UUID NOT NULL REFERENCES love_sites(id) ON DELETE CASCADE,
+    sender_name TEXT,
+    reply_text TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_love_sites_owner ON love_sites(owner_id);
+CREATE INDEX IF NOT EXISTS idx_love_sites_slug ON love_sites(slug);
+CREATE INDEX IF NOT EXISTS idx_love_replies_site ON love_site_replies(site_id);
+
+-- ---------- row level security: owner only, public viewing via RPC ----------
+ALTER TABLE love_sites        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE love_site_replies ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS ls_owner_all ON love_sites;
+CREATE POLICY ls_owner_all ON love_sites
+    FOR ALL TO authenticated USING (owner_id = auth.uid()) WITH CHECK (owner_id = auth.uid());
+
+DROP POLICY IF EXISTS lsr_owner_read ON love_site_replies;
+CREATE POLICY lsr_owner_read ON love_site_replies
+    FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM love_sites s WHERE s.id = site_id AND s.owner_id = auth.uid()));
+
+REVOKE ALL ON love_sites FROM anon, authenticated;
+REVOKE ALL ON love_site_replies FROM anon, authenticated;
+GRANT SELECT ON love_sites TO authenticated;
+GRANT SELECT ON love_site_replies TO authenticated;
+
+-- ---------- helpers ----------
+CREATE OR REPLACE FUNCTION ls_new_slug()
+RETURNS TEXT
+LANGUAGE sql VOLATILE AS $$
+    SELECT substr(md5(random()::text || clock_timestamp()::text), 1, 10);
+$$;
+
+-- ---------- create a love site ----------
+CREATE OR REPLACE FUNCTION create_love_site(
+    p_title TEXT,
+    p_recipient TEXT,
+    p_message TEXT,
+    p_theme TEXT,
+    p_quiz_question TEXT,
+    p_quiz_answer TEXT,
+    p_days INTEGER
+)
+RETURNS JSON
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+    v_user UUID := auth.uid();
+    v_premium BOOLEAN;
+    v_slug TEXT;
+    v_id UUID;
+    v_tries INT := 0;
+BEGIN
+    IF v_user IS NULL THEN RAISE EXCEPTION 'login_required' USING ERRCODE = '42501'; END IF;
+    v_premium := COALESCE(public._is_premium(v_user), false);
+
+    IF p_message IS NULL OR btrim(p_message) = '' OR char_length(p_message) > 5000 THEN
+        RAISE EXCEPTION 'bad_message' USING ERRCODE = '22023';
+    END IF;
+    IF p_theme IS NOT NULL AND p_theme IN ('royal','aurora','eternal') AND NOT v_premium THEN
+        RAISE EXCEPTION 'premium_theme' USING ERRCODE = 'P0001';
+    END IF;
+    IF NOT v_premium THEN
+        IF (SELECT count(*) FROM love_sites WHERE owner_id = v_user AND is_active) >= 2 THEN
+            RAISE EXCEPTION 'free_site_limit' USING ERRCODE = 'P0001';
+        END IF;
+        IF COALESCE(p_days, 0) > 30 THEN RAISE EXCEPTION 'expiry_limit' USING ERRCODE = 'P0001'; END IF;
+    ELSIF COALESCE(p_days, 0) > 3650 THEN
+        RAISE EXCEPTION 'expiry_limit' USING ERRCODE = '22023';
+    END IF;
+
+    LOOP
+        v_tries := v_tries + 1;
+        v_slug := ls_new_slug();
+        BEGIN
+            INSERT INTO love_sites (owner_id, slug, title, recipient_name, message, theme,
+                                    quiz_question, quiz_answer, expires_at)
+            VALUES (v_user, v_slug,
+                    COALESCE(NULLIF(btrim(p_title), ''), 'A letter for you'),
+                    NULLIF(btrim(p_recipient), ''),
+                    btrim(p_message),
+                    COALESCE(NULLIF(btrim(p_theme), ''), 'rose'),
+                    NULLIF(btrim(p_quiz_question), ''),
+                    NULLIF(btrim(p_quiz_answer), ''),
+                    CASE WHEN COALESCE(p_days, 0) > 0 THEN NOW() + make_interval(days => p_days) ELSE NULL END)
+            RETURNING id INTO v_id;
+            EXIT;
+        EXCEPTION WHEN unique_violation THEN
+            IF v_tries >= 4 THEN RAISE; END IF;
+        END;
+    END LOOP;
+
+    RETURN json_build_object('id', v_id, 'slug', v_slug);
+END;
+$$;
+
+-- ---------- my sites ----------
+CREATE OR REPLACE FUNCTION get_my_love_sites()
+RETURNS JSON
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_result JSON;
+BEGIN
+    IF auth.uid() IS NULL THEN RETURN '[]'::json; END IF;
+    SELECT COALESCE(json_agg(json_build_object(
+        'id', s.id, 'slug', s.slug, 'title', s.title, 'recipient_name', s.recipient_name,
+        'message', s.message, 'theme', s.theme, 'quiz_question', s.quiz_question,
+        'expires_at', s.expires_at, 'views', s.views, 'reply_count', s.reply_count,
+        'is_active', s.is_active, 'created_at', s.created_at
+    ) ORDER BY s.created_at DESC), '[]'::json)
+    INTO v_result
+    FROM love_sites s WHERE s.owner_id = auth.uid();
+    RETURN v_result;
+END;
+$$;
+
+-- ---------- update (owner only) ----------
+CREATE OR REPLACE FUNCTION update_love_site(
+    p_id UUID, p_title TEXT, p_recipient TEXT, p_message TEXT, p_theme TEXT,
+    p_quiz_question TEXT, p_quiz_answer TEXT, p_days INTEGER, p_is_active BOOLEAN
+)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_premium BOOLEAN;
+BEGIN
+    IF auth.uid() IS NULL THEN RAISE EXCEPTION 'login_required' USING ERRCODE = '42501'; END IF;
+    IF NOT EXISTS (SELECT 1 FROM love_sites WHERE id = p_id AND owner_id = auth.uid()) THEN
+        RAISE EXCEPTION 'not_found' USING ERRCODE = 'P0002';
+    END IF;
+    v_premium := COALESCE(public._is_premium(auth.uid()), false);
+    IF p_theme IS NOT NULL AND p_theme IN ('royal','aurora','eternal') AND NOT v_premium THEN
+        RAISE EXCEPTION 'premium_theme' USING ERRCODE = 'P0001';
+    END IF;
+    IF p_message IS NOT NULL AND (btrim(p_message) = '' OR char_length(p_message) > 5000) THEN
+        RAISE EXCEPTION 'bad_message' USING ERRCODE = '22023';
+    END IF;
+    IF p_days IS NOT NULL THEN
+        IF NOT v_premium AND p_days > 30 THEN RAISE EXCEPTION 'expiry_limit' USING ERRCODE = 'P0001'; END IF;
+        IF v_premium AND p_days > 3650 THEN RAISE EXCEPTION 'expiry_limit' USING ERRCODE = '22023'; END IF;
+    END IF;
+
+    UPDATE love_sites SET
+        title = COALESCE(NULLIF(btrim(p_title), ''), title),
+        recipient_name = COALESCE(p_recipient, recipient_name),
+        message = COALESCE(NULLIF(btrim(p_message), ''), message),
+        theme = COALESCE(NULLIF(btrim(p_theme), ''), theme),
+        quiz_question = COALESCE(p_quiz_question, quiz_question),
+        quiz_answer = COALESCE(p_quiz_answer, quiz_answer),
+        expires_at = CASE WHEN p_days IS NULL THEN expires_at
+                          WHEN p_days <= 0 THEN NULL
+                          ELSE NOW() + make_interval(days => p_days) END,
+        is_active = COALESCE(p_is_active, is_active),
+        updated_at = NOW()
+    WHERE id = p_id AND owner_id = auth.uid();
+END;
+$$;
+
+-- ---------- delete (owner only) ----------
+CREATE OR REPLACE FUNCTION delete_love_site(p_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    IF auth.uid() IS NULL THEN RAISE EXCEPTION 'login_required' USING ERRCODE = '42501'; END IF;
+    DELETE FROM love_sites WHERE id = p_id AND owner_id = auth.uid();
+END;
+$$;
+
+-- ---------- public view (recipient opens the link) ----------
+CREATE OR REPLACE FUNCTION get_love_site(p_slug TEXT)
+RETURNS JSON
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE s love_sites%ROWTYPE; v_result JSON;
+BEGIN
+    SELECT * INTO s FROM love_sites WHERE slug = COALESCE(p_slug, '') LIMIT 1;
+    IF NOT FOUND OR NOT s.is_active THEN
+        RETURN json_build_object('found', false);
+    END IF;
+    IF s.expires_at IS NOT NULL AND s.expires_at <= NOW() THEN
+        RETURN json_build_object('found', true, 'expired', true, 'title', s.title);
+    END IF;
+    UPDATE love_sites SET views = views + 1 WHERE id = s.id;
+    RETURN json_build_object(
+        'found', true, 'expired', false,
+        'title', s.title, 'recipient_name', s.recipient_name,
+        'message', s.message, 'theme', s.theme,
+        'quiz_question', s.quiz_question,
+        'expires_at', s.expires_at
+    );
+END;
+$$;
+
+-- ---------- public quiz check (never sends the answer to the browser) ----------
+CREATE OR REPLACE FUNCTION check_love_site_quiz(p_slug TEXT, p_answer TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_ok BOOLEAN;
+BEGIN
+    SELECT lower(btrim(quiz_answer)) = lower(btrim(COALESCE(p_answer, '')))
+    INTO v_ok
+    FROM love_sites
+    WHERE slug = COALESCE(p_slug, '') AND quiz_answer IS NOT NULL AND is_active
+      AND (expires_at IS NULL OR expires_at > NOW())
+    LIMIT 1;
+    RETURN COALESCE(v_ok, false);
+END;
+$$;
+
+-- ---------- public reply ----------
+CREATE OR REPLACE FUNCTION reply_love_site(p_slug TEXT, p_name TEXT, p_text TEXT)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_id UUID;
+BEGIN
+    IF p_text IS NULL OR btrim(p_text) = '' OR char_length(p_text) > 1000 THEN
+        RAISE EXCEPTION 'bad_reply' USING ERRCODE = '22023';
+    END IF;
+    SELECT id INTO v_id FROM love_sites
+    WHERE slug = COALESCE(p_slug, '') AND is_active AND (expires_at IS NULL OR expires_at > NOW())
+    LIMIT 1;
+    IF v_id IS NULL THEN RAISE EXCEPTION 'not_found' USING ERRCODE = 'P0002'; END IF;
+    INSERT INTO love_site_replies (site_id, sender_name, reply_text)
+    VALUES (v_id, NULLIF(btrim(COALESCE(p_name, '')), ''), btrim(p_text));
+    UPDATE love_sites SET reply_count = reply_count + 1 WHERE id = v_id;
+END;
+$$;
+
+-- ---------- replies for the owner ----------
+CREATE OR REPLACE FUNCTION get_love_site_replies(p_id UUID)
+RETURNS JSON
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_result JSON;
+BEGIN
+    IF auth.uid() IS NULL THEN RETURN '[]'::json; END IF;
+    IF NOT EXISTS (SELECT 1 FROM love_sites WHERE id = p_id AND owner_id = auth.uid()) THEN
+        RETURN '[]'::json;
+    END IF;
+    SELECT COALESCE(json_agg(json_build_object(
+        'sender_name', r.sender_name, 'reply_text', r.reply_text, 'created_at', r.created_at
+    ) ORDER BY r.created_at DESC), '[]'::json)
+    INTO v_result
+    FROM love_site_replies r WHERE r.site_id = p_id;
+    RETURN v_result;
+END;
+$$;
+
+-- ---------- permissions ----------
+REVOKE ALL ON FUNCTION ls_new_slug() FROM public, anon, authenticated;
+REVOKE ALL ON FUNCTION create_love_site(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER) FROM public, anon;
+REVOKE ALL ON FUNCTION get_my_love_sites() FROM public, anon;
+REVOKE ALL ON FUNCTION update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, BOOLEAN) FROM public, anon;
+REVOKE ALL ON FUNCTION delete_love_site(UUID) FROM public, anon;
+REVOKE ALL ON FUNCTION get_love_site(TEXT) FROM public;
+REVOKE ALL ON FUNCTION check_love_site_quiz(TEXT, TEXT) FROM public;
+REVOKE ALL ON FUNCTION reply_love_site(TEXT, TEXT, TEXT) FROM public;
+REVOKE ALL ON FUNCTION get_love_site_replies(UUID) FROM public, anon;
+GRANT EXECUTE ON FUNCTION create_love_site(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER) TO authenticated;
+GRANT EXECUTE ON FUNCTION get_my_love_sites() TO authenticated;
+GRANT EXECUTE ON FUNCTION update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, BOOLEAN) TO authenticated;
+GRANT EXECUTE ON FUNCTION delete_love_site(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION get_love_site(TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION check_love_site_quiz(TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION reply_love_site(TEXT, TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION get_love_site_replies(UUID) TO authenticated;
+
+COMMENT ON TABLE love_sites IS 'Love Letter Creator: shareable letter pages (owner only via RLS, public view via get_love_site RPC)';
+COMMENT ON TABLE love_site_replies IS 'Recipient replies to a love site (written via reply_love_site RPC, read by owner only)';
