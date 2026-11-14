@@ -71,6 +71,7 @@ a{color:var(--pink)}
    <button class="btn small" id="songBtn" type="button">Search</button>
   </div>
   <div class="sres" id="songResults"></div>
+  <input id="fSongUrl" placeholder="O i-paste ang sarili mong audio link (https://...mp3)" style="margin-top:8px">
   <div class="picked" id="songPick"></div>
   <label>Quiz (optional) — tanong bago niya mabuksan ang letter</label>
   <input id="fQuizQ" maxlength="200" placeholder="Hal: Anong petsa tayo nag-kilala?">
@@ -144,7 +145,7 @@ function renderPick(){
   if(!song.url&&!song.title){p.style.display='none';p.innerHTML='';return;}
   p.style.display='block';
   p.innerHTML='🎵 <b>'+esc(song.title||'Custom song')+'</b>'+(song.artist?' · '+esc(song.artist):'')+'<button type="button" id="songClear">Remove</button>';
-  $('songClear').onclick=function(){song={title:'',artist:'',url:''};$('fSongUrl')&&0;renderPick();};
+  $('songClear').onclick=function(){song={title:'',artist:'',url:''};$('fSongUrl').value='';renderPick();};
 }
 function searchSongs(term){
   if(!term)return;
@@ -229,6 +230,7 @@ function renderList(){
     L.appendChild(d);
   });
 }
+$('fSongUrl').addEventListener('change',function(){var v=$('fSongUrl').value.trim();if(v){song={title:'Custom song',artist:'',url:v};renderPick();}else if(song.title==='Custom song'){song={title:'',artist:'',url:''};renderPick();}});
 $('songBtn').onclick=function(){searchSongs($('songSearch').value.trim());};
 $('songSearch').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchSongs($('songSearch').value.trim());}});
 $('cancelEdit').onclick=function(){editing=null;song={title:'',artist:'',url:''};renderPick();$('saveBtn').textContent='Create love letter page';$('cancelEdit').hidden=true;$('fTitle').value='';$('fTo').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';curTheme='rose';renderThemes();};
