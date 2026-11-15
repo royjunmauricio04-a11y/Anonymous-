@@ -2328,7 +2328,7 @@
     var isPublic = m.type === 'public' || m.ex;
     var isPrivateIn = m.type === 'direct' && !m.bot && !m.ex && isUuid(m.id) && REMOTE && !!profile;
     var sealed = !!m.open_style && !m.ex;
-    var voiceHtml = (m.voice && /^https:\/\//.test(m.voice)) ? '<div class="lvoice"><button type="button" class="btn ghost" id="lvoiceBtn">\u25B6 Play voice message</button></div>' : '';
+    var voiceHtml = m.voice ? '<div class="lvoice"><button type="button" class="btn ghost" id="lvoiceBtn">\u25B6 Play voice message</button></div>' : '';
     var subTxt = m.bot ? 'A song picked by the Anonymous bot.' :
       (m.type === 'direct' ? 'Someone sent you a song. They want you to hear this one.' : 'An anonymous note on Browse.') + (m.t && !m.ex ? ' ' + ago(m.t) + '.' : '');
     custHome();
@@ -2350,7 +2350,7 @@
       (isPrivateIn ? '<section class="safety"><h3>Safety</h3>' +
         '<button type="button" class="srow" id="reportBtn"><span class="sic" aria-hidden="true">!</span><span>Report this message</span><i aria-hidden="true">&rsaquo;</i></button><div id="reportBox" class="report-box" hidden></div>' +
         '<button type="button" class="srow bad" id="blockBtn"><span class="sic" aria-hidden="true">&#8856;</span><span>Block sender</span><i aria-hidden="true">&rsaquo;</i></button><div id="blockBox" class="report-box" hidden></div>' +
-        '<p class="sub safety-note">Nobody can see who sent this, including you and us. The sender tag is a random code, not a name. Blocking stops that sender from messaging you again. If you report it, an admin can read this message.</p></section>' : '');
+        '<p class="sub safety-note">Other users can never see who sent this, and the app does not show sender names. The sender tag is a random code, not a name. For safety, the service keeps a private record used only for blocking and abuse prevention, which only the site operator can access. If you report it, an admin can read this message.</p></section>' : '');
     SECS.forEach(function (x) { $(x).hidden = true; });
     try { if (!(history.state && history.state.t === 'detail')) history.pushState({ t: 'detail' }, ''); } catch (e) {}
     $('tabs').hidden = true; $('detail').hidden = false; window.scrollTo(0, 0); hydrateArt();
@@ -2405,14 +2405,21 @@
       loadReactions([m.id]).then(function () { paintReacts(m.id); });
     }
     if (isPrivateIn) loadHints(m);
+    if (isPrivateIn && isUuid(m.id)) rpc('wall_list', {}).then(function (rows) {
+      var on = (rows || []).some(function (r) { return String(r.message_id) === String(m.id); });
+      var b = $('wallBtn');
+      if (on && b) { b.dataset.on = '1'; b.textContent = '\u2796 Remove from Wall of Fame'; }
+    }).catch(function () {});
     if ($('reportBtn')) $('reportBtn').onclick = function () { openReport(m); };
     if ($('blockBtn')) $('blockBtn').onclick = function () { openBlock(m); };
     $('shareCard').onclick = function () { shareCard(m, $('shareCard')); };
     if ($('wallBtn')) $('wallBtn').onclick = function () {
-      if (!window.confirm('Share this message to the public Wall of Fame? Your name stays private, and only you can share it.')) return;
-      var b = $('wallBtn'); b.disabled = true;
-      rpc('wall_add', { p_message_id: m.id }).then(function () { b.textContent = '\u2B50 Shared on the Wall!'; toast('Shared to the Wall of Fame.'); })
-        .catch(function (e) { b.disabled = false; toast(dbHint(e), true); });
+      var b = $('wallBtn'), on = b.dataset.on === '1';
+      if (!window.confirm(on ? 'Remove this message from the public Wall of Fame?' : 'Share this message to the public Wall of Fame? No names are shown, and only you can share or remove it.')) return;
+      b.disabled = true;
+      (on ? rpc('wall_remove', { p_message_id: m.id }).then(function () { delete b.dataset.on; b.textContent = '\uD83C\uDF1F Share to Wall of Fame'; toast('Removed from the Wall of Fame.'); })
+          : rpc('wall_add', { p_message_id: m.id }).then(function () { b.dataset.on = '1'; b.textContent = '\u2796 Remove from Wall of Fame'; toast('Shared to the Wall of Fame.'); })
+      ).catch(function (e) { toast(dbHint(e), true); }).then(function () { b.disabled = false; });
     };
     $('back').onclick = function () {
       au.pause(); rst(); closeReactPicker();
