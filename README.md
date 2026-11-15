@@ -1,3 +1,18 @@
+# v16.3: Mas ligtas na photo uploads 🔒
+
+- **Authenticated users na lang ang pwedeng mag-upload** ng photo sa msg-pics (hindi na basta anonymous).
+- **Max 5 MB** per photo, at **JPEG, PNG, WebP, GIF** lang ang pwede.
+- **Public viewing** pa rin ng mga photo (para makita ng recipient).
+- Napanatili rin ang **card_styles** functionality para hindi mawala ang dating message card feature.
+- Ang frontend (6 open styles, photo upload, p_open_style + p_image sa RPC, sealed letter sa Inbox) ay kumpleto na mula v16.2 — kailangan na lang i-deploy at i-test.
+
+**Paano i-update:**
+1. Kung na-run mo na ang adjusted SQL mo, wala nang gagalawin sa Supabase. Kung gusto mong tugma ang repo, i-run ulit ang `sql/open-style-upgrade.sql` (safe).
+2. Render > Manual Deploy > Deploy latest commit > hard refresh.
+3. I-test: mag-send ng message na may style at photo mula sa link mo (ibang device/incognito), tapos buksan ang Inbox mo.
+
+---
+
 # v16.2: Open Styles + Photo sa mga message 💌📷
 
 - **Sa send page (link mo)**: may bagong **"💌 Customize open style"** button ang magpapadala. Pipili siya sa 6 styles, kagaya ng LovePaper: **Classic** (bumubukas mag-isa), **Unfold** (bubuksan ang paper), **Envelope** (lulurin ang letter), **Tear** (pupunitin ang strip), **Postcard** (ififlip ang card), **Scroll** (bubuksin pababa ang scroll).
