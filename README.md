@@ -1,3 +1,17 @@
+# v16.2: Open Styles + Photo sa mga message 💌📷
+
+- **Sa send page (link mo)**: may bagong **"💌 Customize open style"** button ang magpapadala. Pipili siya sa 6 styles, kagaya ng LovePaper: **Classic** (bumubukas mag-isa), **Unfold** (bubuksan ang paper), **Envelope** (lulurin ang letter), **Tear** (pupunitin ang strip), **Postcard** (ififlip ang card), **Scroll** (bubuksin pababa ang scroll).
+- **Photo**: pwede na ring mag-attach ng picture ang sender (📷 Add a photo). Naka-compress at naka-upload sa Supabase Storage (bucket: msg-pics).
+- **Sa Inbox mo**: ang message na may piniling style ay bubukas bilang sealed letter na may animation ng napiling style, kasama ang photo at ang kanta. May 💌 badge din sa card.
+- Gumagana pa rin ang lahat kahit hindi pa na-run ang bagong SQL (padadalhan pa rin ang message, walang style muna).
+
+**Paano i-update:**
+1. Supabase > SQL Editor > New query > i-paste ang buong `sql/open-style-upgrade.sql` > Run. Ligtas i-run ulit.
+2. Render > Manual Deploy > Deploy latest commit > hintayin 1-2 minuto > hard refresh.
+3. I-test: buksan ang link mo sa ibang device/incognito, mag-send ng message na may napiling style at photo, tapos tingnan ang Inbox mo dito sa app.
+
+---
+
 # v16.1: Kasama na ang Love Letter Templates sa Love Letter Creator 🎨
 
 - Ang 12 Love Letter Templates (Classic, Pink Rose, Golden, Purple, Blue, Vintage, Sunset, Moonlight, Royal, Diamond, Eternal, Secret) ay pwede na ring piliin bilang theme sa **Step 2 (Design)** ng Love Letter Creator.
