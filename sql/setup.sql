@@ -492,17 +492,25 @@ grant select, insert, update, delete on public.support_tickets, public.kb_entrie
 grant select on public.kb_entries to service_role;   -- the chatbot function reads APPROVED entries only
 
 -- A visitor creates a ticket only after agreeing; they get a private code to check it later.
-create or replace function public.create_ticket(p_summary text, p_consent boolean) returns json
-language plpgsql security definer set search_path = public as $$
-declare t public.support_tickets;
+alter table if exists public.support_tickets add column if not exists creator_key text;
+create index if not exists tickets_creator_key on public.support_tickets (creator_key, created_at desc);
+
+-- v17.4 (B8): per-visitor limit (3 kada oras kada device key) + mas maluwag na global ceiling (30/min)
+create or replace function public.create_ticket(p_summary text, p_consent boolean, p_key text default null) returns json
+language plpgsql security definer set search_path = public as $
+declare t public.support_tickets; v_key text;
 begin
   if p_consent is not true then raise exception 'consent required' using errcode = '22023'; end if;
-  if (select count(*) from public.support_tickets where created_at > now() - interval '1 minute') >= 10 then
+  v_key := left(btrim(coalesce(p_key, '')), 80);
+  if v_key <> '' and (select count(*) from public.support_tickets where creator_key = v_key and created_at > now() - interval '1 hour') >= 3 then
+    raise exception 'too many requests, try again later' using errcode = '54000';
+  end if;
+  if (select count(*) from public.support_tickets where created_at > now() - interval '1 minute') >= 30 then
     raise exception 'busy, try again soon' using errcode = '54000';
   end if;
-  insert into public.support_tickets (summary) values (left(trim(coalesce(p_summary, '')), 2000)) returning * into t;
+  insert into public.support_tickets (summary, creator_key) values (left(trim(coalesce(p_summary, '')), 2000), nullif(v_key, '')) returning * into t;
   return json_build_object('ticket_no', t.ticket_no, 'code', t.code);
-end $$;
+end $;
 
 -- A visitor sees status and the admin reply only for the code they hold, and only once an admin really replied.
 create or replace function public.ticket_status(p_code text) returns json
@@ -512,8 +520,9 @@ language sql stable security definer set search_path = public as $$
     'responded_at', responded_at, 'created_at', created_at)
   from public.support_tickets where code = p_code
 $$;
-revoke all on function public.create_ticket(text, boolean), public.ticket_status(text) from public;
-grant execute on function public.create_ticket(text, boolean), public.ticket_status(text) to anon, authenticated;
+drop function if exists public.create_ticket(text, boolean);
+revoke all on function public.create_ticket(text, boolean, text), public.ticket_status(text) from public;
+grant execute on function public.create_ticket(text, boolean, text), public.ticket_status(text) to anon, authenticated;
 
 -- Admin overview now includes ticket numbers
 create or replace function public.admin_state() returns json
@@ -1013,25 +1022,39 @@ begin
   return true;
 end $$;
 
-create or replace function public.record_link_view(p_username text)
+alter table if exists public.link_view_log add column if not exists viewer_key text;
+drop function if exists public.record_link_view(text);
+
+-- v17.4 (B16): server-side dedupe — isang bilang kada device key kada 20 oras
+create or replace function public.record_link_view(p_username text, p_viewer_key text default null)
 returns integer
-language plpgsql security definer set search_path = public, pg_catalog as $$
+language plpgsql security definer set search_path = public, pg_catalog as $
 declare
-  n integer;
+  n integer; uid uuid; v_key text;
 begin
   if p_username is null or char_length(btrim(p_username)) < 3 then
     return 0;
   end if;
+  v_key := left(btrim(coalesce(p_viewer_key, '')), 80);
+  select id, link_views into uid, n from public.users
+   where lower(username) = lower(btrim(p_username)) limit 1;
+  if uid is null then return 0; end if;
+  if v_key <> '' and exists (
+       select 1 from public.link_view_log
+        where owner_id = uid and viewer_key = v_key and at > now() - interval '20 hours') then
+    return coalesce(n, 0);
+  end if;
   update public.users
      set link_views = coalesce(link_views, 0) + 1
-   where lower(username) = lower(btrim(p_username))
+   where id = uid
   returning link_views into n;
+  insert into public.link_view_log (owner_id, viewer_key) values (uid, nullif(v_key, ''));
   return coalesce(n, 0);
-end $$;
+end $;
 
-revoke all on function public.set_avatar(text), public.set_card_style(jsonb), public.my_profile(), public.record_link_view(text) from public, anon;
+revoke all on function public.set_avatar(text), public.set_card_style(jsonb), public.my_profile(), public.record_link_view(text, text) from public, anon;
 grant execute on function public.set_avatar(text), public.set_card_style(jsonb), public.my_profile() to authenticated;
-grant execute on function public.record_link_view(text) to anon, authenticated;
+grant execute on function public.record_link_view(text, text) to anon, authenticated;
 
 -- Public card + photo: lets people who open someone's link see that person's photo and card design.
 create or replace function public.public_profile(p_username text)
@@ -1280,17 +1303,35 @@ begin
 end $$;
 
 -- Every link open is now also logged with its time (the total counter still works as before).
-create or replace function public.record_link_view(p_username text)
-returns integer language plpgsql security definer set search_path = public, pg_catalog as $$
-declare n integer; uid uuid;
+alter table if exists public.link_view_log add column if not exists viewer_key text;
+drop function if exists public.record_link_view(text);
+
+-- v17.4 (B16): server-side dedupe — isang bilang kada device key kada 20 oras
+create or replace function public.record_link_view(p_username text, p_viewer_key text default null)
+returns integer
+language plpgsql security definer set search_path = public, pg_catalog as $
+declare
+  n integer; uid uuid; v_key text;
 begin
-  if p_username is null or char_length(btrim(p_username)) < 3 then return 0; end if;
-  update public.users set link_views = coalesce(link_views, 0) + 1
-   where lower(username) = lower(btrim(p_username))
-  returning link_views, id into n, uid;
-  if uid is not null then insert into public.link_view_log (owner_id) values (uid); end if;
+  if p_username is null or char_length(btrim(p_username)) < 3 then
+    return 0;
+  end if;
+  v_key := left(btrim(coalesce(p_viewer_key, '')), 80);
+  select id, link_views into uid, n from public.users
+   where lower(username) = lower(btrim(p_username)) limit 1;
+  if uid is null then return 0; end if;
+  if v_key <> '' and exists (
+       select 1 from public.link_view_log
+        where owner_id = uid and viewer_key = v_key and at > now() - interval '20 hours') then
+    return coalesce(n, 0);
+  end if;
+  update public.users
+     set link_views = coalesce(link_views, 0) + 1
+   where id = uid
+  returning link_views into n;
+  insert into public.link_view_log (owner_id, viewer_key) values (uid, nullif(v_key, ''));
   return coalesce(n, 0);
-end $$;
+end $;
 
 create or replace function public.my_recent_views() returns json
 language sql stable security definer set search_path = public as $$
