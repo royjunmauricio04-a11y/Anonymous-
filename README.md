@@ -1,3 +1,17 @@
+# v15.6: BETA mode ang Love Letter Creator (owner lang muna) 🧪
+## Anong bago
+- Naka-**BETA** na ang Love Letter Creator: may dilaw/pink na "BETA" tag sa tabi ng pangalan nito sa Profile.
+- **Nakatago ito sa lahat ng normal na users.** Ang makakakita lang ay ang mga username na naka-lista sa `config.js` > `OWNER_USERNAMES` (kasalukuyan: **Carlisle090117**). Para magdagdag ng iba, i-edit lang ang linya na yan sa config.js.
+- Bakit BETA muna: para matuloy ang mga feature (quiz, replies, expiration, theme song, custom audio link) nang hindi pa nakikita ng publiko habang nire-reset at tinitest.
+## Kung paano i-test bilang owner
+1. Mag-login sa app gamit ang username na nasa OWNER_USERNAMES.
+2. Puntahan ang Profile > **Love Letter Creator [BETA]** > Open Love Letter Creator.
+3. Gumawa ng test letter, kopyahin ang link, at buksan sa private/incognito tab.
+## Tungkol sa 404
+Kapag 404 ang lumabas sa love-create.html o love.html, ibig sabihin hindi pa na-deploy sa Render ang mga bagong files. Iwasan din ang luma ng cache: i-hard refresh o i-clear ang site data. Pagkatapos ng bawat update, mag-Manual Deploy sa Render bago mag-test.
+
+---
+
 # v15.5: Theme Song sa Love Letter Creator 🎵
 ## Anong bago
 Pwede nang maglagay ang users ng **theme song** sa love letter page nila — sila ang bahala kung anong kanta.
