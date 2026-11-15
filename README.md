@@ -1,3 +1,24 @@
+# v17.1: Security Fix — Private voice messages + card design fix
+
+**Petsa:** Nobyembre 2026
+
+Dalawang critical na problema ang inayos sa v17.0 SQL:
+
+## 1. Private na voice messages 🔒
+- **Problema:** Public ang `msg-voice` bucket, kaya kahit sino may hawak ng URL ay pwedeng makinig kahit hindi siya ang recipient.
+- **Ayos:** Private na ang bucket. Ang message ay nag-iimbak ng **storage path** na lang (hindi public URL), at may bagong `media_files` table + RLS na nagsasabi kung sino ang may-ari. Ang **recipient at sender LANG** ang makakakuha ng signed URL (valid sa 1 oras) para pakinggan.
+- Migration: kung may naipadala nang voice sa ilalim ng v17.0, awtomatikong ililipat ng SQL ang mga iyon sa bagong sistema.
+
+## 2. Card designs, inayos 🎨
+- **Problema:** Ang bagong `send_message` ay gumamit ng lumang inline card system (kopya ng buong design sa bawat message), na sumasapaw sa `card_id` + `card_styles` system.
+- **Ayos:** Ibinalik ang tamang logic mula sa card-share-upgrade.sql: ang design ay stored once sa `card_styles` at linked via `messages.card_id`.
+
+## Paano i-update
+1. Sa Supabase SQL Editor, i-run ang **`sql/deep-features.sql`** (v17.1 na; safe kahit na-run mo na ang v17.0).
+2. Sa dulo ng SQL, may check query: dapat **EXACTLY ONE** `send_message` ang lumabas.
+3. Sa Render dashboard, i-click ang **Manual Deploy**.
+4. Hard refresh, tapos i-test: mag-send ng may voice, at tingnan kung gumagana pa ang card designs sa Browse.
+
 # v17.0: Deep Features (Opened receipts, Voice messages, Wall of Fame)
 
 **Petsa:** Nobyembre 2026
