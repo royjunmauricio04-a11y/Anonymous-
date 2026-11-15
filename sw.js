@@ -2,7 +2,7 @@
    - network first, so new deploys show up right away
    - keeps a copy of every page/script/style it loads, so the app still opens with a weak or no signal
    - handles taps on notifications (opens the app) */
-var CACHE = 'anon-shell-v17-1';
+var CACHE = 'anon-shell-v17-2';
 var SHELL = [
   './',
   './index.html',
@@ -79,7 +79,11 @@ self.addEventListener('notificationclick', function (e) {
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
       for (var i = 0; i < list.length; i++) {
-        if ('focus' in list[i]) return list[i].focus();
+        if ('focus' in list[i]) {
+          var nav = null;
+          try { if (typeof list[i].navigate === 'function') nav = list[i].navigate(target).catch(function () {}); } catch (x) {}
+          return nav ? Promise.all([nav, list[i].focus()]) : list[i].focus();
+        }
       }
       return self.clients.openWindow(target);
     })
