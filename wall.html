@@ -73,7 +73,8 @@ h1 span{color:#E5334B}
         : '<span class="wart" aria-hidden="true">🎵</span>';
       var pic = /^https:\/\//.test(r.image_url || '') ? '<img class="wpic" alt="" loading="lazy" src="' + esc(r.image_url) + '">' : '';
       var song = r.song ? '<div class="wtop">' + art + '<div class="wmeta"><b>' + esc(r.song) + '</b><span>' + esc(r.artist || '') + '</span></div></div>' : '';
-      var by = r.shared_by ? '<span class="wby">shared by @' + esc(r.shared_by) + '</span>' : '';
+      /* v17.2: walang ipapakitang username — anonymous ang nag-share at lalong anonymous ang nagpadala */
+      var by = '';
       var t = Date.parse(r.created_at) || 0;
       return '<article class="wcard">' + song + '<p class="whand">' + esc(r.body || '') + '</p>' + pic +
         '<div class="wfoot">' + by + '<span>' + (t ? ago(t) : '') + '</span></div></article>';
