@@ -42,15 +42,28 @@ async function service(path: string, init: RequestInit = {}) {
   });
 }
 
-// Daily cap shared by everyone. If the database function is missing, we do not block the chat.
+// v17.4 (B7): Daily cap. Kapag hindi ma-check ang database, FAIL CLOSED na
+// (hindi tuloy ang ordinary chat). Ang crisis messages ang exemption — tingnan sa ibaba.
 async function allowedToday(): Promise<boolean> {
-  if (!SB_URL || !SB_SERVICE) return true;
+  if (!SB_URL || !SB_SERVICE) return false;
   try {
     const r = await service("/rest/v1/rpc/chat_allow", { method: "POST", body: JSON.stringify({ p_cap: CAP }) });
-    if (!r.ok) return true;
+    if (!r.ok) return false;
     return (await r.json()) === true;
   } catch {
-    return true;
+    return false;
+  }
+}
+
+// v17.4 (B6): shared, database-backed per-IP rate limit (hindi na in-memory lang)
+async function rateOK(ip: string): Promise<boolean> {
+  if (!SB_URL || !SB_SERVICE) return !limited(ip);
+  try {
+    const r = await service("/rest/v1/rpc/chat_rate_ok", { method: "POST", body: JSON.stringify({ p_key: "ip:" + ip, p_max: 25, p_secs: 600 }) });
+    if (!r.ok) return false;
+    return (await r.json()) === true;
+  } catch {
+    return false;
   }
 }
 
@@ -130,7 +143,7 @@ Deno.serve(async (req) => {
   if (!KEY) return json({ error: "not_configured" }, 503);
 
   const ip = (req.headers.get("x-forwarded-for") ?? "x").split(",")[0].trim();
-  if (limited(ip)) return json({ error: "slow_down" }, 429);
+  if (limited(ip) || !(await rateOK(ip))) return json({ error: "slow_down" }, 429);
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400); }
