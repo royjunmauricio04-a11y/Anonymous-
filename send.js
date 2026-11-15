@@ -13,6 +13,16 @@
   var $ = function (i) { return document.getElementById(i); };
   var AUTH = 'anon-auth', SENT = 'anon-sent';
   var pick = null, last = [], tmr, au = new Audio(), playing = null;
+  /* v16.2: open style + photo */
+  var openStyle = 'classic', picData = null, picUrl = null;
+  var OS = [
+    ['classic', 'Classic', 'One tap and it unfolds by itself', '\u2709\uFE0F'],
+    ['unfold', 'Unfold', 'They open the paper with a finger', '\uD83D\uDCC3'],
+    ['envelope', 'Envelope', 'They pull the letter out of the envelope', '\uD83D\uDC8C'],
+    ['tear', 'Tear', 'They tear the strip off the envelope', '\uD83C\uDF80'],
+    ['postcard', 'Postcard', 'They flip the card with a finger', '\uD83D\uDCD1'],
+    ['scroll', 'Scroll', 'They unroll the paper downwards', '\uD83D\uDCDC']
+  ];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function lget(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
@@ -291,6 +301,71 @@
     var v = $('sText').value.trim(); $('sText').value = (v ? v + ' ' : '') + b.textContent + '. '; count(); $('sText').focus();
   };
 
+  /* ---- open style picker + photo (v16.2) ---- */
+  function styleName(id) { for (var i = 0; i < OS.length; i++) if (OS[i][0] === id) return OS[i][1]; return 'Classic'; }
+  function renderStyle() {
+    $('styleName').textContent = styleName(openStyle);
+    $('osGrid').innerHTML = OS.map(function (s) {
+      return '<button type="button" class="os-card' + (openStyle === s[0] ? ' on' : '') + '" data-os="' + s[0] + '">' +
+        '<span class="ring" aria-hidden="true"></span><span class="ic">' + s[3] + '</span><b>' + s[1] + '</b><span class="d">' + s[2] + '</span></button>';
+    }).join('');
+  }
+  $('styleBtn').onclick = function () {
+    var p = $('stylePanel');
+    p.hidden = !p.hidden;
+    if (!p.hidden) { renderStyle(); p.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  };
+  $('osGrid').onclick = function (e) {
+    var b = e.target.closest('.os-card'); if (!b) return;
+    openStyle = b.dataset.os; renderStyle();
+  };
+  $('picBtn').onclick = function () { $('picFile').click(); };
+  function shrinkPic(file) {
+    return new Promise(function (ok, no) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var r = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); no(); };
+      img.src = url;
+    });
+  }
+  $('picFile').onchange = function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f || !/^image\//.test(f.type)) return;
+    shrinkPic(f).then(function (d) {
+      picData = d; picUrl = null;
+      $('picImg').src = d; $('picPrev').hidden = false;
+      $('picBtn').textContent = '\uD83D\uDCF7 Change photo';
+    }).catch(function () {});
+  };
+  $('picX').onclick = function () {
+    picData = null; picUrl = null; $('picPrev').hidden = true; $('picImg').src = '';
+    $('picBtn').textContent = '\uD83D\uDCF7 Add a photo (optional)';
+  };
+  function dataURLtoBlob(d) {
+    var p = d.split(','), m = /:(.*?);/.exec(p[0])[1], b = atob(p[1]), n = b.length, u = new Uint8Array(n);
+    while (n--) u[n] = b.charCodeAt(n);
+    return new Blob([u], { type: m });
+  }
+  function uploadPic() {
+    if (!picData || picUrl) return Promise.resolve(picUrl);
+    var s = sget();
+    var name = 'msg/' + Date.now() + '-' + Math.floor(Math.random() * 1e8) + '.jpg';
+    return fetch(C.SUPABASE_URL + '/storage/v1/object/msg-pics/' + name, {
+      method: 'POST',
+      headers: { apikey: C.SUPABASE_KEY, Authorization: 'Bearer ' + ((s && s.access_token) || C.SUPABASE_KEY), 'Content-Type': 'image/jpeg' },
+      body: dataURLtoBlob(picData)
+    }).then(function (r) {
+      if (!r.ok) throw { status: r.status };
+      picUrl = C.SUPABASE_URL + '/storage/v1/object/public/msg-pics/' + name;
+      return picUrl;
+    }).catch(function () { return null; });   /* kapag fail ang photo upload, padalin pa rin ang message na walang photo */
+  }
+
   /* ---- send ---- */
   $('sSend').onclick = function () {
     var tx = $('sText').value.trim(), m = $('sMsg');
@@ -298,8 +373,17 @@
     var bad = !tx ? 'Write a message first.' : !pick ? 'Pick a song to send with it.' : '';
     if (bad) { m.className = 'msg err'; m.textContent = bad; return; }
     stopAudio(); $('sSend').disabled = true; m.className = 'msg'; m.textContent = 'Sending...';
-    ensureSession().then(function () {
-      return rpc('send_message', { p_type: 'direct', p_to_name: to, p_to_key: to.toLowerCase(), p_body: tx, p_song: pick[0], p_artist: pick[1], p_art: pick[2] || null, p_preview: pick[3] || null, p_parent_id: null });
+    ensureSession().then(function () { return uploadPic(); }).then(function () {
+      var call = function (withExtra) {
+        var a = { p_type: 'direct', p_to_name: to, p_to_key: to.toLowerCase(), p_body: tx, p_song: pick[0], p_artist: pick[1], p_art: pick[2] || null, p_preview: pick[3] || null, p_parent_id: null };
+        if (withExtra) { a.p_open_style = openStyle; a.p_image = picUrl || null; }
+        return rpc('send_message', a).catch(function (e) {
+          /* lumang database (hindi pa na-run ang open-style-upgrade.sql): padalin ang simple na way */
+          if (withExtra && e && (e.status === 404 || e.status === 300 || /PGRST202|function/i.test(String((e.text || '') + (e.msg || ''))))) return call(false);
+          throw e;
+        });
+      };
+      return call(true);
     }).then(function () {
       var sent = lget(SENT, []); sent.unshift({ id: 'l' + Date.now(), to: to, key: to.toLowerCase(), type: 'direct', text: tx, song: pick[0], artist: pick[1], color: pick[2], prev: pick[3], t: Date.now() }); lset(SENT, sent.slice(0, 100));
       $('sDoneArt').innerHTML = /^https:\/\//.test(pick[2] || '') ? '<img alt="" src="' + esc(pick[2].replace('100x100', 300 + 'x' + 300)) + '">' : '';
