@@ -44,6 +44,8 @@
   function norm(s) { return String(s).trim().toLowerCase(); }
   function lget(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function lset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  /* v17.4: anonymous device key para sa server-side dedupe ng views/tickets (hindi linked sa account) */
+  function deviceKey() { var k = 'anon-device-key', v = ''; try { v = localStorage.getItem(k) || ''; } catch (e) {} if (!v) { v = Math.random().toString(36).slice(2) + String(Date.now()); try { localStorage.setItem(k, v); } catch (e) {} } return v; }
 
   /* ---------- auth + data layer ---------- */
   var AUTH = 'anon-auth', currentUser = null, profile = null;
@@ -2633,7 +2635,7 @@
   }
   function newChat() {
     chat = []; $('chatlog').innerHTML = ''; $('crisisBox').hidden = true; $('consent').hidden = true; $('chips').hidden = false;
-    bub('bot', 'Hi, I am Support Buddy. I am an AI, not a therapist, so I can listen and share ideas, but I cannot diagnose or replace a real person. What is on your mind today?');
+    bub('bot', 'Hi, I am Support Buddy. I am an AI, not a therapist, so I can listen and share ideas, but I cannot diagnose or replace a real person. Heads up: to reply, what you type here is sent to an external AI service (Anthropic), so please do not share secrets like passwords. What is on your mind today?');
   }
   function askConsent(summary) {
     var c = $('consent'); c.hidden = false;
@@ -2644,7 +2646,7 @@
     $('cyes').onclick = function () {
       var txt = $('csum').value.trim(); if (txt.length < 5) { toast('Write a few words about your concern first.', true); return; }
       $('cyes').disabled = true;
-      api('rpc/create_ticket', { method: 'POST', body: JSON.stringify({ p_summary: txt, p_consent: true }) }).then(function (r) {
+      api('rpc/create_ticket', { method: 'POST', body: JSON.stringify({ p_summary: txt, p_consent: true, p_key: deviceKey() }) }).then(function (r) {
         var a = lget(TIX, []); a.unshift({ no: r.ticket_no, code: r.code }); lset(TIX, a.slice(0, 20));
         c.hidden = true; bub('bot', 'Done. Your request #' + r.ticket_no + ' was sent to the admin team and is waiting for a reply. I cannot tell when someone will answer, but you can check below anytime.');
         refreshTix();
