@@ -3,6 +3,9 @@
 -- Safe to run again (idempotent). Requires premium-upgrade.sql.
 -- v2: theme song (song_title, song_artist, song_url)
 -- v3.1: premium themes now include diamond + secret (Love Letter Templates merged)
+-- v17.2 (audit fix): get_love_site HINDI na nagpapadala ng message kapag may quiz —
+--         may bagong unlock_love_site RPC na may attempt limit at cooldown, at
+--         mas malakas na random slug (128-bit). Negative days rejected.
 -- v3: sender_name (signed letters) + animation (animated reveal:
 --     hearts, confetti, sparkle, petals, fireworks, golden, scroll,
 --     typewriter, fade, slide, bounce)
@@ -72,9 +75,10 @@ GRANT SELECT ON love_site_replies TO authenticated;
 -- ---------- helpers ----------
 CREATE OR REPLACE FUNCTION ls_new_slug()
 RETURNS TEXT
-LANGUAGE sql VOLATILE AS $$
-    SELECT substr(md5(random()::text || clock_timestamp()::text), 1, 10);
-$$;
+LANGUAGE sql VOLATILE AS $
+    -- v17.2: 128-bit cryptographically random slug (dating 10 hex chars lang mula md5)
+    SELECT encode(extensions.gen_random_bytes(16), 'hex');
+$;
 
 -- ---------- create a love site ----------
 DROP FUNCTION IF EXISTS create_love_site(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER);
@@ -116,6 +120,7 @@ BEGIN
             RAISE EXCEPTION 'bad_song' USING ERRCODE = '22023';
         END IF;
     END IF;
+    IF p_days IS NOT NULL AND p_days < 0 THEN RAISE EXCEPTION 'bad_days' USING ERRCODE = '22023'; END IF;
     IF NOT v_premium THEN
         IF (SELECT count(*) FROM love_sites WHERE owner_id = v_user AND is_active) >= 2 THEN
             RAISE EXCEPTION 'free_site_limit' USING ERRCODE = 'P0001';
@@ -207,6 +212,7 @@ BEGIN
         END IF;
     END IF;
     IF p_days IS NOT NULL THEN
+        IF p_days < 0 THEN RAISE EXCEPTION 'bad_days' USING ERRCODE = '22023'; END IF;
         IF NOT v_premium AND p_days > 30 THEN RAISE EXCEPTION 'expiry_limit' USING ERRCODE = 'P0001'; END IF;
         IF v_premium AND p_days > 3650 THEN RAISE EXCEPTION 'expiry_limit' USING ERRCODE = '22023'; END IF;
     END IF;
@@ -245,7 +251,7 @@ $$;
 -- ---------- public view (recipient opens the link) ----------
 CREATE OR REPLACE FUNCTION get_love_site(p_slug TEXT)
 RETURNS JSON
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
 DECLARE s love_sites%ROWTYPE;
 BEGIN
     SELECT * INTO s FROM love_sites WHERE slug = COALESCE(p_slug, '') LIMIT 1;
@@ -256,16 +262,26 @@ BEGIN
         RETURN json_build_object('found', true, 'expired', true, 'title', s.title);
     END IF;
     UPDATE love_sites SET views = views + 1 WHERE id = s.id;
+    -- v17.2 QUIZ FIX: kapag may quiz, HINDI isinasama ang message (o kahit anong content)
+    -- sa public lookup. Ang sulat ay ibinibigay lang ng unlock_love_site pagkatapos
+    -- sagutan nang tama ang quiz (may attempt limit at cooldown).
+    IF s.quiz_question IS NOT NULL AND s.quiz_answer IS NOT NULL THEN
+        RETURN json_build_object(
+            'found', true, 'expired', false, 'locked', true,
+            'title', s.title, 'theme', s.theme,
+            'quiz_question', s.quiz_question,
+            'expires_at', s.expires_at
+        );
+    END IF;
     RETURN json_build_object(
-        'found', true, 'expired', false,
+        'found', true, 'expired', false, 'locked', false,
         'title', s.title, 'recipient_name', s.recipient_name, 'sender_name', s.sender_name,
         'message', s.message, 'theme', s.theme, 'animation', s.animation,
         'song_title', s.song_title, 'song_artist', s.song_artist, 'song_url', s.song_url,
-        'quiz_question', s.quiz_question,
         'expires_at', s.expires_at
     );
 END;
-$$;
+$;
 
 -- ---------- public quiz check (never sends the answer to the browser) ----------
 CREATE OR REPLACE FUNCTION check_love_site_quiz(p_slug TEXT, p_answer TEXT)
@@ -281,7 +297,54 @@ BEGIN
     LIMIT 1;
     RETURN COALESCE(v_ok, false);
 END;
-$$;
+$;
+
+-- ---------- v17.2: server-side quiz unlock (dito lang dumadaan ang message) ----------
+CREATE TABLE IF NOT EXISTS love_quiz_attempts (
+    slug TEXT PRIMARY KEY,
+    fails INTEGER NOT NULL DEFAULT 0,
+    locked_until TIMESTAMPTZ
+);
+REVOKE ALL ON love_quiz_attempts FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION unlock_love_site(p_slug TEXT, p_answer TEXT)
+RETURNS JSON
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+DECLARE s love_sites%ROWTYPE; a love_quiz_attempts%ROWTYPE;
+BEGIN
+    SELECT * INTO s FROM love_sites
+    WHERE slug = COALESCE(p_slug, '') AND quiz_answer IS NOT NULL AND is_active
+    LIMIT 1;
+    IF NOT FOUND THEN RETURN json_build_object('found', false); END IF;
+    IF s.expires_at IS NOT NULL AND s.expires_at <= NOW() THEN
+        RETURN json_build_object('found', true, 'expired', true, 'title', s.title);
+    END IF;
+    -- attempt limit: 5 maling sagot = 10 minutong cooldown bago ulit
+    SELECT * INTO a FROM love_quiz_attempts WHERE slug = s.slug;
+    IF FOUND AND a.locked_until IS NOT NULL AND a.locked_until > NOW() THEN
+        RETURN json_build_object('found', true, 'expired', false, 'locked', true, 'cooldown', true,
+                                 'title', s.title, 'quiz_question', s.quiz_question);
+    END IF;
+    IF lower(btrim(COALESCE(p_answer, ''))) <> lower(btrim(s.quiz_answer)) THEN
+        INSERT INTO love_quiz_attempts (slug, fails, locked_until) VALUES (s.slug, 1, NULL)
+        ON CONFLICT (slug) DO UPDATE
+            SET fails = love_quiz_attempts.fails + 1,
+                locked_until = CASE WHEN love_quiz_attempts.fails + 1 >= 5
+                                    THEN NOW() + INTERVAL '10 minutes'
+                                    ELSE love_quiz_attempts.locked_until END;
+        RETURN json_build_object('found', true, 'expired', false, 'locked', true,
+                                 'title', s.title, 'quiz_question', s.quiz_question);
+    END IF;
+    DELETE FROM love_quiz_attempts WHERE slug = s.slug;
+    RETURN json_build_object(
+        'found', true, 'expired', false, 'locked', false,
+        'title', s.title, 'recipient_name', s.recipient_name, 'sender_name', s.sender_name,
+        'message', s.message, 'theme', s.theme, 'animation', s.animation,
+        'song_title', s.song_title, 'song_artist', s.song_artist, 'song_url', s.song_url,
+        'expires_at', s.expires_at
+    );
+END;
+$;
 
 -- ---------- public reply ----------
 CREATE OR REPLACE FUNCTION reply_love_site(p_slug TEXT, p_name TEXT, p_text TEXT)
@@ -337,6 +400,8 @@ GRANT EXECUTE ON FUNCTION update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, T
 GRANT EXECUTE ON FUNCTION delete_love_site(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION get_love_site(TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION check_love_site_quiz(TEXT, TEXT) TO anon, authenticated;
+REVOKE ALL ON FUNCTION unlock_love_site(TEXT, TEXT) FROM public;
+GRANT EXECUTE ON FUNCTION unlock_love_site(TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION reply_love_site(TEXT, TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION get_love_site_replies(UUID) TO authenticated;
 
