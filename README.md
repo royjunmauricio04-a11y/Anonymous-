@@ -1,3 +1,23 @@
+# v17.3: Love Letter Creator para sa lahat + private na photo bucket
+
+**Desisyon mo:** buksan sa lahat ang Creator, at gawing private ang photos.
+
+## 1. Love Letter Creator — bukas na sa lahat 💌
+- Tanggal na ang owner-only BETA lock (config.js OWNER_USERNAMES). Lahat ng naka-login ay pwede nang gumawa ng love letter page.
+- Naka-check pa rin sa server ang free/premium limits (2 vs 20 active pages, premium themes, expiration).
+
+## 2. Private na photo bucket (msg-pics) 🔒
+- Katulad ng voice messages: **private na ang bucket**, at ang message ay nag-iimbak ng **storage path** na lang. Ang recipient at sender LANG ang makakakuha ng signed URL (valid sa 1 oras) para makita ang photo.
+- Migration: awtomatikong gagawing path ng SQL ang mga lumang public photo URLs.
+- **Tradeoff sa Wall of Fame:** dahil private na ang photos, hindi na ipapakita ang photo sa Wall cards (kanta at message pa rin ang makikita). Ito ang mas private at mas ligtas na desisyon.
+
+## Paano i-update
+1. Supabase > SQL Editor: i-run ang **`sql/private-pics.sql`** (bagong file; i-run AFTER `deep-features.sql`). Safe i-run ulit.
+2. Sa Render: Manual Deploy, tapos hard refresh.
+3. Test: mag-send ng message na may photo mula sa ibang device (dapat lumabas pa rin ang photo sa Inbox mo), at mag-login sa ibang account (dapat visible na ang Love Letter Creator sa Profile).
+
+---
+
 # v17.2: Security Fixes mula sa Full Source Audit
 
 Galing sa audit (Anonymous_Full_Source_Audit_v2), inayos ang mga critical at high na problema:
