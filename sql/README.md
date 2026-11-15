@@ -14,9 +14,11 @@ Patakbuhin sa **Supabase > SQL Editor**, isang beses lang, sunod-sunod:
 10. `bot-upgrade.sql` — feed bots: extra cute lines, buhay agad ang Browse, at naka-ON na sila *(recommended para lively ang feed)*
 11. `love-letter-upgrade.sql` — Love Letter templates (12 designs, 4 Premium). **v2, secure** — i-run ulit kahit na-run na dati, papalitan nito ang lumang hindi secure na bersyon
 12. `animated-messages-upgrade.sql` — Animated Messages templates (12 animations, 4 Premium). **v2, secure** — i-run ulit kahit na-run na dati
-13. `love-sites.sql` — Love Letter Creator: sariling love letter page na may link, quiz, reply, at expiration *(bagong feature, kailangan i-run para gumana)*
+13. `love-sites.sql` — Love Letter Creator: sariling love letter page na may link, quiz, reply, at expiration *(bagong feature, kailangan i-run para gumana)* **v17.2 update: secure na ang quiz — server-side unlock, 5 mali = 10-min lock, 128-bit slug. I-run ulit kahit na-run na dati.**
 14. `open-style-upgrade.sql` — Open Styles + photo sa messages: ang **sender** ang pipili kung paano bubuksan ang message (Classic, Unfold, Envelope, Tear, Postcard, Scroll) at pwede siyang mag-attach ng picture *(bagong feature, kailangan i-run para gumana)*
-15. **deep-features.sql** → opened receipts, PRIVATE voice messages (msg-voice bucket: signed URL lang para sa recipient/sender), Wall of Fame, at card_id fix sa send_message (v17.1)
+15. **deep-features.sql** → opened receipts, PRIVATE voice messages (msg-voice bucket: signed URL lang para sa recipient/sender), Wall of Fame, at card_id fix sa send_message (v17.1) **v17.2 update: ayos na ang mark_message_opened param, array na ang receipts, may GRANT na sa can_read_media, tanggal na ang shared_by sa wall_list. I-run ulit.**
+
+> **v17.2:** i-run ulit din ang `setup.sql` — kasama na rito ang account-recovery migration (hindi na mawawala ang Premium, blocks, sender history, love sites, at Wall shares kapag nag-recover sa bagong device).
 
 ## Diagnosis / pag-aayos
 - `check-card.sql` — tseke kung kumpleto ang card design setup (print ng OK o MISSING)
