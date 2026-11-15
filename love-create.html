@@ -143,7 +143,7 @@ a{color:var(--pink)}
 (function(){
 'use strict';
 var C=window.APP_CONFIG||{};var AUTH='anon-auth';
-var THEMES=[['rose','Rose','free'],['midnight','Midnight','free'],['ocean','Ocean','free'],['sunset','Sunset','free'],['royal','Royal 👑','prem'],['aurora','Aurora 👑','prem'],['eternal','Eternal 👑','prem']];
+var THEMES=[['rose','Rose'],['classic','Classic ❤️'],['pink_rose','Pink Rose 🌹'],['golden','Golden 💍'],['purple','Purple 💜'],['blue','Blue 💙'],['vintage','Vintage 📜'],['sunset','Sunset 🌅'],['moonlight','Moonlight 🌙'],['midnight','Midnight'],['ocean','Ocean'],['royal','Royal 👑','prem'],['diamond','Diamond 👑','prem'],['eternal','Eternal 👑','prem'],['secret','Secret 👑','prem'],['aurora','Aurora 👑','prem']];
 var ANIMS=[['heart','Floating Hearts'],['confetti','Confetti Burst'],['sparkle','Sparkle'],['typewriter','Typewriter'],['fade','Fade In'],['slide','Slide Up'],['bounce','Bounce'],['petals','Rose Petals 👑','prem'],['fireworks','Fireworks 👑','prem'],['golden','Golden Letter 👑','prem'],['scroll','Vintage Scroll 👑','prem'],['love_letter','Sealed Love Letter']];
 var PRESETS=['Tingin Cup of Joe','Multo Cup of Joe','Dilaw Maki','Binibini Zack Tabudlo','Sana I Belong to the Zoo','Raining in Manila Lola Amour','Kathang Isip Ben&Ben','Pantropiko BINI'];
 var curTheme='rose',curAnim='heart',editing=null,sites=[],song={title:'',artist:'',url:''};
@@ -183,9 +183,9 @@ function go(n){
 function drawPreview(){
   var pv=$('preview');
   var th=THEMES.filter(function(t){return t[0]===curTheme})[0];
-  var bgc={rose:'#ffeef1',midnight:'#141425',ocean:'#e4f2fd',sunset:'#fff1e0',royal:'#2a1a45',aurora:'#22304f',eternal:'#161616'}[curTheme]||'#ffeef1';
-  var inkc={rose:'#3a2a2e',midnight:'#f0eaff',ocean:'#1d3a52',sunset:'#5a2d1e',royal:'#f6ecd2',aurora:'#e8fff6',eternal:'#ffd700'}[curTheme]||'#3a2a2e';
-  var subc={rose:'#9a8489',midnight:'#9a93b8',ocean:'#6f8aa3',sunset:'#b08268',royal:'#b3a08a',aurora:'#8fb8ad',eternal:'#a8924a'}[curTheme]||'#9a8489';
+  var bgc={rose:'#ffeef1',classic:'#FFF0F5',pink_rose:'#FFE4E1',golden:'#FFF8DC',purple:'#F0E6FF',blue:'#E6F2FF',vintage:'#F5F5DC',moonlight:'#F0F8FF',diamond:'#f4f7fa',secret:'#1A1A2E',midnight:'#141425',ocean:'#e4f2fd',sunset:'#fff1e0',royal:'#2a1a45',aurora:'#22304f',eternal:'#161616'}[curTheme]||'#ffeef1';
+  var inkc={rose:'#3a2a2e',classic:'#8B0000',pink_rose:'#DB7093',golden:'#8B4513',purple:'#4B0082',blue:'#1E90FF',vintage:'#8B4513',moonlight:'#4a5a68',diamond:'#222222',secret:'#E94560',midnight:'#f0eaff',ocean:'#1d3a52',sunset:'#5a2d1e',royal:'#f6ecd2',aurora:'#e8fff6',eternal:'#ffd700'}[curTheme]||'#3a2a2e';
+  var subc={rose:'#9a8489',classic:'#c48b91',pink_rose:'#e79fb0',golden:'#b5925f',purple:'#9a7fc0',blue:'#7aa8d4',vintage:'#b09468',moonlight:'#8fa3b0',diamond:'#8a97a3',secret:'#8a6a8f',midnight:'#9a93b8',ocean:'#6f8aa3',sunset:'#b08268',royal:'#b3a08a',aurora:'#8fb8ad',eternal:'#a8924a'}[curTheme]||'#9a8489';
   pv.style.background=bgc;pv.style.color=inkc;
   var to=$('fTo').value.trim();
   $('pvTo').textContent=to?('Para kay '+to+','):'Para sa iyo,';
