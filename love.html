@@ -126,6 +126,12 @@ function rpc(fn,body){
   return fetch(C.SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':C.SUPABASE_KEY},body:JSON.stringify(body||{})})
     .then(function(r){return r.text().then(function(t){if(!r.ok)throw{status:r.status};return t?JSON.parse(t):null;});});
 }
+function dkey(){
+  var k='anon-device-key',v='';
+  try{v=localStorage.getItem(k)||''}catch(e){}
+  if(!v){v=Math.random().toString(36).slice(2)+String(Date.now());try{localStorage.setItem(k,v)}catch(e){}}
+  return v;
+}
 function hearts(n){
   var box=$('hearts');
   for(var i=0;i<n;i++){
@@ -198,7 +204,7 @@ if(!slug){
   $('loading').style.display='none';$('gone').style.display='block';
   $('goneTxt').textContent='Missing letter link.';
 }else{
-  rpc('get_love_site',{p_slug:slug}).then(function(d){
+  rpc('get_love_site',{p_slug:slug,p_viewer_key:dkey()}).then(function(d){
     $('loading').style.display='none';
     if(!d||!d.found){$('gone').style.display='block';return;}
     if(d.expired){$('gone').style.display='block';$('goneTxt').textContent='This letter has expired. ⏳';return;}
