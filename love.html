@@ -50,6 +50,16 @@ textarea{min-height:80px;resize:vertical}
 @keyframes rise{to{transform:translateY(-110vh) rotate(40deg);opacity:0}}
 .center{text-align:center;padding:40px 16px;color:var(--sub)}
 .days{color:var(--sub);font-size:.78rem;margin-top:16px}
+.letter.fx-fade{animation:fxFade 1.2s ease both}
+.letter.fx-slide{animation:fxSlide .9s cubic-bezier(.2,.9,.3,1) both}
+.letter.fx-bounce{animation:fxBounce 1s cubic-bezier(.3,1.6,.4,1) both}
+.letter.fx-scroll{clip-path:inset(0 0 100% 0);animation:fxScroll 1.4s ease-out forwards}
+.letter.fx-gold .msg{background:linear-gradient(100deg,#ffd700,#fff6c0,#ffd700);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shine 3s linear infinite}
+@keyframes fxFade{from{opacity:0}to{opacity:1}}
+@keyframes fxSlide{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fxBounce{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes fxScroll{to{clip-path:inset(0 0 0% 0)}}
+@keyframes shine{to{background-position:-200% 0}}
 </style></head><body>
 <div class="wrap" id="wrap">
  <div class="center" id="loading">Opening your letter...</div>
@@ -134,6 +144,36 @@ $('ppBtn').onclick=function(){
   if(playing){audio.pause();playing=false;$('ppBtn').textContent='▶';}
   else{audio.play().catch(function(){});playing=true;$('ppBtn').textContent='⏸';}
 };
+function fall(chars,n){
+  var box=$('hearts');
+  for(var i=0;i<n;i++){
+    var s=document.createElement('span');s.className='ht';
+    s.textContent=chars[Math.floor(Math.random()*chars.length)];
+    s.style.left=Math.random()*100+'%';
+    s.style.animationDuration=(3+Math.random()*3)+'s';
+    s.style.animationDelay=(Math.random()*1.5)+'s';
+    box.appendChild(s);
+  }
+  setTimeout(function(){box.innerHTML='';},9000);
+}
+function playAnim(name){
+  var L=$('letter');
+  if(name==='confetti')fall(['🎉','🎊','✨','💛','💙','💜'],30);
+  else if(name==='sparkle')fall(['✨','⭐','💫'],24);
+  else if(name==='petals')fall(['🌹','🌸','🌺'],26);
+  else if(name==='fireworks'){fall(['✨','🎆','💥'],18);fall(['💗','💖'],10);}
+  else if(name==='golden'){L.classList.add('fx-gold');fall(['✨'],12);}
+  else if(name==='scroll'){L.classList.add('fx-scroll');}
+  else if(name==='fade'){L.classList.add('fx-fade');}
+  else if(name==='slide'){L.classList.add('fx-slide');}
+  else if(name==='bounce'){L.classList.add('fx-bounce');}
+  else if(name==='typewriter'){
+    var el=$('lMsg'),txt=el.textContent;el.textContent='';
+    var i=0;var iv=setInterval(function(){el.textContent=txt.slice(0,++i);if(i>=txt.length)clearInterval(iv);},35);
+    fall(['⌨️','✨'],6);
+  }
+  else hearts(24);   /* heart at love_letter at default */
+}
 function openLetter(d){
   $('env').style.display='none';$('quiz').style.display='none';
   $('lTo').textContent=d.recipient_name?('Para kay '+d.recipient_name+':'):'';
@@ -141,7 +181,8 @@ function openLetter(d){
   $('lDays').textContent=d.expires_at?('⏳ This letter expires on '+new Date(d.expires_at).toLocaleString()):'';
   $('letter').style.display='block';
   $('replyBox').style.display='block';
-  hearts(24);
+  $('lFrom').textContent=d.sender_name?('— '+d.sender_name):'— with love, from someone special';
+  playAnim(d.animation);
   if(d.song_url)startSong(d.song_url,d.song_title,d.song_artist);
 }
 if(!slug){
