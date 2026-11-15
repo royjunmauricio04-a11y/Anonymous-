@@ -397,7 +397,7 @@
       body: voiceBlob
     }).then(function (r) {
       if (!r.ok) throw { status: r.status };
-      voiceUrl = C.SUPABASE_URL + '/storage/v1/object/public/msg-voice/' + name;
+      voiceUrl = name;   /* v17.1: storage path na lang — private bucket + signed URL sa recipient side */
       return voiceUrl;
     }).catch(function () { return null; });   /* kapag fail ang voice upload, padalin pa rin ang message */
   }
