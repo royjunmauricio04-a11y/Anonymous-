@@ -16,7 +16,7 @@
 # v16.2: Open Styles + Photo sa mga message 💌📷
 
 - **Sa send page (link mo)**: may bagong **"💌 Customize open style"** button ang magpapadala. Pipili siya sa 6 styles, kagaya ng LovePaper: **Classic** (bumubukas mag-isa), **Unfold** (bubuksan ang paper), **Envelope** (lulurin ang letter), **Tear** (pupunitin ang strip), **Postcard** (ififlip ang card), **Scroll** (bubuksin pababa ang scroll).
-- **Photo**: pwede na ring mag-attach ng picture ang sender (📷 Add a photo). Naka-compress at naka-upload sa Supabase Storage (bucket: msg-pics).
+- **Photo**: pwede na ring mag-attach ng picture ang sender (📷 Add a photo). Naka-compress at naka-upload sa Supabase Storage (bucket: msg-pics). **Restricted uploads**: authenticated senders lang, max 5MB, JPEG/PNG/WebP/GIF lang, public viewing.
 - **Sa Inbox mo**: ang message na may piniling style ay bubukas bilang sealed letter na may animation ng napiling style, kasama ang photo at ang kanta. May 💌 badge din sa card.
 - Gumagana pa rin ang lahat kahit hindi pa na-run ang bagong SQL (padadalhan pa rin ang message, walang style muna).
 
