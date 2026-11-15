@@ -1,3 +1,14 @@
+# v16.4: Fix sa sealed letter opening 💌
+
+- **Ayos na ang giant pink box** — dati, kapag sealed pa ang letter, malaking blangkong kahon ang lumalabas dahil nakatago lang sa transparency ang laman. Ngayon, compact na envelope ang nakikita (may 💌 at "Tap to open"), tapos saka lalabas ang message kapag pinindot.
+- **Ang photo ay may limit na sa taas** (max 420px) para hindi sakupin ng picture ang buong letter.
+- Mas maganda na rin ang itsura ng sealed state bago buksan.
+
+**Paano i-update:**
+1. Render > Manual Deploy > Deploy latest commit > hard refresh. (Walang bagong SQL.)
+
+---
+
 # v16.3: Mas ligtas na photo uploads 🔒
 
 - **Authenticated users na lang ang pwedeng mag-upload** ng photo sa msg-pics (hindi na basta anonymous).
