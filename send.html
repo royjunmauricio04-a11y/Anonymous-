@@ -22,6 +22,18 @@
 <link rel="preconnect" href="https://is1-ssl.mzstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+/* v16.2: open style picker (parang LovePaper) */
+.os-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.os-card{position:relative;background:#241016;border:2px solid #3a1d24;border-radius:16px;padding:14px 12px;text-align:left;color:#fff;cursor:pointer;font:inherit}
+.os-card .ic{height:84px;border-radius:12px;background:#160a0e;display:flex;align-items:center;justify-content:center;font-size:2.1rem;margin-bottom:10px}
+.os-card b{display:block;font-size:.95rem}
+.os-card .d{display:block;color:#b39aa1;font-size:.75rem;margin-top:4px;line-height:1.35}
+.os-card .ring{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;border:2px solid #6b4a52}
+.os-card.on{border-color:#E5334B}
+.os-card.on .ring{background:#E5334B;border-color:#E5334B}
+.os-card.on .ring::after{content:'\2713';color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;height:100%}
+</style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5406214154079167" crossorigin="anonymous"></script>
 </head><body class="lp">
 
@@ -50,6 +62,20 @@
    <input id="sq" placeholder="Search a song or artist" autocomplete="off">
    <div class="res" id="sres" hidden></div>
    <div id="spicked"></div>
+  </div>
+
+  <div class="lp-style">
+   <button type="button" class="btn ghost full" id="styleBtn">💌 Customize open style: <b id="styleName">Classic</b></button>
+   <div id="stylePanel" hidden>
+    <p class="sub" style="margin:10px 2px 0;font-size:.85rem">Piliin kung paano bubuksan ng recipient ang message mo. Every style also opens with a single tap.</p>
+    <div class="os-grid" id="osGrid"></div>
+   </div>
+   <input type="file" id="picFile" accept="image/*" hidden>
+   <button type="button" class="btn ghost full" id="picBtn" style="margin-top:10px">📷 Add a photo (optional)</button>
+   <div id="picPrev" hidden style="margin-top:10px;text-align:center">
+    <img id="picImg" alt="Photo preview" style="max-width:100%;border-radius:14px">
+    <button type="button" class="link" id="picX">Remove photo</button>
+   </div>
   </div>
 
   <button class="btn full lp-send" id="sSend">Send anonymously</button>
