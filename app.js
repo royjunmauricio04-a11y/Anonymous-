@@ -1656,6 +1656,11 @@
     var u = fillLinkBox();
     if (!u) return;
     initProfile();
+    try {  /* BETA: the Love Letter Creator is only visible to owners (config.js OWNER_USERNAMES) */
+      var owners = (C.OWNER_USERNAMES || []).map(function (x) { return String(x).toLowerCase(); });
+      var lcSec = $('loveCreatorSection');
+      if (lcSec) lcSec.hidden = !(profile && owners.indexOf(String(profile.username).toLowerCase()) > -1);
+    } catch (e) {}
     loadPremium();
     profileUI(lastInbox);
     loadProfile().then(function () {
