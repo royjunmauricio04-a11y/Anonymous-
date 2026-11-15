@@ -1,3 +1,30 @@
+# v17.2: Security Fixes mula sa Full Source Audit
+
+Galing sa audit (Anonymous_Full_Source_Audit_v2), inayos ang mga critical at high na problema:
+
+**Sa SQL (i-run ulit sa Supabase > SQL Editor — safe kahit ilang beses):**
+- `sql/love-sites.sql` — **AYOS NA ANG QUIZ BYPASS (critical)**: hindi na ibinabalik ng `get_love_site` ang message kapag may quiz; bagong `unlock_love_site` RPC ang nagbibigay ng letter lang kapag tama ang sagot. 5 maling sagot = 10 minutong lock. Mas malakas na random slug (128-bit). Tinatanggihan na rin ang negatibong days.
+- `sql/deep-features.sql` — tama na ang param name ng `mark_message_opened` (kaya gagana ang Opened ✓), **array** na ang `get_my_sent_receipts` (kaya gumagana ang receipts sa History), may `GRANT EXECUTE` na sa `can_read_media` (para gumana ang private voice), at tinanggal na ang `shared_by` sa `wall_list` (mas private ang Wall).
+- `sql/setup.sql` — **account recovery migration**: kapag nag-recover sa bagong device/session, kasama na sa paglipat ang Premium, blocks, message_senders, love_sites, at wall_of_fame. Hindi na sila mawawala.
+
+**Sa code (kasama sa deploy):**
+- **app.js** — gagana na ang ▶ Play voice button kahit path-based (private) ang voice file; ang "Share to Wall" ay may **"Remove from Wall"** na (unshare); mas tapat na anonymity wording sa safety note ng private messages.
+- **wall.html** — tanggal na ang "shared by @username" (anonymous talaga ang lahat sa Wall).
+- **send.js** — normalized voice MIME type (para hindi ma-reject ng storage policy ang `audio/webm;codecs=opus` na tipo ng ibang browser) at may babala na kapag hindi na-upload ang photo o voice (hindi na ito tahimik na ia-drop).
+- **sw.js** — kapag ni-tap ang notification, diretso na sa Inbox (hindi lang ifo-focus ang tab); cache bump sa `anon-shell-v17-2`.
+- **supabase/functions/support-chat/index.ts** — **server-side pause enforcement** (hindi na ma-bypass ang chat pause sa direct na tawag) at **crisis fallback**: kahit down ang AI provider, may deterministic na sagot pa rin na may hotlines (911, NCMH 1553, Hopeline 0917-558-4673).
+
+**Update steps:**
+1. Sa Supabase > SQL Editor: i-run ulit ang `sql/love-sites.sql`, `sql/deep-features.sql`, at `sql/setup.sql` (lahat safe to re-run).
+2. **MAHALAGA:** i-deploy ulit ang Support Buddy Edge Function (Supabase Dashboard > Edge Functions > support-chat, o `supabase functions deploy support-chat`) para tumakbo ang bagong pause + crisis code. Hindi sapat ang git push dito.
+3. Sa Render: Manual Deploy.
+4. Hard refresh sa phone/browser.
+5. Test: buksan ang quiz letter (hindi dapat lumabas ang message bago sagutan), mag-send ng voice message (dapat may Play button sa Inbox), i-share sa Wall (walang ipapakitang pangalan), i-check ang Opened ✓ sa History, at subukan ang Remove from Wall.
+
+**Hindi pa inayos (sunod):** server-side owner-only check sa Love Letter Creator (A10), at ang desisyon kung public o private ang msg-pics photo bucket (B3).
+
+---
+
 # v17.1: Security Fix — Private voice messages + card design fix
 
 **Petsa:** Nobyembre 2026
