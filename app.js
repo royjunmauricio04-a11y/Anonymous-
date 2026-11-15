@@ -153,8 +153,9 @@
 
   /* CARDMODE: 'id' = posts point to a shared design (messages.card_id), 'inline' = old database that stored the whole design on each post, 'none' = no design columns at all */
   var CARDMODE = 'id', NOUSECARD = false, cardStore = {}, cardBusy = {};
+  var STYLEMODE = 'on';
   function fromRow(r) {
-    return { id: r.id, to: r.to_name, key: r.to_key, type: r.delivery_type || 'direct', text: r.body, song: r.song, artist: r.artist, color: r.art || '', prev: r.preview || '', bot: !!r.is_bot, card: r.card || null, cardId: r.card_id || null, parent: r.parent_id || null, t: Date.parse(r.created_at) || 0, ts: r.created_at || '' };
+    return { id: r.id, to: r.to_name, key: r.to_key, type: r.delivery_type || 'direct', text: r.body, song: r.song, artist: r.artist, color: r.art || '', prev: r.preview || '', bot: !!r.is_bot, card: r.card || null, cardId: r.card_id || null, parent: r.parent_id || null, open_style: r.open_style || '', image: r.image_url || '', t: Date.parse(r.created_at) || 0, ts: r.created_at || '' };
   }
   function matchQ(m, q) {
     q = String(q || '').toLowerCase(); if (!q) return true;
@@ -165,7 +166,7 @@
     if (!REMOTE) {
       return Promise.resolve(lget(LS, []).filter(function (m) { return key ? (m.type !== 'public' && String(m.key).toLowerCase() === key) : m.type === 'public'; }).filter(function (m) { return matchQ(m, search); }));
     }
-    var q = 'messages?select=id,to_name,to_key,delivery_type,body,song,artist,art,preview,is_bot,parent_id,created_at' + (CARDMODE === 'id' ? ',card_id' : CARDMODE === 'inline' ? ',card' : '') + '&order=created_at.desc&limit=' + (key ? 100 : 50);
+    var q = 'messages?select=id,to_name,to_key,delivery_type,body,song,artist,art,preview,is_bot,parent_id,created_at' + (CARDMODE === 'id' ? ',card_id' : CARDMODE === 'inline' ? ',card' : '') + (STYLEMODE === 'on' ? ',open_style,image_url' : '') + '&order=created_at.desc&limit=' + (key ? 100 : 50);
     /* Inbox: the database only ever returns direct messages addressed to the signed-in account */
     q += key ? '&delivery_type=eq.direct' : '&delivery_type=eq.public';
     if (before) q += '&created_at=lt.' + encodeURIComponent(before);
@@ -175,6 +176,7 @@
       var t = String((e && e.text) || '');
       if (CARDMODE === 'id' && /card_id/.test(t)) { CARDMODE = 'inline'; try { console.warn('[anonymous] messages.card_id is missing: run card-share-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search); }
       if (CARDMODE === 'inline' && /card/.test(t) && /column|42703|PGRST204/.test(t)) { CARDMODE = 'none'; try { console.warn('[anonymous] messages.card is missing: run profile-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search); }
+      if (STYLEMODE === 'on' && /open_style|image_url/.test(t)) { STYLEMODE = 'off'; try { console.warn('[anonymous] messages.open_style is missing: run open-style-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search); }
       throw e;
     });
   }
@@ -1400,7 +1402,7 @@
     }
     
     return '<div class="card' + (isNew ? ' new' : '') + animClass + llClass + '" data-id="' + esc(m.id) + '" role="button" tabindex="0" aria-label="Open message to ' + esc(m.to) + '">' +
-      '<div class="top"><div class="thead"><span class="to">To: ' + esc(m.to) + '</span><span class="stamp' + (m.bot ? ' bot' : '') + '">' + (m.ex ? 'Sample' : m.bot ? '&#129302; Bot' : m.parent ? 'Reply' : 'From: ???') + '</span>' + (m.t && !m.ex ? '<time class="when">' + esc(ago(m.t)) + '</time>' : '') + '</div><p class="hand clip">' + esc(m.text) + '</p></div>' +
+      '<div class="top"><div class="thead"><span class="to">To: ' + esc(m.to) + '</span><span class="stamp' + (m.bot ? ' bot' : '') + '">' + (m.ex ? 'Sample' : m.bot ? '&#129302; Bot' : m.parent ? 'Reply' : 'From: ???') + '</span>' + (m.open_style ? '<span class="osbadge" title="Special open style">💌</span>' : '') + (m.t && !m.ex ? '<time class="when">' + esc(ago(m.t)) + '</time>' : '') + '</div><p class="hand clip">' + esc(m.text) + '</p></div>' +
       '<div class="song">' + art(m.color, m.song + ' ' + m.artist) + '<span><b>' + esc(m.song) + '</b><span>' + esc(m.artist) + '</span></span>' + pbtn(m, '') + '</div>' +
       reactBar(m) + '</div>';
   }
@@ -2312,6 +2314,7 @@
     var big = https ? '<img class="bigart" alt="" src="' + esc(m.color.replace('100x100', '600x600')) + '">' : '<span class="bigart" data-q="' + esc(m.song + ' ' + m.artist) + '" style="background:' + col + '"></span>';
     var isPublic = m.type === 'public' || m.ex;
     var isPrivateIn = m.type === 'direct' && !m.bot && !m.ex && isUuid(m.id) && REMOTE && !!profile;
+    var sealed = !!m.open_style && !m.ex;
     var subTxt = m.bot ? 'A song picked by the Anonymous bot.' :
       (m.type === 'direct' ? 'Someone sent you a song. They want you to hear this one.' : 'An anonymous note on Browse.') + (m.t && !m.ex ? ' ' + ago(m.t) + '.' : '');
     custHome();
@@ -2320,7 +2323,10 @@
       '<div class="dstage" id="dstage"><div class="dcard">' + big +
       '<div class="dinfo"><b>' + esc(m.song) + '</b><span>' + esc(m.artist) + '</span><em class="pv">30s preview</em></div>' + pbtn(m, ' circle') + '</div>' +
       '<p id="pnote" class="sub" style="text-align:center;min-height:1.2em"></p>' +
-      '<p class="sub" style="text-align:center;margin-top:22px">Also, here is a message from the sender:</p><p class="hand">' + esc(m.text) + '</p></div>' +
+      '<p class="sub" style="text-align:center;margin-top:22px">Also, here is a message from the sender:</p>' +
+      (sealed
+        ? '<div class="lwrap" data-os="' + esc(m.open_style) + '" id="lwrap" role="button" tabindex="0" aria-label="Open the message"><div class="lbody" id="lbody"><p class="hand">' + esc(m.text) + '</p>' + (m.image && /^https:\/\//.test(m.image) ? '<img class="lpic" alt="Photo from the sender" loading="lazy" src="' + esc(m.image) + '">' : '') + '</div><div class="lhint" id="lhint">Tap to open &#128231;</div></div>'
+        : '<p class="hand">' + esc(m.text) + '</p>') + '</div>' +
       (isPublic && !m.ex && isUuid(m.id) ? '<div class="react-bar">' + reactBar(m) + '</div>' : '') +
       '<button type="button" class="btn ghost full reply-btn" id="replySong">Reply with a song</button>' +
       '<button type="button" class="btn ghost full share-btn" id="shareCard">Share as image</button>' +
@@ -2333,6 +2339,20 @@
     SECS.forEach(function (x) { $(x).hidden = true; });
     try { if (!(history.state && history.state.t === 'detail')) history.pushState({ t: 'detail' }, ''); } catch (e) {}
     $('tabs').hidden = true; $('detail').hidden = false; window.scrollTo(0, 0); hydrateArt();
+    if (sealed) {
+      var lw = $('lwrap');
+      if (lw) {
+        var doOpen = function () {
+          if (lw.classList.contains('open')) return;
+          lw.classList.add('open');
+          var h = $('lhint'); if (h) h.hidden = true;
+          try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) {}
+        };
+        lw.onclick = doOpen;
+        lw.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doOpen(); } };
+        if (m.open_style === 'classic') setTimeout(doOpen, 600);   /* Classic: bumubukas mag-isa */
+      }
+    }
     function stageStyle() {
       var st = $('dstage'); if (!st) return;
       var c = styleFor(m) || recCards[nameKey(m)] || (isSentHere(m) && profile && profile.card) || null, cls = c ? csClass(c) : '';
