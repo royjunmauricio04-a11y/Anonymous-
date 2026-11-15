@@ -390,10 +390,15 @@
     if (!voiceBlob || voiceUrl) return Promise.resolve(voiceUrl);
     var s = sget();
     var ext = /mp4/.test(voiceBlob.type) ? 'm4a' : /mpeg|mp3/.test(voiceBlob.type) ? 'mp3' : /ogg/.test(voiceBlob.type) ? 'ogg' : 'webm';
+    /* v17.2: i-normalize ang MIME type (ang storage policy ay hindi tumatanggap ng codecs na suffix) */
+    var ctype = (voiceBlob.type || 'audio/webm').split(';')[0].trim().toLowerCase();
+    if (['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/aac', 'audio/ogg', 'audio/wav'].indexOf(ctype) < 0) {
+      ctype = /mp4/.test(voiceBlob.type) ? 'audio/mp4' : /ogg/.test(voiceBlob.type) ? 'audio/ogg' : 'audio/webm';
+    }
     var name = 'voice/' + Date.now() + '-' + Math.floor(Math.random() * 1e8) + '.' + ext;
     return fetch(C.SUPABASE_URL + '/storage/v1/object/msg-voice/' + name, {
       method: 'POST',
-      headers: { apikey: C.SUPABASE_KEY, Authorization: 'Bearer ' + ((s && s.access_token) || C.SUPABASE_KEY), 'Content-Type': voiceBlob.type || 'audio/webm' },
+      headers: { apikey: C.SUPABASE_KEY, Authorization: 'Bearer ' + ((s && s.access_token) || C.SUPABASE_KEY), 'Content-Type': ctype },
       body: voiceBlob
     }).then(function (r) {
       if (!r.ok) throw { status: r.status };
@@ -429,6 +434,11 @@
     if (bad) { m.className = 'msg err'; m.textContent = bad; return; }
     stopAudio(); $('sSend').disabled = true; m.className = 'msg'; m.textContent = 'Sending...';
     ensureSession().then(function () { return Promise.all([uploadPic(), uploadVoice()]); }).then(function () {
+      /* v17.2: sabihin sa sender kapag hindi na-upload ang photo o voice (hindi na tahimik na ia-drop) */
+      var dropped = [];
+      if (picData && !picUrl) dropped.push('photo');
+      if (voiceBlob && !voiceUrl) dropped.push('voice message');
+      if (dropped.length) { m.className = 'msg'; m.textContent = 'Heads up: the ' + dropped.join(' and ') + ' did not upload, so the message will be sent without it.'; }
       var call = function (withExtra) {
         var a = { p_type: 'direct', p_to_name: to, p_to_key: to.toLowerCase(), p_body: tx, p_song: pick[0], p_artist: pick[1], p_art: pick[2] || null, p_preview: pick[3] || null, p_parent_id: null };
         if (withExtra) { a.p_open_style = openStyle; a.p_image = picUrl || null; a.p_voice_url = voiceUrl || null; }
