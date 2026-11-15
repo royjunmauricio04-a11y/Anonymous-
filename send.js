@@ -421,7 +421,7 @@
       body: dataURLtoBlob(picData)
     }).then(function (r) {
       if (!r.ok) throw { status: r.status };
-      picUrl = C.SUPABASE_URL + '/storage/v1/object/public/msg-pics/' + name;
+      picUrl = name;   /* v17.3: storage path na lang — private bucket + signed URL sa recipient side */
       return picUrl;
     }).catch(function () { return null; });   /* kapag fail ang photo upload, padalin pa rin ang message na walang photo */
   }
