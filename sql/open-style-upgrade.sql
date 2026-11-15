@@ -2,7 +2,7 @@
 -- OPEN STYLE UPGRADE (v16.2) — Supabase > SQL Editor. Safe to run again.
 -- Ang sender ng message ang pipili kung paano bubuksan ang message:
 -- classic, unfold, envelope, tear, postcard, scroll.
--- Kasama rin: photo attachment (Supabase Storage bucket "msg-pics").
+-- Kasama rin: photo attachment (Supabase Storage bucket "msg-pics", authenticated-only upload, max 5MB, JPEG/PNG/WebP/GIF).
 -- Kailangan: setup.sql (base).
 -- =====================================================================
 
@@ -15,13 +15,23 @@ insert into storage.buckets (id, name, public)
 values ('msg-pics', 'msg-pics', true)
 on conflict (id) do nothing;
 
+-- Public image viewing
 drop policy if exists "msg-pics public read" on storage.objects;
 create policy "msg-pics public read" on storage.objects
   for select using (bucket_id = 'msg-pics');
 
+-- Upload: AUTHENTICATED ONLY (walang unrestricted anonymous upload).
+-- Max 5 MB, JPEG/PNG/WebP/GIF lang. Ang send page ay gumagawa muna ng
+-- anonymous Supabase session (authenticated role) bago mag-upload, kaya ok ito.
 drop policy if exists "msg-pics anon upload" on storage.objects;
-create policy "msg-pics anon upload" on storage.objects
-  for insert to anon, authenticated with check (bucket_id = 'msg-pics');
+drop policy if exists "msg-pics upload" on storage.objects;
+create policy "msg-pics upload" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'msg-pics'
+    and content_type in ('image/jpeg','image/png','image/webp','image/gif')
+    and size <= 5242880
+  );
 
 -- ---------- send_message: dagdag p_open_style + p_image ----------
 -- ONLY ONE send_message may exist (dalawang bersyon = HTTP 300 sa lahat ng send).
