@@ -1,3 +1,17 @@
+# v16.0: Bagong Love Letter Creator — step-by-step na parang LovePaper 💌
+## Anong bago (inspired by lovepaper.app/create)
+- **Step-by-step builder na may live preview** — 5 steps: (1) Write (para kanino, pipirma ka, message), (2) Design (theme + animation), (3) Music, (4) Extras (quiz + expiration), (5) Preview & Publish. Habang nagta-type ka, live na nagbabago ang preview ng letter.
+- **Pipirma na ang sender** — may "Your name" field na, kaya lalabas sa letter ang "— Alex" o kahit anong gusto mong pangalan (o blank = secret admirer).
+- **Animation picker — kasama na sa Creator!** Inilipat na rito ang Animated Messages picker (Floating Hearts, Confetti, Sparkle, Typewriter, Fade, Slide, Bounce, Rose Petals, Fireworks, Golden Letter, Vintage Scroll). **Naka-tagong ang Animated Messages section sa Profile** — iisang love letter feature na lang ang makikita.
+- Sa recipient page: ang napiling animation ang tumatakbo pagbukas ng letter (confetti, petals, fireworks, typewriter effect, gold shimmer, scroll unfurl, atbp.), kasama ang theme song at sender name.
+## KAILANGAN MONG GAWIN
+1. Supabase > SQL Editor > New query > i-paste ang LAHAT ng bagong `sql/love-sites.sql` (v3) > Run. Ligtas i-run ulit kahit na-run mo na ang v2.
+2. Render > Manual Deploy > Deploy latest commit > i-hard refresh.
+## Paalala
+BETA pa rin ito: ang Love Letter Creator ay nakikita lang ng mga username sa `config.js` > `OWNER_USERNAMES` (Carlisle090117).
+
+---
+
 # v15.6: BETA mode ang Love Letter Creator (owner lang muna) 🧪
 ## Anong bago
 - Naka-**BETA** na ang Love Letter Creator: may dilaw/pink na "BETA" tag sa tabi ng pangalan nito sa Profile.
