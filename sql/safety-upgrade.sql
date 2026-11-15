@@ -136,17 +136,32 @@ begin
 end $$;
 
 -- Every link open is now also logged with its time (the total counter still works as before).
-create or replace function public.record_link_view(p_username text)
-returns integer language plpgsql security definer set search_path = public, pg_catalog as $$
-declare n integer; uid uuid;
+alter table if exists public.link_view_log add column if not exists viewer_key text;
+drop function if exists public.record_link_view(text);
+
+-- v17.4 (B16): server-side dedupe — isang bilang kada device key kada 20 oras
+create or replace function public.record_link_view(p_username text, p_viewer_key text default null)
+returns integer language plpgsql security definer set search_path = public, pg_catalog as $
+declare n integer; uid uuid; v_key text;
 begin
   if p_username is null or char_length(btrim(p_username)) < 3 then return 0; end if;
+  v_key := left(btrim(coalesce(p_viewer_key, '')), 80);
+  select id, link_views into uid, n from public.users
+   where lower(username) = lower(btrim(p_username)) limit 1;
+  if uid is null then return 0; end if;
+  if v_key <> '' and exists (
+       select 1 from public.link_view_log
+        where owner_id = uid and viewer_key = v_key and at > now() - interval '20 hours') then
+    return coalesce(n, 0);
+  end if;
   update public.users set link_views = coalesce(link_views, 0) + 1
-   where lower(username) = lower(btrim(p_username))
-  returning link_views, id into n, uid;
-  if uid is not null then insert into public.link_view_log (owner_id) values (uid); end if;
+   where id = uid
+  returning link_views into n;
+  insert into public.link_view_log (owner_id, viewer_key) values (uid, nullif(v_key, ''));
   return coalesce(n, 0);
-end $$;
+end $;
+
+grant execute on function public.record_link_view(text, text) to anon, authenticated;
 
 create or replace function public.my_recent_views() returns json
 language sql stable security definer set search_path = public as $$
