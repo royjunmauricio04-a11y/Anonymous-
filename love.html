@@ -16,6 +16,15 @@ body.t-sunset{--bg:#fff1e0;--card:#fff;--ink:#5a2d1e;--sub:#b08268;--accent:#f06
 body.t-royal{--bg:#1c1030;--card:#2a1a45;--ink:#f6ecd2;--sub:#b3a08a;--accent:#ffd700;--line:#453063}
 body.t-aurora{--bg:linear-gradient(160deg,#0f2b2e,#22304f 55%,#3a2a55);--card:#183238;--ink:#e8fff6;--sub:#8fb8ad;--accent:#4de3c0;--line:#2c5450}
 body.t-eternal{--bg:#0c0c0c;--card:#161616;--ink:#ffd700;--sub:#a8924a;--accent:#ffd700;--line:#3a3320}
+body.t-classic{--bg:#FFF0F5;--card:#fff;--ink:#8B0000;--sub:#c48b91;--accent:#DC143C;--line:#f6d7dd}
+body.t-pink_rose{--bg:#FFE4E1;--card:#fff;--ink:#DB7093;--sub:#e79fb0;--accent:#FF1493;--line:#ffd0d8}
+body.t-golden{--bg:#FFF8DC;--card:#fff;--ink:#8B4513;--sub:#b5925f;--accent:#FFA500;--line:#efe0b0}
+body.t-purple{--bg:#F0E6FF;--card:#fff;--ink:#4B0082;--sub:#9a7fc0;--accent:#9370DB;--line:#e0d0f5}
+body.t-blue{--bg:#E6F2FF;--card:#fff;--ink:#1E90FF;--sub:#7aa8d4;--accent:#4169E1;--line:#cfe3fa}
+body.t-vintage{--bg:#F5F5DC;--card:#fffdf2;--ink:#8B4513;--sub:#b09468;--accent:#A0522D;--line:#e5d9b8}
+body.t-moonlight{--bg:#F0F8FF;--card:#fff;--ink:#4a5a68;--sub:#8fa3b0;--accent:#2F4F4F;--line:#d8e6f0}
+body.t-diamond{--bg:#f4f7fa;--card:#fff;--ink:#222222;--sub:#8a97a3;--accent:#C0C0C0;--line:#dfe6ec}
+body.t-secret{--bg:#1A1A2E;--card:#16213E;--ink:#E94560;--sub:#8a6a8f;--accent:#E94560;--line:#2a3a5e}
 .wrap{max-width:480px;width:100%;text-align:center}
 .envelope{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:38px 24px;box-shadow:0 14px 40px rgba(0,0,0,.14);cursor:pointer;transition:transform .25s}
 .envelope:active{transform:scale(.98)}
@@ -196,6 +205,8 @@ if(!slug){
     document.title=(d.title||'A letter for you')+' 💌';
     $('envTitle').textContent=d.title||'You got a letter';
     if(d.theme&&d.theme!=='rose')document.body.className='t-'+d.theme;
+    var SEALS={classic:'❤️',pink_rose:'🌹',golden:'💍',purple:'💜',blue:'💙',vintage:'📜',moonlight:'🌙',royal:'👑',diamond:'✨',eternal:'∞',secret:'👁️'};
+    var sealEl=document.querySelector('.seal');if(sealEl)sealEl.textContent=SEALS[d.theme]||'💌';
     if(d.quiz_question){
       $('quizQ').textContent=d.quiz_question;
       $('quiz').style.display='block';
