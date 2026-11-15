@@ -27,6 +27,8 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function lget(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function lset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  /* v17.4: anonymous device key para sa server-side view dedupe */
+  function deviceKey() { var k = 'anon-device-key', v = ''; try { v = localStorage.getItem(k) || ''; } catch (e) {} if (!v) { v = Math.random().toString(36).slice(2) + String(Date.now()); try { localStorage.setItem(k, v); } catch (e) {} } return v; }
   var curId = 'sLoad', pageStyle = null;
   /* the owner's background goes on whichever screen is showing (form, sent, ...) and off the others */
   function paint() {
@@ -471,7 +473,7 @@
     var day = new Date().toISOString().slice(0, 10);
     if (lget(vk, '') !== day) {
       lset(vk, day);
-      rpc('record_link_view', { p_username: to }).catch(function () {});
+      rpc('record_link_view', { p_username: to, p_viewer_key: deviceKey() }).catch(function () {});
     }
   } catch (e) {}
 
