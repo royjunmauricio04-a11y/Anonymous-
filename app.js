@@ -110,6 +110,17 @@
     return m === 'GET' ? withRetry(go) : go();
   }
   function rpc(name, args) { return api('rpc/' + name, { method: 'POST', body: JSON.stringify(args) }); }
+  /* v17.1: private media (voice sa msg-voice) — hinihingi ang short-lived signed URL.
+     Ang storage RLS ay nagbibigay lang nito sa recipient at sender ng message. */
+  function getMediaUrl(bucket, path) {
+    if (/^https:\/\//.test(path)) return Promise.resolve(path);
+    var s = sessionGet(), hd = { apikey: C.SUPABASE_KEY, 'Content-Type': 'application/json' };
+    if (s && s.access_token) hd.Authorization = 'Bearer ' + s.access_token;
+    else if (/^eyJ/.test(C.SUPABASE_KEY)) hd.Authorization = 'Bearer ' + C.SUPABASE_KEY;
+    return fetch(C.SUPABASE_URL + '/storage/v1/object/sign/' + encodeURIComponent(bucket) + '/' + String(path).split('/').map(function (x) { return encodeURIComponent(x); }).join('/'), { method: 'POST', headers: hd, body: JSON.stringify({ expiresIn: 3600 }) })
+      .then(function (r) { if (!r.ok) throw { status: r.status }; return r.json(); })
+      .then(function (d) { if (!d || !d.signedURL) throw 0; return C.SUPABASE_URL + '/storage/v1' + d.signedURL; });
+  }
   /* Public things (Browse, search, link page, counts) must load even when the saved login is refused or stale.
      Private things (Inbox) never fall back, so you can never be shown "no messages" by mistake. */
   var GUEST_RPC = { reaction_counts: 1, get_cards: 1, public_cards: 1, username_exists: 1 };
@@ -2328,7 +2339,7 @@
       '<p id="pnote" class="sub" style="text-align:center;min-height:1.2em"></p>' +
       '<p class="sub" style="text-align:center;margin-top:22px">Also, here is a message from the sender:</p>' +
       (sealed
-        ? '<div class="lwrap" data-os="' + esc(m.open_style) + '" id="lwrap" role="button" tabindex="0" aria-label="Open the message"><div class="lbody" id="lbody"><p class="hand">' + esc(m.text) + '</p>' + (m.image && /^https:\/\//.test(m.image) ? '<img class="lpic" alt="Photo from the sender" loading="lazy" src="' + esc(m.image) + '">' : '') + voiceHtml + '</div><div class="lhint" id="lhint">Tap to open &#128231;</div></div>'
+        ? '<div class="lwrap" data-os="' + esc(m.open_style) + '" id="lwrap" role="button" tabindex="0" aria-label="Open the message"><div class="lbody" id="lbody"><p class="hand">' + esc(m.text) + '</p>' + (m.image ? (/^https:\/\//.test(m.image) ? '<img class="lpic" alt="Photo from the sender" loading="lazy" src="' + esc(m.image) + '">' : '<img class="lpic" alt="Photo from the sender" style="display:none" data-mediapath="' + esc(m.image) + '">') : '') + voiceHtml + '</div><div class="lhint" id="lhint">Tap to open &#128231;</div></div>'
         : '<p class="hand">' + esc(m.text) + '</p>' + voiceHtml) + '</div>' +
       (isPublic && !m.ex && isUuid(m.id) ? '<div class="react-bar">' + reactBar(m) + '</div>' : '') +
       '<button type="button" class="btn ghost full reply-btn" id="replySong">Reply with a song</button>' +
@@ -2358,12 +2369,28 @@
         if (m.open_style === 'classic') setTimeout(doOpen, 600);   /* Classic: bumubukas mag-isa */
       }
     }
+    [].forEach.call(document.querySelectorAll('.lpic[data-mediapath]'), function (im) {
+      getMediaUrl('msg-pics', im.getAttribute('data-mediapath')).then(function (u) { im.src = u; im.style.display = ''; }).catch(function () { im.style.display = 'none'; });
+    });
     if ($('lvoiceBtn')) {
       var vAu = null;
       $('lvoiceBtn').onclick = function () {
-        if (!vAu) { vAu = new Audio(m.voice); vAu.onended = function () { $('lvoiceBtn').textContent = '\u25B6 Play voice message'; }; }
-        if (vAu.paused) { vAu.play().catch(function () {}); $('lvoiceBtn').textContent = '\u23F8 Pause'; }
-        else { vAu.pause(); $('lvoiceBtn').textContent = '\u25B6 Play voice message'; }
+        var btn = $('lvoiceBtn');
+        if (vAu) {
+          if (vAu.paused) { vAu.play().catch(function () {}); btn.textContent = '\u23F8 Pause'; }
+          else { vAu.pause(); btn.textContent = '\u25B6 Play voice message'; }
+          return;
+        }
+        btn.disabled = true; btn.textContent = 'Loading...';
+        getMediaUrl('msg-voice', m.voice).then(function (u) {
+          vAu = new Audio(u);
+          vAu.onended = function () { btn.textContent = '\u25B6 Play voice message'; };
+          btn.disabled = false; btn.textContent = '\u23F8 Pause';
+          vAu.play().catch(function () {});
+        }).catch(function () {
+          btn.disabled = false; btn.textContent = '\u25B6 Play voice message';
+          toast('Voice message is not available right now.', true);
+        });
       };
     }
     function stageStyle() {
