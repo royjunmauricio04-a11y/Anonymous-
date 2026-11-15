@@ -1671,10 +1671,9 @@
     var u = fillLinkBox();
     if (!u) return;
     initProfile();
-    try {  /* BETA: the Love Letter Creator is only visible to owners (config.js OWNER_USERNAMES) */
-      var owners = (C.OWNER_USERNAMES || []).map(function (x) { return String(x).toLowerCase(); });
+    try {  /* v17.3: bukas na sa LAHAT ng naka-login ang Love Letter Creator (dating owner-only BETA) */
       var lcSec = $('loveCreatorSection');
-      if (lcSec) lcSec.hidden = !(profile && owners.indexOf(String(profile.username).toLowerCase()) > -1);
+      if (lcSec) lcSec.hidden = !profile;
     } catch (e) {}
     loadPremium();
     profileUI(lastInbox);
