@@ -154,8 +154,9 @@
   /* CARDMODE: 'id' = posts point to a shared design (messages.card_id), 'inline' = old database that stored the whole design on each post, 'none' = no design columns at all */
   var CARDMODE = 'id', NOUSECARD = false, cardStore = {}, cardBusy = {};
   var STYLEMODE = 'on';
+  var VOICEMODE = 'on';
   function fromRow(r) {
-    return { id: r.id, to: r.to_name, key: r.to_key, type: r.delivery_type || 'direct', text: r.body, song: r.song, artist: r.artist, color: r.art || '', prev: r.preview || '', bot: !!r.is_bot, card: r.card || null, cardId: r.card_id || null, parent: r.parent_id || null, open_style: r.open_style || '', image: r.image_url || '', t: Date.parse(r.created_at) || 0, ts: r.created_at || '' };
+    return { id: r.id, to: r.to_name, key: r.to_key, type: r.delivery_type || 'direct', text: r.body, song: r.song, artist: r.artist, color: r.art || '', prev: r.preview || '', bot: !!r.is_bot, card: r.card || null, cardId: r.card_id || null, parent: r.parent_id || null, open_style: r.open_style || '', image: r.image_url || '', voice: r.voice_url || '', opened: r.opened_at || '', t: Date.parse(r.created_at) || 0, ts: r.created_at || '' };
   }
   function matchQ(m, q) {
     q = String(q || '').toLowerCase(); if (!q) return true;
@@ -166,7 +167,7 @@
     if (!REMOTE) {
       return Promise.resolve(lget(LS, []).filter(function (m) { return key ? (m.type !== 'public' && String(m.key).toLowerCase() === key) : m.type === 'public'; }).filter(function (m) { return matchQ(m, search); }));
     }
-    var q = 'messages?select=id,to_name,to_key,delivery_type,body,song,artist,art,preview,is_bot,parent_id,created_at' + (CARDMODE === 'id' ? ',card_id' : CARDMODE === 'inline' ? ',card' : '') + (STYLEMODE === 'on' ? ',open_style,image_url' : '') + '&order=created_at.desc&limit=' + (key ? 100 : 50);
+    var q = 'messages?select=id,to_name,to_key,delivery_type,body,song,artist,art,preview,is_bot,parent_id,created_at' + (CARDMODE === 'id' ? ',card_id' : CARDMODE === 'inline' ? ',card' : '') + (STYLEMODE === 'on' ? ',open_style,image_url' : '') + (VOICEMODE === 'on' ? ',voice_url,opened_at' : '') + '&order=created_at.desc&limit=' + (key ? 100 : 50);
     /* Inbox: the database only ever returns direct messages addressed to the signed-in account */
     q += key ? '&delivery_type=eq.direct' : '&delivery_type=eq.public';
     if (before) q += '&created_at=lt.' + encodeURIComponent(before);
@@ -177,6 +178,7 @@
       if (CARDMODE === 'id' && /card_id/.test(t)) { CARDMODE = 'inline'; try { console.warn('[anonymous] messages.card_id is missing: run card-share-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search); }
       if (CARDMODE === 'inline' && /card/.test(t) && /column|42703|PGRST204/.test(t)) { CARDMODE = 'none'; try { console.warn('[anonymous] messages.card is missing: run profile-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search); }
       if (STYLEMODE === 'on' && /open_style|image_url/.test(t)) { STYLEMODE = 'off'; try { console.warn('[anonymous] messages.open_style is missing: run open-style-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search); }
+      if (VOICEMODE === 'on' && /voice_url|opened_at/.test(t)) { VOICEMODE = 'off'; try { console.warn('[anonymous] messages.voice_url is missing: run deep-features.sql'); } catch (x) {} return fetchMsgs(key, before, search); }
       throw e;
     });
   }
@@ -2315,6 +2317,7 @@
     var isPublic = m.type === 'public' || m.ex;
     var isPrivateIn = m.type === 'direct' && !m.bot && !m.ex && isUuid(m.id) && REMOTE && !!profile;
     var sealed = !!m.open_style && !m.ex;
+    var voiceHtml = (m.voice && /^https:\/\//.test(m.voice)) ? '<div class="lvoice"><button type="button" class="btn ghost" id="lvoiceBtn">\u25B6 Play voice message</button></div>' : '';
     var subTxt = m.bot ? 'A song picked by the Anonymous bot.' :
       (m.type === 'direct' ? 'Someone sent you a song. They want you to hear this one.' : 'An anonymous note on Browse.') + (m.t && !m.ex ? ' ' + ago(m.t) + '.' : '');
     custHome();
@@ -2325,11 +2328,12 @@
       '<p id="pnote" class="sub" style="text-align:center;min-height:1.2em"></p>' +
       '<p class="sub" style="text-align:center;margin-top:22px">Also, here is a message from the sender:</p>' +
       (sealed
-        ? '<div class="lwrap" data-os="' + esc(m.open_style) + '" id="lwrap" role="button" tabindex="0" aria-label="Open the message"><div class="lbody" id="lbody"><p class="hand">' + esc(m.text) + '</p>' + (m.image && /^https:\/\//.test(m.image) ? '<img class="lpic" alt="Photo from the sender" loading="lazy" src="' + esc(m.image) + '">' : '') + '</div><div class="lhint" id="lhint">Tap to open &#128231;</div></div>'
-        : '<p class="hand">' + esc(m.text) + '</p>') + '</div>' +
+        ? '<div class="lwrap" data-os="' + esc(m.open_style) + '" id="lwrap" role="button" tabindex="0" aria-label="Open the message"><div class="lbody" id="lbody"><p class="hand">' + esc(m.text) + '</p>' + (m.image && /^https:\/\//.test(m.image) ? '<img class="lpic" alt="Photo from the sender" loading="lazy" src="' + esc(m.image) + '">' : '') + voiceHtml + '</div><div class="lhint" id="lhint">Tap to open &#128231;</div></div>'
+        : '<p class="hand">' + esc(m.text) + '</p>' + voiceHtml) + '</div>' +
       (isPublic && !m.ex && isUuid(m.id) ? '<div class="react-bar">' + reactBar(m) + '</div>' : '') +
       '<button type="button" class="btn ghost full reply-btn" id="replySong">Reply with a song</button>' +
       '<button type="button" class="btn ghost full share-btn" id="shareCard">Share as image</button>' +
+      (isPrivateIn ? '<button type="button" class="btn ghost full share-btn" id="wallBtn">🌟 Share to Wall of Fame</button>' : '') +
       (isPublic && !m.ex && !m.bot && isUuid(m.id) && REMOTE ? '<button type="button" class="link report-link" id="reportBtn">Report this post</button><div id="reportBox" class="report-box" hidden></div>' : '') +
       (isPrivateIn ? '<section class="hints" id="hintBox" hidden></section>' : '') +
       (isPrivateIn ? '<section class="safety"><h3>Safety</h3>' +
@@ -2347,11 +2351,20 @@
           lw.classList.add('open');
           var h = $('lhint'); if (h) h.hidden = true;
           try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) {}
+          if (isPrivateIn && isUuid(m.id) && !m.opened) { m.opened = new Date().toISOString(); rpc('mark_message_opened', { p_message_id: m.id }).catch(function () {}); }
         };
         lw.onclick = doOpen;
         lw.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doOpen(); } };
         if (m.open_style === 'classic') setTimeout(doOpen, 600);   /* Classic: bumubukas mag-isa */
       }
+    }
+    if ($('lvoiceBtn')) {
+      var vAu = null;
+      $('lvoiceBtn').onclick = function () {
+        if (!vAu) { vAu = new Audio(m.voice); vAu.onended = function () { $('lvoiceBtn').textContent = '\u25B6 Play voice message'; }; }
+        if (vAu.paused) { vAu.play().catch(function () {}); $('lvoiceBtn').textContent = '\u23F8 Pause'; }
+        else { vAu.pause(); $('lvoiceBtn').textContent = '\u25B6 Play voice message'; }
+      };
     }
     function stageStyle() {
       var st = $('dstage'); if (!st) return;
@@ -2368,6 +2381,12 @@
     if ($('reportBtn')) $('reportBtn').onclick = function () { openReport(m); };
     if ($('blockBtn')) $('blockBtn').onclick = function () { openBlock(m); };
     $('shareCard').onclick = function () { shareCard(m, $('shareCard')); };
+    if ($('wallBtn')) $('wallBtn').onclick = function () {
+      if (!window.confirm('Share this message to the public Wall of Fame? Your name stays private, and only you can share it.')) return;
+      var b = $('wallBtn'); b.disabled = true;
+      rpc('wall_add', { p_message_id: m.id }).then(function () { b.textContent = '\u2B50 Shared on the Wall!'; toast('Shared to the Wall of Fame.'); })
+        .catch(function (e) { b.disabled = false; toast(dbHint(e), true); });
+    };
     $('back').onclick = function () {
       au.pause(); rst(); closeReactPicker();
       if (history.state && history.state.t === 'detail') history.back(); else tab(cur, true);
@@ -2504,6 +2523,14 @@
       hs.hidden = false;
     }
     paint(null);
+    /* v17.0: Opened receipts para sa mga private na padala */
+    if (REMOTE && list.some(function (m) { return m.type === 'direct' && isUuid(m.id); })) {
+      rpc('get_my_sent_receipts', {}).then(function (rc) {
+        var set = {}; (rc || []).forEach(function (r) { set[String(r.message_id)] = true; });
+        var opened = list.filter(function (m) { return m.type === 'direct' && isUuid(m.id) && set[m.id]; }).length;
+        if (opened && cur === 'history') { var el = $('hstats'); if (el && el.innerHTML && !el.hidden) el.innerHTML += '<div class="hot"><b>' + opened + '</b><span>opened \u2713</span></div>'; }
+      }).catch(function () {});
+    }
     var ids = list.filter(function (m) { return m.type === 'public' && isUuid(m.id); }).map(function (m) { return m.id; });
     if (ids.length) loadReactions(ids).then(function () {
       var n = 0; ids.forEach(function (id) { n += reactTotal(reactCache[id]); });
