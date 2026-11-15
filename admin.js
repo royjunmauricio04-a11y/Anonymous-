@@ -161,8 +161,11 @@
     $('atheme').onclick = $('atheme2').onclick = toggleTheme;
     $('anav').onclick = function (e) { var b = e.target.closest('button[data-a]'); if (b) go(b.dataset.a, true); };
     if ('Notification' in window && Notification.permission === 'default') {
-      /* ask once, on the first tap anywhere, so the browser accepts it */
-      document.addEventListener('click', function ask() { document.removeEventListener('click', ask); try { Notification.requestPermission(); } catch (e) {} }, { once: true });
+      /* v17.5 (C10): tanong lang kapag binuksan ang Reports — hindi na sa unang tap kahit saan */
+      $('anav').addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('button[data-a="reports"]') : null;
+        if (b) { try { Notification.requestPermission(); } catch (x) {} }
+      });
     }
     go(ATAB, true); clearInterval(pollT); pollT = setInterval(poll, 30000); poll();
   }
