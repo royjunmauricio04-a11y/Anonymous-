@@ -1,5 +1,9 @@
 -- =====================================================================
--- DEEP FEATURES (v17.1) — Supabase > SQL Editor. Safe to run again.
+-- DEEP FEATURES (v17.2) — Supabase > SQL Editor. Safe to run again.
+-- v17.2 FIXES (mula sa source audit): (1) EXECUTE grant sa can_read_media para gumana ang
+--         private voice read policy, (2) mark_message_opened param name p_message_id
+--         (tugma sa frontend), (3) get_my_sent_receipts nagbabalik ng JSON ARRAY,
+--         (4) Wall of Fame: WALA nang username sa public list, may image_url na.
 -- Kasama: (1) Opened receipts — nakikita ng sender kung nabuksan na,
 --         (2) Voice messages — PRIVATE bucket "msg-voice": authenticated upload,
 --             max 5MB, audio lang; recipient at sender LANG ang pwedeng makinig
@@ -23,21 +27,21 @@ end $$;
 alter table public.messages add column if not exists opened_at timestamptz;
 
 -- tinatawag ng app kapag binuksan ng recipient ang sealed letter
-create or replace function public.mark_message_opened(p_id uuid)
+create or replace function public.mark_message_opened(p_message_id uuid)
 returns void
 language plpgsql security definer set search_path = public, pg_catalog as $$
 begin
   if auth.uid() is null then raise exception 'login_required' using errcode = '42501'; end if;
   update public.messages set opened_at = now()
-  where id = p_id and delivery_type = 'direct'
+  where id = p_message_id and delivery_type = 'direct'
     and recipient_auth_id = auth.uid() and opened_at is null;
 end $$;
 
--- mapa ng { message_id: opened_at } para sa mga direct message na naipadala mo
+-- listahan ng { message_id, opened_at } para sa mga direct message na naipadala mo (JSON array)
 create or replace function public.get_my_sent_receipts()
 returns json
 language sql stable security definer set search_path = public, pg_catalog as $$
-  select coalesce(json_object_agg(ms.message_id, m.opened_at), '{}'::json)
+  select coalesce(json_agg(json_build_object('message_id', ms.message_id, 'opened_at', m.opened_at)), '[]'::json)
   from public.message_senders ms
   join public.messages m on m.id = ms.message_id
   where ms.sender_auth_id = auth.uid()
@@ -98,6 +102,7 @@ language sql stable security definer set search_path = public, pg_catalog as $$
   );
 $$;
 revoke all on function public.can_read_media(text, text) from public, anon;
+grant execute on function public.can_read_media(text, text) to authenticated;   -- v17.2: kailangan ito ng storage RLS policy
 
 -- storage RLS: pagbasa sa msg-voice ay para lang sa recipient/sender ng message na may-ari nito
 drop policy if exists "msg-voice private read" on storage.objects;
@@ -248,13 +253,11 @@ returns json
 language sql stable security definer set search_path = public, pg_catalog as $$
   select coalesce(json_agg(json_build_object(
     'message_id', w.message_id, 'body', m.body, 'song', m.song, 'artist', m.artist,
-    'art', m.art, 'created_at', m.created_at, 'added_at', w.created_at,
-    'shared_by', u.username
+    'art', m.art, 'image_url', m.image_url, 'created_at', m.created_at, 'added_at', w.created_at
   ) order by w.created_at desc), '[]'::json)
   from public.wall_of_fame w
   join public.messages m on m.id = w.message_id
-  join public.users u on u.auth_id = w.added_by
-$$;
+$;   -- v17.2: walang join sa users — walang username sa public wall
 
 revoke all on function public.wall_add(uuid) from public, anon;
 revoke all on function public.wall_remove(uuid) from public, anon;
