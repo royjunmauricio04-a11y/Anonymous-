@@ -2,6 +2,7 @@
 -- LOVE SITES v3 (Love Letter Creator) — Supabase > SQL Editor.
 -- Safe to run again (idempotent). Requires premium-upgrade.sql.
 -- v2: theme song (song_title, song_artist, song_url)
+-- v3.1: premium themes now include diamond + secret (Love Letter Templates merged)
 -- v3: sender_name (signed letters) + animation (animated reveal:
 --     hearts, confetti, sparkle, petals, fireworks, golden, scroll,
 --     typewriter, fade, slide, bounce)
@@ -107,7 +108,7 @@ BEGIN
     IF p_message IS NULL OR btrim(p_message) = '' OR char_length(p_message) > 5000 THEN
         RAISE EXCEPTION 'bad_message' USING ERRCODE = '22023';
     END IF;
-    IF p_theme IS NOT NULL AND p_theme IN ('royal','aurora','eternal') AND NOT v_premium THEN
+    IF p_theme IS NOT NULL AND p_theme IN ('royal','aurora','eternal','diamond','secret') AND NOT v_premium THEN
         RAISE EXCEPTION 'premium_theme' USING ERRCODE = 'P0001';
     END IF;
     IF p_song_url IS NOT NULL AND btrim(p_song_url) <> '' THEN
@@ -194,7 +195,7 @@ BEGIN
         RAISE EXCEPTION 'not_found' USING ERRCODE = 'P0002';
     END IF;
     v_premium := COALESCE(public._is_premium(auth.uid()), false);
-    IF p_theme IS NOT NULL AND p_theme IN ('royal','aurora','eternal') AND NOT v_premium THEN
+    IF p_theme IS NOT NULL AND p_theme IN ('royal','aurora','eternal','diamond','secret') AND NOT v_premium THEN
         RAISE EXCEPTION 'premium_theme' USING ERRCODE = 'P0001';
     END IF;
     IF p_message IS NOT NULL AND (btrim(p_message) = '' OR char_length(p_message) > 5000) THEN
