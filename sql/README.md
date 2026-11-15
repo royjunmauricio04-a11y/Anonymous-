@@ -15,6 +15,7 @@ Patakbuhin sa **Supabase > SQL Editor**, isang beses lang, sunod-sunod:
 11. `love-letter-upgrade.sql` — Love Letter templates (12 designs, 4 Premium). **v2, secure** — i-run ulit kahit na-run na dati, papalitan nito ang lumang hindi secure na bersyon
 12. `animated-messages-upgrade.sql` — Animated Messages templates (12 animations, 4 Premium). **v2, secure** — i-run ulit kahit na-run na dati
 13. `love-sites.sql` — Love Letter Creator: sariling love letter page na may link, quiz, reply, at expiration *(bagong feature, kailangan i-run para gumana)*
+14. `open-style-upgrade.sql` — Open Styles + photo sa messages: ang **sender** ang pipili kung paano bubuksan ang message (Classic, Unfold, Envelope, Tear, Postcard, Scroll) at pwede siyang mag-attach ng picture *(bagong feature, kailangan i-run para gumana)*
 
 ## Diagnosis / pag-aayos
 - `check-card.sql` — tseke kung kumpleto ang card design setup (print ng OK o MISSING)
