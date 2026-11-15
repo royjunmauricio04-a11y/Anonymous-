@@ -346,6 +346,61 @@
     picData = null; picUrl = null; $('picPrev').hidden = true; $('picImg').src = '';
     $('picBtn').textContent = '\uD83D\uDCF7 Add a photo (optional)';
   };
+  /* v17.0: voice message (hanggang 15 segundo) */
+  var voiceBlob = null, voiceUrl = null, rec = null, recTmr = null, recSecs = 0;
+  function voiceNo() { var m = $('sMsg'); m.className = 'msg err'; m.textContent = 'Voice recording is not supported on this browser.'; }
+  $('voiceBtn').onclick = function () {
+    if (rec) { rec.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { voiceNo(); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+      try { rec = new MediaRecorder(st); } catch (e) { voiceNo(); return; }
+      var chunks = [];
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function () {
+        st.getTracks().forEach(function (tr) { tr.stop(); });
+        clearInterval(recTmr); rec = null;
+        $('voiceBtn').textContent = '\uD83C\uDF99\uFE0F Add a voice message (optional)';
+        var type = (chunks[0] && chunks[0].type) || 'audio/webm';
+        voiceBlob = new Blob(chunks, { type: type }); chunks = [];
+        if (voiceBlob.size < 500) { voiceBlob = null; return; }
+        voiceUrl = null;
+        $('voiceStat').textContent = 'Recorded ' + recSecs + 's \u00B7 ' + Math.round(voiceBlob.size / 1024) + ' KB';
+        $('voicePrev').hidden = false;
+      };
+      rec.start(); recSecs = 0;
+      $('voiceBtn').textContent = '\u23F9 Stop recording';
+      $('voiceStat').textContent = 'Recording... 0s (max 15s)';
+      $('voicePrev').hidden = false;
+      recTmr = setInterval(function () {
+        recSecs++;
+        if (rec) $('voiceStat').textContent = 'Recording... ' + recSecs + 's (max 15s)';
+        if (recSecs >= 15 && rec) rec.stop();
+      }, 1000);
+    }).catch(function () { voiceNo(); });
+  };
+  $('voicePlay').onclick = function () {
+    if (!voiceBlob) return;
+    var a = new Audio(URL.createObjectURL(voiceBlob));
+    a.play().catch(function () {});
+  };
+  $('voiceX').onclick = function () {
+    voiceBlob = null; voiceUrl = null; $('voicePrev').hidden = true; $('voiceStat').textContent = '';
+  };
+  function uploadVoice() {
+    if (!voiceBlob || voiceUrl) return Promise.resolve(voiceUrl);
+    var s = sget();
+    var ext = /mp4/.test(voiceBlob.type) ? 'm4a' : /mpeg|mp3/.test(voiceBlob.type) ? 'mp3' : /ogg/.test(voiceBlob.type) ? 'ogg' : 'webm';
+    var name = 'voice/' + Date.now() + '-' + Math.floor(Math.random() * 1e8) + '.' + ext;
+    return fetch(C.SUPABASE_URL + '/storage/v1/object/msg-voice/' + name, {
+      method: 'POST',
+      headers: { apikey: C.SUPABASE_KEY, Authorization: 'Bearer ' + ((s && s.access_token) || C.SUPABASE_KEY), 'Content-Type': voiceBlob.type || 'audio/webm' },
+      body: voiceBlob
+    }).then(function (r) {
+      if (!r.ok) throw { status: r.status };
+      voiceUrl = C.SUPABASE_URL + '/storage/v1/object/public/msg-voice/' + name;
+      return voiceUrl;
+    }).catch(function () { return null; });   /* kapag fail ang voice upload, padalin pa rin ang message */
+  }
   function dataURLtoBlob(d) {
     var p = d.split(','), m = /:(.*?);/.exec(p[0])[1], b = atob(p[1]), n = b.length, u = new Uint8Array(n);
     while (n--) u[n] = b.charCodeAt(n);
@@ -373,10 +428,10 @@
     var bad = !tx ? 'Write a message first.' : !pick ? 'Pick a song to send with it.' : '';
     if (bad) { m.className = 'msg err'; m.textContent = bad; return; }
     stopAudio(); $('sSend').disabled = true; m.className = 'msg'; m.textContent = 'Sending...';
-    ensureSession().then(function () { return uploadPic(); }).then(function () {
+    ensureSession().then(function () { return Promise.all([uploadPic(), uploadVoice()]); }).then(function () {
       var call = function (withExtra) {
         var a = { p_type: 'direct', p_to_name: to, p_to_key: to.toLowerCase(), p_body: tx, p_song: pick[0], p_artist: pick[1], p_art: pick[2] || null, p_preview: pick[3] || null, p_parent_id: null };
-        if (withExtra) { a.p_open_style = openStyle; a.p_image = picUrl || null; }
+        if (withExtra) { a.p_open_style = openStyle; a.p_image = picUrl || null; a.p_voice_url = voiceUrl || null; }
         return rpc('send_message', a).catch(function (e) {
           /* lumang database (hindi pa na-run ang open-style-upgrade.sql): padalin ang simple na way */
           if (withExtra && e && (e.status === 404 || e.status === 300 || /PGRST202|function/i.test(String((e.text || '') + (e.msg || ''))))) return call(false);
