@@ -1,3 +1,17 @@
+# v16.1: Kasama na ang Love Letter Templates sa Love Letter Creator 🎨
+
+- Ang 12 Love Letter Templates (Classic, Pink Rose, Golden, Purple, Blue, Vintage, Sunset, Moonlight, Royal, Diamond, Eternal, Secret) ay pwede na ring piliin bilang theme sa **Step 2 (Design)** ng Love Letter Creator.
+- May sariling seal icon na ang envelope depende sa template (❤️ 🌹 💍 💜 💙 📜 🌙 👑 ✨ ∞ 👁️).
+- Premium na themes sa Creator: Royal, Diamond, Eternal, Secret, Aurora (👑).
+- **Hindi tinanggal** ang Love Letter Templates sa Profile — iyon ang para sa mga love letter na natatanggap mo sa Inbox. Hiwalay na feature pa rin iyon.
+
+**Paano i-update:**
+1. Supabase > SQL Editor > New query > i-paste ang buong `sql/love-sites.sql` (v3.1) > Run. Ligtas i-run ulit kahit na-run mo na ang dati.
+2. Render > Manual Deploy > Deploy latest commit > hintayin 1-2 minuto > hard refresh.
+3. I-test: mag-login bilang Carlisle090117, buksan ang Love Letter Creator, tingnan ang Step 2 (Design) — makikita doon ang lahat ng template styles.
+
+---
+
 # v16.0: Bagong Love Letter Creator — step-by-step na parang LovePaper 💌
 ## Anong bago (inspired by lovepaper.app/create)
 - **Step-by-step builder na may live preview** — 5 steps: (1) Write (para kanino, pipirma ka, message), (2) Design (theme + animation), (3) Music, (4) Extras (quiz + expiration), (5) Preview & Publish. Habang nagta-type ka, live na nagbabago ang preview ng letter.
