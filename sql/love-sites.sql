@@ -112,11 +112,23 @@ BEGIN
     IF p_message IS NULL OR btrim(p_message) = '' OR char_length(p_message) > 5000 THEN
         RAISE EXCEPTION 'bad_message' USING ERRCODE = '22023';
     END IF;
+    -- v17.4 (B13): server-side field validation — hindi na ma-bypass ang browser maxlength
+    IF p_title IS NOT NULL AND char_length(btrim(p_title)) > 80 THEN RAISE EXCEPTION 'bad_field' USING ERRCODE = '22023'; END IF;
+    IF p_recipient IS NOT NULL AND char_length(btrim(p_recipient)) > 40 THEN RAISE EXCEPTION 'bad_field' USING ERRCODE = '22023'; END IF;
+    IF p_sender_name IS NOT NULL AND char_length(btrim(p_sender_name)) > 40 THEN RAISE EXCEPTION 'bad_field' USING ERRCODE = '22023'; END IF;
+    IF p_theme IS NOT NULL AND btrim(p_theme) <> '' AND btrim(p_theme) !~ '^[a-z0-9_-]{1,30}$' THEN RAISE EXCEPTION 'bad_field' USING ERRCODE = '22023'; END IF;
+    IF p_animation IS NOT NULL AND btrim(p_animation) <> '' AND btrim(p_animation) !~ '^[a-z0-9_-]{1,30}$' THEN RAISE EXCEPTION 'bad_field' USING ERRCODE = '22023'; END IF;
+    IF (COALESCE(p_quiz_question, '') <> '') <> (COALESCE(p_quiz_answer, '') <> '') THEN
+        RAISE EXCEPTION 'bad_quiz' USING ERRCODE = '22023';
+    END IF;
+    IF COALESCE(p_quiz_question, '') <> '' AND (char_length(btrim(p_quiz_question)) > 200 OR char_length(btrim(p_quiz_answer)) > 100) THEN
+        RAISE EXCEPTION 'bad_quiz' USING ERRCODE = '22023';
+    END IF;
     IF p_theme IS NOT NULL AND p_theme IN ('royal','aurora','eternal','diamond','secret') AND NOT v_premium THEN
         RAISE EXCEPTION 'premium_theme' USING ERRCODE = 'P0001';
     END IF;
     IF p_song_url IS NOT NULL AND btrim(p_song_url) <> '' THEN
-        IF char_length(p_song_url) > 600 OR left(btrim(p_song_url), 4) <> 'http' THEN
+        IF char_length(p_song_url) > 600 OR left(btrim(p_song_url), 5) <> 'https' THEN
             RAISE EXCEPTION 'bad_song' USING ERRCODE = '22023';
         END IF;
     END IF;
@@ -206,8 +218,17 @@ BEGIN
     IF p_message IS NOT NULL AND (btrim(p_message) = '' OR char_length(p_message) > 5000) THEN
         RAISE EXCEPTION 'bad_message' USING ERRCODE = '22023';
     END IF;
+    -- v17.4 (B13): server-side field validation — hindi na ma-bypass ang browser maxlength
+    IF p_title IS NOT NULL AND char_length(btrim(p_title)) > 80 THEN RAISE EXCEPTION 'bad_field' USING ERRCODE = '22023'; END IF;
+    IF p_recipient IS NOT NULL AND char_length(btrim(p_recipient)) > 40 THEN RAISE EXCEPTION 'bad_field' USING ERRCODE = '22023'; END IF;
+    IF p_sender_name IS NOT NULL AND char_length(btrim(p_sender_name)) > 40 THEN RAISE EXCEPTION 'bad_field' USING ERRCODE = '22023'; END IF;
+    IF p_theme IS NOT NULL AND btrim(p_theme) <> '' AND btrim(p_theme) !~ '^[a-z0-9_-]{1,30}$' THEN RAISE EXCEPTION 'bad_field' USING ERRCODE = '22023'; END IF;
+    IF p_animation IS NOT NULL AND btrim(p_animation) <> '' AND btrim(p_animation) !~ '^[a-z0-9_-]{1,30}$' THEN RAISE EXCEPTION 'bad_field' USING ERRCODE = '22023'; END IF;
+    IF p_quiz_question IS NOT NULL AND p_quiz_answer IS NOT NULL AND (char_length(btrim(p_quiz_question)) > 200 OR char_length(btrim(p_quiz_answer)) > 100) THEN
+        RAISE EXCEPTION 'bad_quiz' USING ERRCODE = '22023';
+    END IF;
     IF p_song_url IS NOT NULL AND btrim(p_song_url) <> '' THEN
-        IF char_length(p_song_url) > 600 OR left(btrim(p_song_url), 4) <> 'http' THEN
+        IF char_length(p_song_url) > 600 OR left(btrim(p_song_url), 5) <> 'https' THEN
             RAISE EXCEPTION 'bad_song' USING ERRCODE = '22023';
         END IF;
     END IF;
@@ -249,10 +270,11 @@ END;
 $$;
 
 -- ---------- public view (recipient opens the link) ----------
-CREATE OR REPLACE FUNCTION get_love_site(p_slug TEXT)
+DROP FUNCTION IF EXISTS get_love_site(TEXT);
+CREATE OR REPLACE FUNCTION get_love_site(p_slug TEXT, p_viewer_key TEXT DEFAULT NULL)
 RETURNS JSON
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
-DECLARE s love_sites%ROWTYPE;
+DECLARE s love_sites%ROWTYPE; v_key TEXT := left(btrim(COALESCE(p_viewer_key, '')), 80);
 BEGIN
     SELECT * INTO s FROM love_sites WHERE slug = COALESCE(p_slug, '') LIMIT 1;
     IF NOT FOUND OR NOT s.is_active THEN
@@ -261,7 +283,15 @@ BEGIN
     IF s.expires_at IS NOT NULL AND s.expires_at <= NOW() THEN
         RETURN json_build_object('found', true, 'expired', true, 'title', s.title);
     END IF;
-    UPDATE love_sites SET views = views + 1 WHERE id = s.id;
+    -- v17.4 (B15): dedupe — isang bilang kada viewer kada oras (kapag may viewer key)
+    IF v_key <> '' THEN
+        INSERT INTO love_view_hits (slug, viewer_key) VALUES (s.slug, v_key)
+        ON CONFLICT (slug, viewer_key) DO UPDATE SET at = NOW()
+             WHERE love_view_hits.at < NOW() - INTERVAL '1 hour';
+        IF FOUND THEN UPDATE love_sites SET views = views + 1 WHERE id = s.id; END IF;
+    ELSE
+        UPDATE love_sites SET views = views + 1 WHERE id = s.id;
+    END IF;
     -- v17.2 QUIZ FIX: kapag may quiz, HINDI isinasama ang message (o kahit anong content)
     -- sa public lookup. Ang sulat ay ibinibigay lang ng unlock_love_site pagkatapos
     -- sagutan nang tama ang quiz (may attempt limit at cooldown).
@@ -306,6 +336,14 @@ CREATE TABLE IF NOT EXISTS love_quiz_attempts (
     locked_until TIMESTAMPTZ
 );
 REVOKE ALL ON love_quiz_attempts FROM anon, authenticated;
+
+CREATE TABLE IF NOT EXISTS love_view_hits (
+    slug TEXT NOT NULL,
+    viewer_key TEXT NOT NULL,
+    at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (slug, viewer_key)
+);
+REVOKE ALL ON love_view_hits FROM anon, authenticated;
 
 CREATE OR REPLACE FUNCTION unlock_love_site(p_slug TEXT, p_answer TEXT)
 RETURNS JSON
@@ -355,10 +393,17 @@ BEGIN
     IF p_text IS NULL OR btrim(p_text) = '' OR char_length(p_text) > 1000 THEN
         RAISE EXCEPTION 'bad_reply' USING ERRCODE = '22023';
     END IF;
+    IF p_name IS NOT NULL AND char_length(btrim(p_name)) > 40 THEN
+        RAISE EXCEPTION 'bad_reply' USING ERRCODE = '22023';
+    END IF;
     SELECT id INTO v_id FROM love_sites
     WHERE slug = COALESCE(p_slug, '') AND is_active AND (expires_at IS NULL OR expires_at > NOW())
     LIMIT 1;
     IF v_id IS NULL THEN RAISE EXCEPTION 'not_found' USING ERRCODE = 'P0002'; END IF;
+    -- v17.4 (B10): anti-spam — hanggang 10 replies kada oras kada sulat
+    IF (SELECT count(*) FROM love_site_replies WHERE site_id = v_id AND created_at > NOW() - INTERVAL '1 hour') >= 10 THEN
+        RAISE EXCEPTION 'reply_busy' USING ERRCODE = '54000';
+    END IF;
     INSERT INTO love_site_replies (site_id, sender_name, reply_text)
     VALUES (v_id, NULLIF(btrim(COALESCE(p_name, '')), ''), btrim(p_text));
     UPDATE love_sites SET reply_count = reply_count + 1 WHERE id = v_id;
@@ -391,6 +436,7 @@ REVOKE ALL ON FUNCTION get_my_love_sites() FROM public, anon;
 REVOKE ALL ON FUNCTION update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, BOOLEAN, TEXT, TEXT, TEXT, TEXT, TEXT) FROM public, anon;
 REVOKE ALL ON FUNCTION delete_love_site(UUID) FROM public, anon;
 REVOKE ALL ON FUNCTION get_love_site(TEXT) FROM public;
+REVOKE ALL ON FUNCTION get_love_site(TEXT, TEXT) FROM public;
 REVOKE ALL ON FUNCTION check_love_site_quiz(TEXT, TEXT) FROM public;
 REVOKE ALL ON FUNCTION reply_love_site(TEXT, TEXT, TEXT) FROM public;
 REVOKE ALL ON FUNCTION get_love_site_replies(UUID) FROM public, anon;
@@ -399,6 +445,7 @@ GRANT EXECUTE ON FUNCTION get_my_love_sites() TO authenticated;
 GRANT EXECUTE ON FUNCTION update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, BOOLEAN, TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated;
 GRANT EXECUTE ON FUNCTION delete_love_site(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION get_love_site(TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION get_love_site(TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION check_love_site_quiz(TEXT, TEXT) TO anon, authenticated;
 REVOKE ALL ON FUNCTION unlock_love_site(TEXT, TEXT) FROM public;
 GRANT EXECUTE ON FUNCTION unlock_love_site(TEXT, TEXT) TO anon, authenticated;
