@@ -211,9 +211,12 @@ if(!slug){
       $('quizQ').textContent=d.quiz_question;
       $('quiz').style.display='block';
       $('quizBtn').onclick=function(){
-        rpc('check_love_site_quiz',{p_slug:slug,p_answer:$('quizA').value}).then(function(ok){
-          if(ok){openLetter(d);}else{$('qErr').style.display='block';$('quiz').classList.add('shake');setTimeout(function(){$('quiz').classList.remove('shake');},450);}
-        }).catch(function(){$('qErr').style.display='block';});
+        $('quizBtn').disabled=true;
+        rpc('unlock_love_site',{p_slug:slug,p_answer:$('quizA').value}).then(function(full){
+          $('quizBtn').disabled=false;
+          if(full&&full.found&&!full.expired&&full.message){openLetter(full);}
+          else{$('qErr').textContent=(full&&full.cooldown)?'Masyado nang maraming try. Sandalan muna ng 10 minuto.':'Wrong answer, try again \uD83D\uDE1C';$('qErr').style.display='block';$('quiz').classList.add('shake');setTimeout(function(){$('quiz').classList.remove('shake');},450);}
+        }).catch(function(){$('quizBtn').disabled=false;$('qErr').textContent='May problema. Try again.';$('qErr').style.display='block';});
       };
       $('quizA').addEventListener('keydown',function(e){if(e.key==='Enter')$('quizBtn').click();});
     }else{
