@@ -19,6 +19,7 @@ Patakbuhin sa **Supabase > SQL Editor**, isang beses lang, sunod-sunod:
 15. **deep-features.sql** → opened receipts, PRIVATE voice messages (msg-voice bucket: signed URL lang para sa recipient/sender), Wall of Fame, at card_id fix sa send_message (v17.1) **v17.2 update: ayos na ang mark_message_opened param, array na ang receipts, may GRANT na sa can_read_media, tanggal na ang shared_by sa wall_list. I-run ulit.**
 
 > **v17.2:** i-run ulit din ang `setup.sql` — kasama na rito ang account-recovery migration (hindi na mawawala ang Premium, blocks, sender history, love sites, at Wall shares kapag nag-recover sa bagong device).
+16. `private-pics.sql` — **v17.3: PRIVATE na ang photo bucket (msg-pics)** — signed URL lang para sa recipient/sender, katulad ng voice. I-run AFTER deep-features.sql (step 15). Safe i-run ulit.
 
 ## Diagnosis / pag-aayos
 - `check-card.sql` — tseke kung kumpleto ang card design setup (print ng OK o MISSING)
