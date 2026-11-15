@@ -158,6 +158,33 @@ begin
   update public.users set auth_id = auth.uid() where id = u.id;
   if old is not null and old <> auth.uid() then
     update public.messages set recipient_auth_id = auth.uid() where recipient_auth_id = old;
+    -- v17.2 (audit fix A6): i-migrate ang LAHAT ng records na naka-angkla sa lumang auth UID,
+    -- para hindi mawala ang Premium, block list, sender history, love sites, at Wall shares.
+    if to_regclass('public.premium') is not null then
+      delete from public.premium where auth_id = auth.uid();   -- bagong session: walang laman ito
+      update public.premium set auth_id = auth.uid() where auth_id = old;
+    end if;
+    if to_regclass('public.blocks') is not null then
+      update public.blocks set blocked_auth_id = auth.uid() where blocked_auth_id = old
+        and not exists (select 1 from public.blocks x where x.recipient_auth_id = blocks.recipient_auth_id and x.blocked_auth_id = auth.uid());
+      delete from public.blocks where blocked_auth_id = old;
+      update public.blocks set recipient_auth_id = auth.uid() where recipient_auth_id = old
+        and not exists (select 1 from public.blocks x where x.recipient_auth_id = auth.uid() and x.blocked_auth_id = blocks.blocked_auth_id);
+      delete from public.blocks where recipient_auth_id = old;
+    end if;
+    if to_regclass('public.message_senders') is not null then
+      update public.message_senders set sender_auth_id = auth.uid() where sender_auth_id = old
+        and not exists (select 1 from public.message_senders x where x.message_id = message_senders.message_id and x.sender_auth_id = auth.uid());
+      delete from public.message_senders where sender_auth_id = old;
+    end if;
+    if to_regclass('public.love_sites') is not null then
+      update public.love_sites set owner_id = auth.uid() where owner_id = old;
+    end if;
+    if to_regclass('public.wall_of_fame') is not null then
+      update public.wall_of_fame set added_by = auth.uid() where added_by = old
+        and not exists (select 1 from public.wall_of_fame x where x.message_id = wall_of_fame.message_id and x.added_by = auth.uid());
+      delete from public.wall_of_fame where added_by = old;
+    end if;
   end if;
   return json_build_object('ok', true, 'username', u.username);
 end $$;
