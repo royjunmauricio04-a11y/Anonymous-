@@ -1,3 +1,29 @@
+# v17.0: Deep Features (Opened receipts, Voice messages, Wall of Fame)
+
+**Petsa:** Nobyembre 2026
+
+Tatlong bagong deep features, lahat galing sa ating site review:
+
+## 1. Opened ✓ receipts
+- Kapag binuksan na ng recipient ang sealed (open style) message mo, makikita mo sa **History** kung ilan ang "opened ✓".
+- Server-side ito (RPC `mark_message_opened` + `get_my_sent_receipts`), 7-day window, at hindi nito sinasabi kung sino ang nagbukas.
+
+## 2. Voice messages (hanggang 15 segundo)
+- Sa send page: bagong **🎙️ Add a voice message** button. Pindutin para mag-record, pindutin ulit para itigil. Max 15 segundo, hanggang 5MB.
+- Ang recipient ay nakakakita ng **▶ Play voice message** button sa loob ng message (kahit sealed o hindi).
+- Naka-upload sa `msg-voice` bucket (public read, authenticated insert lang, audio types lang). Kung mag-fail ang upload, mapapadala pa rin ang message na walang voice.
+
+## 3. Wall of Fame
+- Kapag natanggap mo ang private na song message, may bagong button sa detail page: **🌟 Share to Wall of Fame**.
+- **Ikaw lang ang pwedeng mag-share** ng natanggap mo (sinusuri ng database). Ang pangalan mo at ng nagpadala ay mananatiling lihim.
+- Public wall page: **/wall.html**. Sinasabi lang doon ang kanta, message, at kung sino (username) ang nag-share.
+
+## Paano i-update
+1. Sa Supabase SQL Editor, i-run ang **`sql/deep-features.sql`** (safe kahit na-run mo na dati).
+2. Sa Render dashboard, i-click ang **Manual Deploy**.
+3. Pagkatapos ng deploy, i-hard refresh ang site (o isara at buksan ulit).
+4. Subukan: mag-send ng may voice + open style sa sarili mong link mula sa ibang device, tapos buksan at tingnan ang History para sa "opened ✓" at ang /wall.html page.
+
 # v16.4: Fix sa sealed letter opening 💌
 
 - **Ayos na ang giant pink box** — dati, kapag sealed pa ang letter, malaking blangkong kahon ang lumalabas dahil nakatago lang sa transparency ang laman. Ngayon, compact na envelope ang nakikita (may 💌 at "Tap to open"), tapos saka lalabas ang message kapag pinindot.
