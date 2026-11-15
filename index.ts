@@ -1,3 +1,6 @@
+// CANONICAL COPY ng supabase/functions/support-chat/index.ts — i-edit ang file sa
+// supabase/functions/support-chat/ at kopyahin dito, para hindi na mag-iba ang dalawa.
+// Ang ACTUAL na naka-deploy sa Supabase ay ang supabase/functions/support-chat/index.ts.
 // Supabase Edge Function: support-chat  (Support Buddy)
 // Secrets to set in Supabase > Edge Functions > Secrets (never in GitHub):
 //   ANTHROPIC_API_KEY  required
@@ -8,7 +11,7 @@
 
 
 const KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
-const MODEL = Deno.env.get("AI_MODEL") ?? "claude-sonnet-5-5";
+const MODEL = Deno.env.get("AI_MODEL") ?? "claude-haiku-4-5-20251001";
 const CAP = Number(Deno.env.get("DAILY_CAP") ?? "400");
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -42,27 +45,46 @@ async function service(path: string, init: RequestInit = {}) {
   });
 }
 
-// Admin switch (Maintenance Center > Controls > Pause Support Buddy). Fail open if the setting cannot be read.
-async function isPaused(): Promise<boolean> {
+// v17.4 (B7): Daily cap. Kapag hindi ma-check ang database, FAIL CLOSED na
+// (hindi tuloy ang ordinary chat). Ang crisis messages ang exemption — tingnan sa ibaba.
+async function allowedToday(): Promise<boolean> {
   if (!SB_URL || !SB_SERVICE) return false;
   try {
-    const r = await service("/rest/v1/settings?key=eq.chat_paused&select=value");
-    const rows = await r.json();
-    return Array.isArray(rows) && rows[0]?.value === "true";
+    const r = await service("/rest/v1/rpc/chat_allow", { method: "POST", body: JSON.stringify({ p_cap: CAP }) });
+    if (!r.ok) return false;
+    return (await r.json()) === true;
   } catch {
     return false;
   }
 }
 
-// Daily cap shared by everyone. If the database function is missing, we do not block the chat.
-async function allowedToday(): Promise<boolean> {
-  if (!SB_URL || !SB_SERVICE) return true;
+// v17.4 (B6): shared, database-backed per-IP rate limit (hindi na in-memory lang)
+async function rateOK(ip: string): Promise<boolean> {
+  if (!SB_URL || !SB_SERVICE) return !limited(ip);
   try {
-    const r = await service("/rest/v1/rpc/chat_allow", { method: "POST", body: JSON.stringify({ p_cap: CAP }) });
-    if (!r.ok) return true;
+    const r = await service("/rest/v1/rpc/chat_rate_ok", { method: "POST", body: JSON.stringify({ p_key: "ip:" + ip, p_max: 25, p_secs: 600 }) });
+    if (!r.ok) return false;
     return (await r.json()) === true;
   } catch {
-    return true;
+    return false;
+  }
+}
+
+// v17.2: deterministic crisis fallback — kahit down ang AI provider, may sagot pa rin
+const CRISIS_REPLY =
+  "Narito ako, at mahalaga ang sinabi mo. Kung nasa panganib ka ngayon, pakiusap makipag-ugnayan agad sa totoong tao: " +
+  "tawag 911, NCMH Crisis Hotline 1553, o Hopeline 0917-558-4673. Hindi gumana ang AI ngayon, pero hindi ka nag-iisa.";
+
+// v17.2: server-side pause switch (hindi na ma-bypass sa direct na tawag sa function)
+async function isPaused(): Promise<boolean> {
+  if (!SB_URL || !SB_SERVICE) return false;
+  try {
+    const r = await service("/rest/v1/settings?select=value&key=eq.chat_paused");
+    if (!r.ok) return false;
+    const rows = await r.json();
+    return Array.isArray(rows) && rows.length > 0 && String(rows[0]?.value) === "true";
+  } catch {
+    return false;
   }
 }
 
@@ -124,7 +146,7 @@ Deno.serve(async (req) => {
   if (!KEY) return json({ error: "not_configured" }, 503);
 
   const ip = (req.headers.get("x-forwarded-for") ?? "x").split(",")[0].trim();
-  if (limited(ip)) return json({ error: "slow_down" }, 429);
+  if (limited(ip) || !(await rateOK(ip))) return json({ error: "slow_down" }, 429);
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400); }
@@ -144,23 +166,33 @@ Deno.serve(async (req) => {
   const userText = msgs.filter((m) => m.role === "user").map((m) => m.content).join(" ");
   const crisisHit = CRISIS.test(userText);
 
-  if (await isPaused()) return json({ error: "paused" }, 503);
-
   // Safety messages are never blocked by the daily cap
   if (!crisisHit && !(await allowedToday())) return json({ error: "busy" }, 429);
+
+  // v17.2: i-enforce ang admin pause nang server-side (crisis messages ang exemption)
+  if (!crisisHit && (await isPaused())) return json({ error: "paused" }, 503);
 
   const notes = await approvedNotes(msgs.slice(-3).map((m) => m.content).join(" "));
   const system = SYSTEM +
     (notes.length ? "\n\nTeam notes:\n" + notes.map((n: any) => `- [${n.category}] ${n.problem} => ${n.response}`).join("\n") : "") +
     (crisisHit ? "\n\nThe user's words suggest a possible crisis. Set crisis to true and respond with care." : "");
 
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 700, system, messages: msgs }),
-  });
+  const CRISIS_OUT = { reply: CRISIS_REPLY, crisis: true, escalate: true, summary: "", song: null };
+  let r: Response;
+  try {
+    r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: MODEL, max_tokens: 700, system, messages: msgs }),
+    });
+  } catch (err) {
+    console.log("anthropic unreachable", err);
+    if (crisisHit) return json(CRISIS_OUT, 200);   // v17.2: crisis fallback kahit down ang AI
+    return json({ error: "ai_error" }, 502);
+  }
   if (!r.ok) {
     console.log("anthropic error", r.status, (await r.text()).slice(0, 300));   // visible in Edge Functions > Logs
+    if (crisisHit) return json(CRISIS_OUT, 200);   // v17.2: crisis fallback kahit may error ang AI
     return json({ error: "ai_error" }, 502);
   }
   const d = await r.json();
