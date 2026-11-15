@@ -1,0 +1,18 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: JS syntax check (root files)
+        run: |
+          for f in *.js; do node --check "$f"; done
+      - name: JS syntax check (other JS)
+        run: |
+          find . -name "*.js" -not -path "./node_modules/*" ! -name "app.js" ! -name "send.js" ! -name "admin.js" ! -name "card-style.js" ! -name "install.js" ! -name "apk-link.js" ! -name "config.js" ! -name "sw.js" | while read f; do node --check "$f"; done
