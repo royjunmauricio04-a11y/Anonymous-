@@ -2185,3 +2185,42 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
     clip-path: none !important;
   }
 }
+
+
+/* ---------- public post options: restrained swatches and an explicit photo preview ---------- */
+.post-options{margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.post-options[hidden],.post-photo-preview[hidden]{display:none!important}
+.post-style-field{min-width:0;margin:0;padding:0;border:0}
+.post-style-field legend{font-size:.94rem;font-weight:750;padding:0}
+.post-option-hint{font-size:.82rem;margin:3px 0 10px}
+.post-styles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.post-style-choice{min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid var(--border);border-radius:12px;padding:7px 4px;background:var(--bg);color:var(--text);font:600 .69rem 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.post-style-choice::before{content:'';width:26px;height:16px;border-radius:5px;background:var(--swatch,var(--surface));box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.post-style-choice[aria-pressed="true"]{border-color:var(--text);box-shadow:0 0 0 1px var(--text)}
+.post-style-choice:focus-visible,.post-photo-actions button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.post-photo-tools{border-top:1px solid var(--border);margin-top:14px;padding-top:14px}
+.post-photo-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.post-photo-actions .btn{margin:0;min-height:44px}
+.post-photo-actions .link{margin:0}
+.post-photo-notice{font-size:.78rem;line-height:1.45;margin:8px 0 0}
+.post-photo-preview{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--bg);font-size:.8rem;color:var(--muted)}
+.post-photo-preview img{width:54px;height:54px;object-fit:cover;border-radius:8px;background:var(--surface)}
+.card-photo-wrap{padding:0 16px 14px}
+.card-photo{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:12px;background:rgba(0,0,0,.08)}
+.card.has-style .card-photo-wrap{padding-left:14px;padding-right:14px}
+.detail-photo{display:block;width:100%;max-height:65vh;object-fit:contain;margin:12px auto 0;border-radius:14px;background:rgba(0,0,0,.08)}
+@media(max-width:380px){.post-styles{grid-template-columns:repeat(3,minmax(0,1fr))}.post-options{padding:13px}}
+
+/* Link-page photo themes keep action labels on an opaque, readable touch surface. */
+body.lp main.lp-photo .lp-style{display:grid;gap:10px;padding:12px;margin:16px 0;border:1px solid rgba(255,255,255,.24);border-radius:18px;background:rgba(12,14,18,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+body.lp main.lp-photo .lp-style .btn.ghost{width:100%;margin:0;min-height:54px;border:1px solid rgba(255,255,255,.72);border-radius:14px;background:rgba(255,255,255,.94);color:#17171a;text-shadow:none;font-weight:700}
+body.lp main.lp-styled:not(.lp-photo) .lp-style .btn.ghost{color:var(--pg-fg,#fff);background:var(--pg-glass,rgba(10,10,14,.42));border-color:rgba(255,255,255,.4);text-shadow:none}
+body.lp main.lp-styled .lp-style .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+body.lp main.lp-photo .lp-style .btn:disabled{opacity:.62}
+
+body.lp main .lp-style .btn.ghost{width:100%;min-height:52px;margin:0;border:1px solid rgba(30,26,29,.16);border-radius:14px;background:rgba(255,255,255,.96);color:#201c20;text-shadow:none;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+body.lp main .lp-style .btn.ghost:hover{background:#fff;transform:translateY(-1px)}
+body.lp main .lp-style .btn.ghost:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 5px rgba(20,20,24,.7)}
+body.lp main .lp-media-note{margin:2px 2px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.9);color:#252127;font-size:.78rem;line-height:1.45}
+body.lp main.lp-photo .lp-style{gap:10px}
+@media(hover:none){body.lp main .lp-style .btn.ghost:hover{transform:none}}

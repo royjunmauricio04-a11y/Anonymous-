@@ -61,33 +61,71 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--pink)}
 .tag{display:inline-block;font-size:.68rem;font-weight:700;background:#fdecee;color:var(--pink);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .center{text-align:center;padding:40px 16px}
 a{color:var(--pink)}
+.progress-label{font-size:.78rem;font-weight:700;color:var(--sub);text-align:center;margin:2px 0 8px}
+.box{padding:18px;border-radius:20px;box-shadow:0 8px 28px rgba(55,38,41,.055)}
+body{padding:20px 16px max(24px,env(safe-area-inset-bottom));background:#f6f3ed}
+h1{font-size:1.65rem;letter-spacing:-.035em}
+.sub{line-height:1.55}
+label{color:#62565a;letter-spacing:.035em}
+input,textarea,select{border-color:#e8ded8;border-radius:14px;min-height:48px}
+textarea{min-height:150px;line-height:1.45}
+input:focus-visible,textarea:focus-visible,select:focus-visible,.btn:focus-visible,.chip:focus-visible,.site .row button:focus-visible{outline:3px solid rgba(229,51,75,.28);outline-offset:2px;border-color:var(--pink)}
+.btn{min-height:48px;border-radius:14px;box-shadow:0 2px 6px rgba(135,34,50,.10)}
+.btn.ghost{box-shadow:none}
+.btn.small{min-height:40px;border-radius:11px}
+.dots{margin:6px 0 18px}
+.step .nav{margin-top:20px}
+.chip{min-height:40px;border-radius:12px;background:#fff;color:var(--ink);border-color:#e8ded8}
+.chip.theme-chip{display:inline-flex;align-items:center;gap:7px}
+.chip.theme-chip::before{content:'';width:18px;height:18px;flex:0 0 18px;border-radius:6px;background:var(--theme-swatch,#eee);border:1px solid rgba(0,0,0,.1)}
+.chip.on{background:#fff3f3;color:#9e2134;border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
+.chip.lock{opacity:.78}
+.preview{position:relative;border-radius:18px;padding:24px 20px;background:var(--pbg,#fff9f7);border-color:rgba(65,40,45,.12);box-shadow:0 8px 24px rgba(50,30,35,.08);transition:none}
+.preview::before{content:'';display:block;width:38px;height:3px;background:var(--pink);border-radius:2px;margin:0 auto 16px;opacity:.8}
+.preview .ptitle{font-family:'Plus Jakarta Sans',sans-serif;font-size:.85rem;font-weight:700;letter-spacing:.04em;margin:0 0 14px;color:var(--pink-ish,#3a2a2e)}
+.preview .pto{font-size:1.65rem}
+.preview .pmsg{font-size:1.5rem}
+.preview .pmeta{line-height:1.5}
+.site{background:#fff;border-color:#e8ded8;border-radius:16px;padding:14px}
+.site .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.site .row .btn{width:100%;margin:0;padding:10px 8px;font-size:.78rem;white-space:normal}
+.site .meta{line-height:1.5}
+.tag{margin-top:4px}
+.replies .reply{line-height:1.5}
+.msg{line-height:1.45}
+@media(max-width:380px){.box{padding:15px}.nav{gap:8px}.nav .btn{padding:12px 10px;font-size:.84rem}.chip{padding:8px 10px;font-size:.78rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style></head><body>
 <div id="app">
- <h1>Love Letter Creator 💌 <span style="font-size:.65rem;background:#fdecee;color:var(--pink);border-radius:999px;padding:2px 8px;vertical-align:middle;letter-spacing:.05em">BETA</span></h1>
- <p class="sub">Step-by-step: isulat ang letter, pumili ng design at animation, maglagay ng theme song, tapos i-publish. May link na pwede mong i-send.</p>
+ <h1>Create a love letter</h1>
+ <p class="sub">Write something personal, choose its look and share the link with the person it’s for.</p>
 
  <div class="box">
-  <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div class="progress-label" id="stepCaption" role="status" aria-live="polite">Step 1 of 5 · Your letter</div>
+  <div class="dots" id="dots" role="progressbar" aria-label="Love letter setup progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div class="msg" id="msg" role="status" aria-live="polite" aria-atomic="true"></div>
 
-  <div class="step on" data-s="1">
-   <label>Para kanino? (recipient)</label>
-   <input id="fTo" maxlength="60" placeholder="Sarah, Mahal, Bhe...">
-   <label>Your name (pipirma sa letter)</label>
-   <input id="fFrom" maxlength="60" placeholder="Alex, your secret admirer...">
-   <label>Message</label>
+  <div class="step on" data-s="1" role="group" aria-label="Your letter">
+   <label for="fTitle">Page title</label>
+   <input id="fTitle" maxlength="80" placeholder="A letter for you" autocomplete="off">
+   <label for="fTo">Para kanino? (recipient)</label>
+   <input id="fTo" maxlength="40" placeholder="Sarah, Mahal, Bhe...">
+   <label for="fFrom">Your name (pipirma sa letter)</label>
+   <input id="fFrom" maxlength="40" placeholder="Alex, your secret admirer...">
+   <label for="fMsg">Message</label>
    <textarea id="fMsg" maxlength="5000" placeholder="I-type ang love letter mo dito..."></textarea>
-   <div class="nav"><button class="btn ghost" data-go="2" type="button">Design &rarr;</button></div>
+   <div class="nav"><button class="btn ghost" data-go="2" type="button">Choose a look &rarr;</button></div>
   </div>
 
-  <div class="step" data-s="2">
-   <label>Theme</label>
+  <div class="step" data-s="2" role="group" aria-label="Choose a design">
+   <label>Paper and colors</label>
    <div class="chips" id="themes"></div>
    <label>Animation (pagbubukas ng letter)</label>
    <div class="chips" id="anims"></div>
    <div class="nav"><button class="btn ghost" data-go="1" type="button">&larr; Back</button><button class="btn" data-go="3" type="button">Music &rarr;</button></div>
   </div>
 
-  <div class="step" data-s="3">
+  <div class="step" data-s="3" role="group" aria-label="Choose a song">
    <label>Theme song (optional) 🎵</label>
    <div class="chips" id="songPresets"></div>
    <div class="srow">
@@ -100,11 +138,12 @@ a{color:var(--pink)}
    <div class="nav"><button class="btn ghost" data-go="2" type="button">&larr; Back</button><button class="btn" data-go="4" type="button">Extras &rarr;</button></div>
   </div>
 
-  <div class="step" data-s="4">
-   <label>Quiz (optional) — tanong bago niya mabuksan</label>
+  <div class="step" data-s="4" role="group" aria-label="Privacy and expiration">
+   <label for="fQuizQ">Quiz (optional) — tanong bago niya mabuksan</label>
    <input id="fQuizQ" maxlength="200" placeholder="Hal: Anong petsa tayo nag-kilala?">
+   <label for="fQuizA">Answer (optional)</label>
    <input id="fQuizA" maxlength="100" placeholder="Sagot (kahit anong case)" style="margin-top:8px">
-   <label>Expiration</label>
+   <label for="fDays">Expiration</label>
    <select id="fDays">
     <option id="keepDays" value="keep" hidden>Keep current expiry (edit only)</option>
     <option value="0">Never (👑 Premium)</option>
@@ -118,14 +157,14 @@ a{color:var(--pink)}
    <div class="nav"><button class="btn ghost" data-go="3" type="button">&larr; Back</button><button class="btn" data-go="5" type="button">Preview &rarr;</button></div>
   </div>
 
-  <div class="step" data-s="5">
+  <div class="step" data-s="5" role="group" aria-label="Preview and publish">
    <div class="preview" id="preview">
+    <div class="ptitle" id="pvTitle">A letter for you</div>
     <div class="pto" id="pvTo">Para sa iyo,</div>
     <div class="pmsg" id="pvMsg">Ang letter mo dito...</div>
     <div class="pfrom" id="pvFrom">— with love</div>
     <div class="pmeta" id="pvMeta"></div>
    </div>
-   <div class="msg" id="msg"></div>
    <button class="btn full" id="saveBtn">Publish love letter 💌</button>
    <button class="btn ghost full" id="cancelEdit" hidden>Cancel edit</button>
    <div class="nav"><button class="btn ghost" data-go="4" type="button">&larr; Back</button></div>
@@ -147,6 +186,8 @@ var C=window.APP_CONFIG||{};var AUTH='anon-auth';
 var THEMES=[['rose','Rose'],['classic','Classic ❤️'],['pink_rose','Pink Rose 🌹'],['golden','Golden 💍'],['purple','Purple 💜'],['blue','Blue 💙'],['vintage','Vintage 📜'],['sunset','Sunset 🌅'],['moonlight','Moonlight 🌙'],['midnight','Midnight'],['ocean','Ocean'],['royal','Royal 👑','prem'],['diamond','Diamond 👑','prem'],['eternal','Eternal 👑','prem'],['secret','Secret 👑','prem'],['aurora','Aurora 👑','prem']];
 var ANIMS=[['heart','Floating Hearts'],['confetti','Confetti Burst'],['sparkle','Sparkle'],['typewriter','Typewriter'],['fade','Fade In'],['slide','Slide Up'],['bounce','Bounce'],['petals','Rose Petals 👑','prem'],['fireworks','Fireworks 👑','prem'],['golden','Golden Letter 👑','prem'],['scroll','Vintage Scroll 👑','prem'],['love_letter','Sealed Love Letter']];
 var PRESETS=['Tingin Cup of Joe','Multo Cup of Joe','Dilaw Maki','Binibini Zack Tabudlo','Sana I Belong to the Zoo','Raining in Manila Lola Amour','Kathang Isip Ben&Ben','Pantropiko BINI'];
+var THEME_SWATCH={rose:'#ffeef1',classic:'#fff0f5',pink_rose:'#ffe4e1',golden:'#fff8dc',purple:'#f0e6ff',blue:'#e6f2ff',vintage:'#f5f5dc',sunset:'linear-gradient(135deg,#ffe2bd,#f38c5b)',moonlight:'#f0f8ff',midnight:'#22223c',ocean:'linear-gradient(135deg,#e4f2fd,#7cb8dc)',royal:'linear-gradient(135deg,#2a1a45,#9e7b43)',diamond:'linear-gradient(135deg,#f4f7fa,#c9d2da)',eternal:'linear-gradient(135deg,#161616,#66532a)',secret:'linear-gradient(135deg,#1a1a2e,#e94560)',aurora:'linear-gradient(135deg,#22304f,#4de3c0)'};
+var STEP_NAMES=['','Your letter','Choose a look','Theme song','Extras and expiry','Preview and publish'];
 var curTheme='rose',curAnim='heart',editing=null,editingActive=false,editingHasQuiz=false,sites=[],song={title:'',artist:'',url:''};
 function $(i){return document.getElementById(i)}
 function sess(){try{return JSON.parse(localStorage.getItem(AUTH))||JSON.parse(sessionStorage.getItem(AUTH))||null}catch(e){return null}}
@@ -165,6 +206,8 @@ function api(fn,body){
 }
 function friendly(e){
   var t=(e&&e.text)||'';
+  if(t.indexOf('PGRST202')>-1)return 'Love Letter setup is missing a database function. Run sql/love-sites.sql in Supabase, then try again.';
+  if(t.indexOf('bad_field')>-1)return 'One of the fields is too long. Shorten it and try again.';
   if(t.indexOf('free_site_limit')>-1)return 'Free limit: 2 active love letters lang. Mag-Premium para sa hanggang 20.';
   if(t.indexOf('premium_theme')>-1)return 'May napili kang Premium theme/animation. Mag-Premium o pumili ng libre.';
   if(t.indexOf('bad_song')>-1)return 'May mali ang song link (dapat https:// at hindi mahigit 600 characters).';
@@ -175,10 +218,16 @@ function friendly(e){
   return 'May problema. Try again. '+(e&&e.status?('('+e.status+')'):'');
 }
 function go(n){
+  var active=document.querySelector('.step.on'),current=active?parseInt(active.dataset.s,10):1;
+  if(n>current&&current===1&&!$('fMsg').value.trim()){showMsg('Isulat muna ang message bago pumili ng design.');$('fMsg').focus();return;}
+  if(n>current&&current===4&&!editingHasQuiz){var q=$('fQuizQ').value.trim(),a=$('fQuizA').value.trim();if(!!q!==!!a){showMsg('Pumili ng parehong quiz question at answer, o iwanang blanko pareho.');(q?$('fQuizA'):$('fQuizQ')).focus();return;}}
+  $('msg').textContent='';$('msg').className='msg';
   [].forEach.call(document.querySelectorAll('.step'),function(s){s.classList.toggle('on',s.dataset.s===String(n));});
   [].forEach.call($('#dots').children,function(d,i){d.classList.toggle('on',i<n);});
+  $('#dots').setAttribute('aria-valuenow',String(n));$('#stepCaption').textContent='Step '+n+' of 5 · '+STEP_NAMES[n];
+  [].forEach.call(document.querySelectorAll('.step'),function(s){s.setAttribute('aria-hidden',String(s.dataset.s!==String(n)));});
   if(n===5)drawPreview();
-  window.scrollTo({top:0,behavior:'smooth'});
+  window.scrollTo({top:0,behavior:window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 [].forEach.call(document.querySelectorAll('[data-go]'),function(b){b.onclick=function(){go(parseInt(b.dataset.go,10));};});
 function drawPreview(){
@@ -188,6 +237,8 @@ function drawPreview(){
   var inkc={rose:'#3a2a2e',classic:'#8B0000',pink_rose:'#DB7093',golden:'#8B4513',purple:'#4B0082',blue:'#1E90FF',vintage:'#8B4513',moonlight:'#4a5a68',diamond:'#222222',secret:'#E94560',midnight:'#f0eaff',ocean:'#1d3a52',sunset:'#5a2d1e',royal:'#f6ecd2',aurora:'#e8fff6',eternal:'#ffd700'}[curTheme]||'#3a2a2e';
   var subc={rose:'#9a8489',classic:'#c48b91',pink_rose:'#e79fb0',golden:'#b5925f',purple:'#9a7fc0',blue:'#7aa8d4',vintage:'#b09468',moonlight:'#8fa3b0',diamond:'#8a97a3',secret:'#8a6a8f',midnight:'#9a93b8',ocean:'#6f8aa3',sunset:'#b08268',royal:'#b3a08a',aurora:'#8fb8ad',eternal:'#a8924a'}[curTheme]||'#9a8489';
   pv.style.background=bgc;pv.style.color=inkc;
+  pv.style.setProperty('--pink-ish',inkc);
+  $('pvTitle').textContent=$('fTitle').value.trim()||'A letter for you';
   var to=$('fTo').value.trim();
   $('pvTo').textContent=to?('Para kay '+to+','):'Para sa iyo,';
   $('pvMsg').textContent=$('fMsg').value.trim()||'Ang letter mo dito...';
@@ -201,9 +252,11 @@ function drawPreview(){
 function renderChips(boxId,list,get,set){
   var box=$(boxId);box.innerHTML='';
   list.forEach(function(t){
-    var b=document.createElement('button');b.type='button';b.className='chip'+(t[2]==='prem'?' lock':'')+(get()===t[0]?' on':'');
+    var b=document.createElement('button');b.type='button';b.className='chip'+(boxId==='themes'?' theme-chip':' anim-chip')+(t[2]==='prem'?' lock':'')+(get()===t[0]?' on':'');
+    b.setAttribute('aria-pressed',String(get()===t[0]));if(t[2]==='prem')b.title='Premium option';
+    if(boxId==='themes')b.style.setProperty('--theme-swatch',THEME_SWATCH[t[0]]||'#eee');
     b.textContent=t[1];
-    b.onclick=function(){set(t[0]);renderChips(boxId,list,get,set);};
+    b.onclick=function(){set(t[0]);renderChips(boxId,list,get,set);if(document.querySelector('.step.on').dataset.s==='5')drawPreview();};
     box.appendChild(b);
   });
 }
@@ -280,7 +333,7 @@ function renderList(){
     };
     d.querySelector('[data-a=edit]').onclick=function(){
       editing=s.id;editingActive=!!s.is_active;editingHasQuiz=!!s.quiz_question;$('keepDays').hidden=false;$('fDays').value='keep';
-      $('fTo').value=s.recipient_name||'';$('fFrom').value=s.sender_name||'';$('fMsg').value=s.message||'';
+      $('fTitle').value=s.title||'';$('fTo').value=s.recipient_name||'';$('fFrom').value=s.sender_name||'';$('fMsg').value=s.message||'';
       $('fQuizQ').value=s.quiz_question||'';$('fQuizA').value='';$('fQuizA').placeholder=editingHasQuiz?'Leave blank to keep the current answer':'Add an answer for the quiz';
       song={title:s.song_title||'',artist:s.song_artist||'',url:s.song_url||''};
       curTheme=s.theme||'rose';curAnim=s.animation||'heart';
@@ -303,16 +356,16 @@ function renderList(){
 $('songBtn').onclick=function(){searchSongs($('songSearch').value.trim());};
 $('songSearch').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchSongs($('songSearch').value.trim());}});
 $('fSongUrl').addEventListener('change',function(){var v=$('fSongUrl').value.trim();if(v){song={title:'Custom song',artist:'',url:v};renderPick();}else if(song.title==='Custom song'){song={title:'',artist:'',url:''};renderPick();}});
-['fTo','fFrom','fMsg','fQuizQ','fDays'].forEach(function(id){$(id).addEventListener('input',function(){if(document.querySelector('.step.on').dataset.s==='5')drawPreview();});});
-$('cancelEdit').onclick=function(){editing=null;editingActive=false;editingHasQuiz=false;$('keepDays').hidden=true;$('fDays').value='7';$('fQuizA').placeholder='Sagot (kahit anong case)';song={title:'',artist:'',url:''};renderPick();$('saveBtn').textContent='Publish love letter 💌';$('cancelEdit').hidden=true;$('fTo').value='';$('fFrom').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';curTheme='rose';curAnim='heart';renderChips('themes',THEMES,function(){return curTheme;},function(v){curTheme=v;});renderChips('anims',ANIMS,function(){return curAnim;},function(v){curAnim=v;});go(1);};
+['fTitle','fTo','fFrom','fMsg','fQuizQ','fDays'].forEach(function(id){$(id).addEventListener('input',function(){if(document.querySelector('.step.on').dataset.s==='5')drawPreview();});});
+$('cancelEdit').onclick=function(){editing=null;editingActive=false;editingHasQuiz=false;$('keepDays').hidden=true;$('fDays').value='7';$('fQuizA').placeholder='Sagot (kahit anong case)';song={title:'',artist:'',url:''};renderPick();$('saveBtn').textContent='Publish love letter 💌';$('cancelEdit').hidden=true;$('fTitle').value='';$('fTo').value='';$('fFrom').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';curTheme='rose';curAnim='heart';renderChips('themes',THEMES,function(){return curTheme;},function(v){curTheme=v;});renderChips('anims',ANIMS,function(){return curAnim;},function(v){curAnim=v;});go(1);};
 $('saveBtn').onclick=function(){
   var msg=$('fMsg').value.trim();
-  if(!msg){showMsg('Isulat muna ang message (Step 1).');go(1);return;}
+  if(!msg){go(1);showMsg('Isulat muna ang message bago mag-publish.');return;}
   var quizQuestion=$('fQuizQ').value.trim(),quizAnswer=$('fQuizA').value.trim();
-  if(!editingHasQuiz&& (!!quizQuestion !== !!quizAnswer)){showMsg('Pumili ng parehong quiz question at answer, o iwanang blanko pareho.');go(4);return;}
+  if(!editingHasQuiz&& (!!quizQuestion !== !!quizAnswer)){go(4);showMsg('Pumili ng parehong quiz question at answer, o iwanang blanko pareho.');return;}
   var daysValue=$('fDays').value,days=daysValue==='keep'?null:(parseInt(daysValue,10)||0);
-  var base={p_title:'A letter for you',p_recipient:$('fTo').value.trim(),p_message:msg,p_theme:curTheme,p_quiz_question:quizQuestion,p_quiz_answer:quizAnswer,p_days:days,p_song_title:song.title,p_song_artist:song.artist,p_song_url:song.url,p_sender_name:$('fFrom').value.trim(),p_animation:curAnim};
-  $('saveBtn').disabled=true;
+  var base={p_title:$('fTitle').value.trim()||'A letter for you',p_recipient:$('fTo').value.trim(),p_message:msg,p_theme:curTheme,p_quiz_question:quizQuestion,p_quiz_answer:quizAnswer,p_days:days,p_song_title:song.title,p_song_artist:song.artist,p_song_url:song.url,p_sender_name:$('fFrom').value.trim(),p_animation:curAnim};
+  var saveLabel=editing?'Save changes':'Publish love letter 💌';$('saveBtn').disabled=true;$('saveBtn').textContent='Saving…';
   var p;
   if(editing){
     var eb=Object.assign({},base,{p_id:editing,p_is_active:editingActive});
@@ -320,9 +373,9 @@ $('saveBtn').onclick=function(){
     if(!eb.p_quiz_answer)eb.p_quiz_answer=null;
     p=api('update_love_site',eb).then(function(){return 'Na-save ang changes!';});
   }else{
-    p=api('create_love_site',base).then(function(r){$('fTo').value='';$('fFrom').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';song={title:'',artist:'',url:''};renderPick();return 'Published! 💕 Link: '+link(r.slug);});
+    p=api('create_love_site',base).then(function(r){$('fTitle').value='';$('fTo').value='';$('fFrom').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';$('fSongUrl').value='';song={title:'',artist:'',url:''};renderPick();return 'Published! 💕 Link: '+link(r.slug);});
   }
-  p.then(function(t){showMsg(t,true);$('saveBtn').disabled=false;loadSites();}).catch(function(e){showMsg(friendly(e));$('saveBtn').disabled=false;});
+  p.then(function(t){showMsg(t,true);$('saveBtn').disabled=false;$('saveBtn').textContent=saveLabel;loadSites();}).catch(function(e){showMsg(friendly(e));$('saveBtn').disabled=false;$('saveBtn').textContent=saveLabel;});
 };
 var s=sess();
 if(!s||!s.access_token){

@@ -16,3 +16,5 @@ jobs:
       - name: JS syntax check (other JS)
         run: |
           find . -name "*.js" -not -path "./node_modules/*" ! -name "app.js" ! -name "send.js" ! -name "admin.js" ! -name "card-style.js" ! -name "install.js" ! -name "apk-link.js" ! -name "config.js" ! -name "sw.js" | while read f; do node --check "$f"; done
+      - name: Regression tests
+        run: node --test tests/*.test.js

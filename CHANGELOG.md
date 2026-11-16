@@ -1,3 +1,14 @@
+# Unreleased — 2026-11-16: Per-post card looks, Browse photos, and Love Letter polish
+
+- Main composer: choose the saved, recipient, original, or one of six preset card looks; preview the post; optionally attach a compressed JPEG to a public Browse post. The upload bucket stays private, and signed reads are allowed only after the image is attached to a public message. Direct-message photos and voice remain private.
+- Personal-link page: improve contrast and spacing for open-style/photo/voice controls, and clarify that its attachments are private to the sender and recipient.
+- Love Letter Creator: add an editable page title, accessible step progress, early message/quiz validation, visible errors across steps, field limits aligned with SQL, and a clearer busy state. The recipient view shows the title, supports keyboard envelope opening, respects reduced motion, and avoids a multi-minute typewriter effect on long letters.
+- Main send flow: hide public-only options for direct messages/private replies and guard against stale photo-compression results.
+
+**Migration:** run `sql/public-card-media.sql` after `card-share-upgrade.sql`, `deep-features.sql`, and `private-pics.sql`. Then deploy the static site and hard-refresh/update the PWA. Regression and JavaScript syntax checks run with `node --test tests/*.test.js`.
+
+---
+
 # v17.3: Love Letter Creator para sa lahat + private na photo bucket
 
 **Desisyon mo:** buksan sa lahat ang Creator, at gawing private ang photos.

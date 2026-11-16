@@ -4,6 +4,8 @@ const path = require('node:path');
 const test = require('node:test');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'love-create.html'), 'utf8');
+const reader = fs.readFileSync(path.join(__dirname, '..', 'love.html'), 'utf8');
+const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 
 test('Love Letter Creator sends every required create_love_site RPC argument', () => {
   const payloadMatch = html.match(/var base=\{([^;]+)\};/);
@@ -31,6 +33,34 @@ test('Love Letter Creator sends every required create_love_site RPC argument', (
 
   assert.match(payload, /\bp_days\s*:\s*days\b/, 'expiry selection must be passed as p_days');
   assert.match(html, /api\('create_love_site',\s*base\)/, 'create RPC must receive the validated payload');
+});
+
+test('Love Letter custom title flows through create, edit, preview, and recipient view', () => {
+  assert.match(html, /id="fTitle" maxlength="80"/);
+  assert.match(html, /p_title:\$\('fTitle'\)\.value\.trim\(\)\|\|'A letter for you'/);
+  assert.match(html, /\$\('fTitle'\)\.value=s\.title\|\|''/);
+  assert.match(html, /id="pvTitle"/);
+  assert.match(reader, /\$\('lTitle'\)\.textContent=d\.title\|\|'A letter for you'/);
+});
+
+test('Love Letter setup has accessible progress and visible errors before moving forward', () => {
+  assert.match(html, /id="dots" role="progressbar"[^>]*aria-valuenow="1"/);
+  assert.match(html, /id="stepCaption" role="status" aria-live="polite"/);
+  assert.match(html, /id="msg" role="status" aria-live="polite"/);
+  assert.match(html, /if\(n>current&&current===1&&!\$\('fMsg'\)\.value\.trim\(\)\)/);
+  assert.match(html, /if\(!msg\)\{go\(1\);showMsg\('Isulat muna ang message bago mag-publish\.'\);return;\}/);
+  assert.match(html, /if\(!editingHasQuiz&& \(\!\!quizQuestion !== !!quizAnswer\)\)\{go\(4\);showMsg\(/);
+  assert.match(html, /maxlength="40" placeholder="Sarah, Mahal, Bhe/);
+});
+
+test('Love Letter Creator is shown when profile data arrives asynchronously', () => {
+  assert.match(app, /function profileUI\(msgs\)\s*\{[\s\S]*?loveCreatorSection'\)\)\s*\$\('loveCreatorSection'\)\.hidden = false/);
+});
+
+test('Love Letter recipient supports keyboard opening and a bounded reduced-motion typewriter', () => {
+  assert.match(reader, /e\.key==='Enter'\|\|e\.key===' '/);
+  assert.match(reader, /Math\.ceil\(txt\.length\/140\)/);
+  assert.match(reader, /prefers-reduced-motion: reduce/);
 });
 
 test('Love Letter edits send the complete required update_love_site payload', () => {
