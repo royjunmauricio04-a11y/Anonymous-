@@ -497,7 +497,7 @@ create index if not exists tickets_creator_key on public.support_tickets (creato
 
 -- v17.4 (B8): per-visitor limit (3 kada oras kada device key) + mas maluwag na global ceiling (30/min)
 create or replace function public.create_ticket(p_summary text, p_consent boolean, p_key text default null) returns json
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 declare t public.support_tickets; v_key text;
 begin
   if p_consent is not true then raise exception 'consent required' using errcode = '22023'; end if;
@@ -510,7 +510,7 @@ begin
   end if;
   insert into public.support_tickets (summary, creator_key) values (left(trim(coalesce(p_summary, '')), 2000), nullif(v_key, '')) returning * into t;
   return json_build_object('ticket_no', t.ticket_no, 'code', t.code);
-end $;
+end $$;
 
 -- A visitor sees status and the admin reply only for the code they hold, and only once an admin really replied.
 create or replace function public.ticket_status(p_code text) returns json
@@ -575,10 +575,10 @@ create table if not exists public.reactions (
 );
 create index if not exists reactions_message on public.reactions (message_id);
 alter table public.reactions enable row level security;
-revoke all on public.reactions from anon, authenticated;
-grant select on public.reactions to anon, authenticated;
+revoke all on public.reactions from PUBLIC, anon, authenticated;
 
--- anyone signed in can read reaction counts; only own row can be written via RPC
+-- Aggregate counts are exposed through the SECURITY DEFINER reaction_counts RPC;
+-- ordinary clients receive no direct table SELECT permission.
 drop policy if exists "read reactions" on public.reactions;
 create policy "read reactions" on public.reactions for select to anon, authenticated using (true);
 

@@ -2,7 +2,7 @@
    - network first, so new deploys show up right away
    - keeps a copy of every page/script/style it loads, so the app still opens with a weak or no signal
    - handles taps on notifications (opens the app) */
-var CACHE = 'anon-shell-v17-2';
+var CACHE = 'anon-shell-v17-3';
 var SHELL = [
   './',
   './index.html',
@@ -36,7 +36,7 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) {
+      return Promise.all(keys.filter(function (k) { return k.indexOf('anon-shell-') === 0 && k !== CACHE; }).map(function (k) {
         return caches.delete(k);
       }));
     }).then(function () { return self.clients.claim(); })
@@ -56,7 +56,7 @@ self.addEventListener('fetch', function (e) {
 
   e.respondWith(
     fetch(req).then(function (res) {
-      var isPage = req.mode === 'navigate' && /\.html$|\/$/.test(url.pathname);
+      var isPage = req.mode === 'navigate' && (/\.html$|\/$/.test(url.pathname) || /^\/install\/?$/.test(url.pathname));
       if (res && res.ok && (isPage || CACHEABLE.test(url.pathname))) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(req, copy); });
@@ -65,6 +65,10 @@ self.addEventListener('fetch', function (e) {
     }).catch(function () {
       return caches.match(req, { ignoreSearch: true }).then(function (cached) {
         if (cached) return cached;
+        /* /install has a clean URL but its canonical cached page is install.html. */
+        if (req.mode === 'navigate' && /^\/install\/?$/.test(url.pathname)) {
+          return caches.match('./install.html').then(function (installPage) { return installPage || caches.match('./index.html'); });
+        }
         /* offline page load of a link like send.html?to=name */
         if (req.mode === 'navigate') return caches.match('./index.html');
         return Response.error();

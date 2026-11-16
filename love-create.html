@@ -106,6 +106,7 @@ a{color:var(--pink)}
    <input id="fQuizA" maxlength="100" placeholder="Sagot (kahit anong case)" style="margin-top:8px">
    <label>Expiration</label>
    <select id="fDays">
+    <option id="keepDays" value="keep" hidden>Keep current expiry (edit only)</option>
     <option value="0">Never (👑 Premium)</option>
     <option value="1">1 day</option>
     <option value="3">3 days</option>
@@ -146,7 +147,7 @@ var C=window.APP_CONFIG||{};var AUTH='anon-auth';
 var THEMES=[['rose','Rose'],['classic','Classic ❤️'],['pink_rose','Pink Rose 🌹'],['golden','Golden 💍'],['purple','Purple 💜'],['blue','Blue 💙'],['vintage','Vintage 📜'],['sunset','Sunset 🌅'],['moonlight','Moonlight 🌙'],['midnight','Midnight'],['ocean','Ocean'],['royal','Royal 👑','prem'],['diamond','Diamond 👑','prem'],['eternal','Eternal 👑','prem'],['secret','Secret 👑','prem'],['aurora','Aurora 👑','prem']];
 var ANIMS=[['heart','Floating Hearts'],['confetti','Confetti Burst'],['sparkle','Sparkle'],['typewriter','Typewriter'],['fade','Fade In'],['slide','Slide Up'],['bounce','Bounce'],['petals','Rose Petals 👑','prem'],['fireworks','Fireworks 👑','prem'],['golden','Golden Letter 👑','prem'],['scroll','Vintage Scroll 👑','prem'],['love_letter','Sealed Love Letter']];
 var PRESETS=['Tingin Cup of Joe','Multo Cup of Joe','Dilaw Maki','Binibini Zack Tabudlo','Sana I Belong to the Zoo','Raining in Manila Lola Amour','Kathang Isip Ben&Ben','Pantropiko BINI'];
-var curTheme='rose',curAnim='heart',editing=null,sites=[],song={title:'',artist:'',url:''};
+var curTheme='rose',curAnim='heart',editing=null,editingActive=false,editingHasQuiz=false,sites=[],song={title:'',artist:'',url:''};
 function $(i){return document.getElementById(i)}
 function sess(){try{return JSON.parse(localStorage.getItem(AUTH))||JSON.parse(sessionStorage.getItem(AUTH))||null}catch(e){return null}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -194,7 +195,7 @@ function drawPreview(){
   $('pvFrom').textContent=fr?('— '+fr):'— with love, from someone special';
   var bits=[];var an=ANIMS.filter(function(a){return a[0]===curAnim})[0];if(an)bits.push(an[1]);
   if(song.title)bits.push('🎵 '+song.title);
-  var days=parseInt($('fDays').value,10)||0;if(days)bits.push('expires in '+days+' day'+(days>1?'s':''));
+  var dayValue=$('fDays').value;if(dayValue==='keep')bits.push('expiry unchanged');else{var days=parseInt(dayValue,10)||0;if(days)bits.push('expires in '+days+' day'+(days>1?'s':''));}
   $('pvMeta').textContent=bits.join(' · ');
 }
 function renderChips(boxId,list,get,set){
@@ -271,16 +272,16 @@ function renderList(){
     };
     d.querySelector('[data-a=open]').onclick=function(){window.open(link(s.slug),'_blank');};
     d.querySelector('[data-a=toggle]').onclick=function(){
-      api('update_love_site',{p_id:s.id,p_is_active:!s.is_active}).then(function(){loadSites();showMsg(s.is_active?'Na-pause ang page.':'Na-resume ang page.',true);}).catch(function(e){showMsg(friendly(e));});
+      api('update_love_site',{p_id:s.id,p_title:null,p_recipient:null,p_message:null,p_theme:null,p_quiz_question:null,p_quiz_answer:null,p_days:null,p_is_active:!s.is_active,p_song_title:null,p_song_artist:null,p_song_url:null,p_sender_name:null,p_animation:null}).then(function(){loadSites();showMsg(s.is_active?'Na-pause ang page.':'Na-resume ang page.',true);}).catch(function(e){showMsg(friendly(e));});
     };
     d.querySelector('[data-a=del]').onclick=function(){
       if(!window.confirm('Delete this love letter page permanently?'))return;
       api('delete_love_site',{p_id:s.id}).then(function(){loadSites();showMsg('Deleted.',true);}).catch(function(e){showMsg(friendly(e));});
     };
     d.querySelector('[data-a=edit]').onclick=function(){
-      editing=s.id;
+      editing=s.id;editingActive=!!s.is_active;editingHasQuiz=!!s.quiz_question;$('keepDays').hidden=false;$('fDays').value='keep';
       $('fTo').value=s.recipient_name||'';$('fFrom').value=s.sender_name||'';$('fMsg').value=s.message||'';
-      $('fQuizQ').value=s.quiz_question||'';$('fQuizA').value='';
+      $('fQuizQ').value=s.quiz_question||'';$('fQuizA').value='';$('fQuizA').placeholder=editingHasQuiz?'Leave blank to keep the current answer':'Add an answer for the quiz';
       song={title:s.song_title||'',artist:s.song_artist||'',url:s.song_url||''};
       curTheme=s.theme||'rose';curAnim=s.animation||'heart';
       renderChips('themes',THEMES,function(){return curTheme;},function(v){curTheme=v;});
@@ -303,17 +304,21 @@ $('songBtn').onclick=function(){searchSongs($('songSearch').value.trim());};
 $('songSearch').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchSongs($('songSearch').value.trim());}});
 $('fSongUrl').addEventListener('change',function(){var v=$('fSongUrl').value.trim();if(v){song={title:'Custom song',artist:'',url:v};renderPick();}else if(song.title==='Custom song'){song={title:'',artist:'',url:''};renderPick();}});
 ['fTo','fFrom','fMsg','fQuizQ','fDays'].forEach(function(id){$(id).addEventListener('input',function(){if(document.querySelector('.step.on').dataset.s==='5')drawPreview();});});
-$('cancelEdit').onclick=function(){editing=null;song={title:'',artist:'',url:''};renderPick();$('saveBtn').textContent='Publish love letter 💌';$('cancelEdit').hidden=true;$('fTo').value='';$('fFrom').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';curTheme='rose';curAnim='heart';renderChips('themes',THEMES,function(){return curTheme;},function(v){curTheme=v;});renderChips('anims',ANIMS,function(){return curAnim;},function(v){curAnim=v;});go(1);};
+$('cancelEdit').onclick=function(){editing=null;editingActive=false;editingHasQuiz=false;$('keepDays').hidden=true;$('fDays').value='7';$('fQuizA').placeholder='Sagot (kahit anong case)';song={title:'',artist:'',url:''};renderPick();$('saveBtn').textContent='Publish love letter 💌';$('cancelEdit').hidden=true;$('fTo').value='';$('fFrom').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';curTheme='rose';curAnim='heart';renderChips('themes',THEMES,function(){return curTheme;},function(v){curTheme=v;});renderChips('anims',ANIMS,function(){return curAnim;},function(v){curAnim=v;});go(1);};
 $('saveBtn').onclick=function(){
   var msg=$('fMsg').value.trim();
   if(!msg){showMsg('Isulat muna ang message (Step 1).');go(1);return;}
-  var days=parseInt($('fDays').value,10)||0;
-  var base={p_title:'A letter for you',p_recipient:$('fTo').value.trim(),p_message:msg,p_theme:curTheme,p_quiz_question:$('fQuizQ').value.trim(),p_quiz_answer:$('fQuizA').value.trim(),p_days:days,p_song_title:song.title,p_song_artist:song.artist,p_song_url:song.url,p_sender_name:$('fFrom').value.trim(),p_animation:curAnim};
+  var quizQuestion=$('fQuizQ').value.trim(),quizAnswer=$('fQuizA').value.trim();
+  if(!editingHasQuiz&& (!!quizQuestion !== !!quizAnswer)){showMsg('Pumili ng parehong quiz question at answer, o iwanang blanko pareho.');go(4);return;}
+  var daysValue=$('fDays').value,days=daysValue==='keep'?null:(parseInt(daysValue,10)||0);
+  var base={p_title:'A letter for you',p_recipient:$('fTo').value.trim(),p_message:msg,p_theme:curTheme,p_quiz_question:quizQuestion,p_quiz_answer:quizAnswer,p_days:days,p_song_title:song.title,p_song_artist:song.artist,p_song_url:song.url,p_sender_name:$('fFrom').value.trim(),p_animation:curAnim};
   $('saveBtn').disabled=true;
   var p;
   if(editing){
-    var eb=base;eb.p_id=editing;eb.p_days=days;
-    p=api('update_love_site',eb).then(function(){editing=null;$('saveBtn').textContent='Publish love letter 💌';$('cancelEdit').hidden=true;return 'Na-save ang changes!';});
+    var eb=Object.assign({},base,{p_id:editing,p_is_active:editingActive});
+    if(!eb.p_quiz_question)eb.p_quiz_question=null;
+    if(!eb.p_quiz_answer)eb.p_quiz_answer=null;
+    p=api('update_love_site',eb).then(function(){return 'Na-save ang changes!';});
   }else{
     p=api('create_love_site',base).then(function(r){$('fTo').value='';$('fFrom').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';song={title:'',artist:'',url:''};renderPick();return 'Published! 💕 Link: '+link(r.slug);});
   }

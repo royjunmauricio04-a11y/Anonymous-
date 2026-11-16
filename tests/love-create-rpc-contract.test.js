@@ -32,3 +32,44 @@ test('Love Letter Creator sends every required create_love_site RPC argument', (
   assert.match(payload, /\bp_days\s*:\s*days\b/, 'expiry selection must be passed as p_days');
   assert.match(html, /api\('create_love_site',\s*base\)/, 'create RPC must receive the validated payload');
 });
+
+test('Love Letter edits send the complete required update_love_site payload', () => {
+  assert.match(
+    html,
+    /var eb=Object\.assign\(\{\},base,\{p_id:editing,p_is_active:editingActive\}\)/,
+    'edit payload must include p_id and required p_is_active'
+  );
+  assert.match(html, /api\('update_love_site',eb\)/, 'edit RPC must receive the complete payload');
+  assert.match(html, /if\(!eb\.p_quiz_question\)eb\.p_quiz_question=null;/, 'blank question must not overwrite an existing value');
+  assert.match(html, /if\(!eb\.p_quiz_answer\)eb\.p_quiz_answer=null;/, 'blank answer must preserve the existing quiz answer');
+});
+
+test('Love Letter edits preserve expiry unless the user chooses a new preset', () => {
+  assert.match(html, /id="keepDays" value="keep" hidden/, 'create mode must hide the edit-only keep-expiry option');
+  assert.match(html, /\$\('fDays'\)\.value='keep'/, 'edit mode must default to keeping current expiry');
+  assert.match(html, /days=daysValue==='keep'\?null:/, 'keep-expiry must map to SQL NULL so the update RPC preserves expires_at');
+});
+
+test('Love Letter pause/resume supplies every required update RPC argument', () => {
+  const toggleCall = html.match(/api\('update_love_site',\{p_id:s\.id,([^}]*)\}\)/);
+  assert.ok(toggleCall, 'pause/resume update call should exist');
+
+  const payload = toggleCall[1];
+  for (const field of [
+    'p_title:null',
+    'p_recipient:null',
+    'p_message:null',
+    'p_theme:null',
+    'p_quiz_question:null',
+    'p_quiz_answer:null',
+    'p_days:null',
+    'p_is_active:!s.is_active',
+    'p_song_title:null',
+    'p_song_artist:null',
+    'p_song_url:null',
+    'p_sender_name:null',
+    'p_animation:null',
+  ]) {
+    assert.ok(payload.includes(field), `pause/resume payload is missing ${field}`);
+  }
+});

@@ -1065,7 +1065,7 @@ body,main,.topbar,.tabs,.card,.box,input,textarea{
    Warm paper, ink borders, solid offset shadows, wavy accents, stickers.
    ===================================================================== */
 :root{
-  --bg:#F7F3EA;--surface:#FFFCF4;--border:#262019;--text:#262019;--muted:#8A7F6E;
+  --bg:#F7F3EA;--surface:#FFFCF4;--border:#262019;--text:#262019;--muted:#6A5F50;
   --accent:#E5334B;--info:#F0ECE0;--info-b:#262019;--info-t:#5B5142;--dcard:#262019;
   --glass:var(--surface);--glass-border:var(--border);
   --grad:linear-gradient(135deg,#E5334B 0%,#FF7A50 100%);
@@ -2146,3 +2146,42 @@ img.art,img.bigart{background:var(--surface)}
 
 /* v17.5 (C1): laging may bottom padding ang main content para hindi matakpan ng fixed bottom navigation */
 main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+
+/* Reduced motion: disable custom message and sealed-letter movement as well as transitions. */
+@media (prefers-reduced-motion: reduce) {
+  .card.anim-fade,
+  .card.anim-slide,
+  .card.anim-bounce,
+  .card.anim-heart::before,
+  .card.anim-heart::after,
+  .card.anim-confetti::before,
+  .card.anim-confetti::after,
+  .card.anim-sparkle::before,
+  .card.anim-sparkle::after,
+  .card.anim-typewriter .hand,
+  .card.anim-typewriter .text,
+  .lwrap.open .lbody {
+    animation: none !important;
+  }
+  .card.anim-heart::before,
+  .card.anim-heart::after,
+  .card.anim-confetti::before,
+  .card.anim-confetti::after,
+  .card.anim-sparkle::before,
+  .card.anim-sparkle::after {
+    display: none !important;
+  }
+  .card.anim-typewriter .hand,
+  .card.anim-typewriter .text {
+    overflow: visible !important;
+    white-space: normal !important;
+  }
+  .lwrap,
+  .lwrap .lstrip {
+    transition: none !important;
+  }
+  .lwrap[data-os="scroll"],
+  .lwrap[data-os="scroll"].open {
+    clip-path: none !important;
+  }
+}
