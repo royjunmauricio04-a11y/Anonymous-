@@ -42,9 +42,10 @@
   /* static preview card (no play button) */
   function previewHtml(m) {
     var art = /^https:\/\//.test(m.art || '') ? '<img class="art" alt="" src="' + esc(m.art) + '">' : '<span class="art art-ph"></span>';
+    var photo = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(m.photo || '') ? '<div class="card-photo-wrap"><img class="card-photo" alt="Photo attached to this post" src="' + esc(m.photo) + '"></div>' : '';
     return '<div class="card pv-card"><div class="top"><div class="thead"><span class="to">To: ' + esc(m.to || 'you') + '</span><span class="stamp">From: ???</span><time class="when">just now</time></div>' +
       '<p class="hand">' + esc(m.text || 'your message will look like this') + '</p></div>' +
-      '<div class="song">' + art + '<span><b>' + esc(m.song || 'Your song') + '</b><span>' + esc(m.artist || 'Your artist') + '</span></span></div></div>';
+      photo + '<div class="song">' + art + '<span><b>' + esc(m.song || 'Your song') + '</b><span>' + esc(m.artist || 'Your artist') + '</span></span></div></div>';
   }
   /* link-page header: photos are shown WHOLE (contain) over a blurred copy of themselves; colours/gradients fill it */
   function hero(root, c) {

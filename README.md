@@ -14,7 +14,7 @@ Live site: https://anonymous-ztsp.onrender.com · Stack: static HTML/CSS/JS + Su
 
 ## Features (v17.x)
 - Anonymous song messages: direct (personal link) + public Browse, replies, reactions
-- Card designs (shared via card_id), 6 Open Styles, photos at voice messages (PRIVATE buckets + signed URLs)
+- Per-post card looks and optional public Browse photos; direct-message photos and voice stay private with signed URLs
 - Opened receipts (Opened ✓ sa History), Wall of Fame (share/unshare, walang pangalan)
 - Love Letter Creator: sariling letter page, server-side quiz unlock, replies, expiry, premium themes
 - Premium (limits, themes, walang ads), Support Buddy (AI chat na may crisis fallback, server-side pause, DB rate limits)

@@ -123,6 +123,35 @@
       .then(function (r) { if (!r.ok) throw { status: r.status }; return r.json(); })
       .then(function (d) { if (!d || !d.signedURL) throw 0; return C.SUPABASE_URL + '/storage/v1' + d.signedURL; });
   }
+  function dataURLtoBlob(data) {
+    var p = data.split(','), mime = (/^data:([^;]+)/.exec(p[0]) || [])[1] || 'image/jpeg', raw = atob(p[1]), n = raw.length, bytes = new Uint8Array(n);
+    while (n--) bytes[n] = raw.charCodeAt(n);
+    return new Blob([bytes], { type: mime });
+  }
+  function uploadPublicCardPhoto(data) {
+    var s = sessionGet();
+    if (!REMOTE || !s || !s.user || !s.user.id) return Promise.reject({ msg: 'Please log in again before attaching a photo.' });
+    return fresh().then(function () {
+      s = sessionGet();
+      if (!s || !s.user || !s.user.id || !s.access_token) throw { msg: 'Please log in again before attaching a photo.' };
+      var name = 'posts/' + s.user.id + '/' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + '.jpg';
+      return fetch(C.SUPABASE_URL + '/storage/v1/object/public-card-pics/' + name.split('/').map(encodeURIComponent).join('/'), {
+        method: 'POST',
+        headers: { apikey: C.SUPABASE_KEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'image/jpeg', 'x-upsert': 'false' },
+        body: dataURLtoBlob(data)
+      }).then(function (r) { if (!r.ok) throw { status: r.status, msg: 'The photo could not be uploaded. Please try another photo or retry.' }; return name; });
+    });
+  }
+  function hydrateMedia(root) {
+    if (!root || !root.querySelectorAll) return;
+    [].forEach.call(root.querySelectorAll('img[data-mediapath][data-mediabucket]'), function (im) {
+      if (im.dataset.loading === '1' || im.hasAttribute('src')) return;
+      im.dataset.loading = '1';
+      getMediaUrl(im.dataset.mediabucket, im.dataset.mediapath).then(function (url) {
+        im.src = url; im.style.display = ''; delete im.dataset.loading;
+      }).catch(function () { im.style.display = 'none'; delete im.dataset.loading; });
+    });
+  }
   /* Public things (Browse, search, link page, counts) must load even when the saved login is refused or stale.
      Private things (Inbox) never fall back, so you can never be shown "no messages" by mistake. */
   var GUEST_RPC = { reaction_counts: 1, get_cards: 1, public_cards: 1, username_exists: 1 };
@@ -165,7 +194,7 @@
   }
 
   /* CARDMODE: 'id' = posts point to a shared design (messages.card_id), 'inline' = old database that stored the whole design on each post, 'none' = no design columns at all */
-  var CARDMODE = 'id', NOUSECARD = false, cardStore = {}, cardBusy = {};
+  var CARDMODE = 'id', NOUSECARD = false, NOCARDPRESET = false, cardStore = {}, cardBusy = {};
   var STYLEMODE = 'on';
   var VOICEMODE = 'on';
   function fromRow(r) {
@@ -207,13 +236,20 @@
       p_art: m.color,
       p_preview: m.prev
     };
+    if (m.image) payload.p_image = m.image;
+    if (m.cardPreset && !NOCARDPRESET) payload.p_card_preset = m.cardPreset;
     /* always send p_parent_id: only the 9-argument send_message can match, so PostgREST never answers HTTP 300 */
     payload.p_parent_id = m.parent || null;
-    var useCard = lget('anon-card-send', true) !== false;
+    var requestedPreset = m.cardPreset || null;
+    var useCard = typeof m.useCard === 'boolean' ? m.useCard : lget('anon-card-send', true) !== false;
     var call = function () {
       var p = Object.assign({}, payload);
       if (!NOUSECARD) p.p_use_card = useCard;
+      if (!NOCARDPRESET && m.cardPreset) p.p_card_preset = m.cardPreset;
       return rpc('send_message', p).catch(function (e) {
+        if (!NOCARDPRESET && m.cardPreset && e && (e.status === 404 || e.status === 300 || /PGRST202|function/i.test(String((e.text || '') + (e.msg || ''))))) {
+          NOCARDPRESET = true; m.cardPreset = null; delete payload.p_card_preset; return call();
+        }
         /* old database (no p_use_card yet): send the old way once */
         if (!NOUSECARD && e && (e.status === 404 || e.status === 300 || /PGRST20|function/i.test(String(e.msg || e.message || e.code || '')))) { NOUSECARD = true; return call(); }
         throw e;
@@ -223,6 +259,7 @@
       if (NOUSECARD && useCard && profile && profile.card) setTimeout(function () { toast('Posted, but your card design could not be attached. Ask the site owner to run profile-upgrade.sql.', true); }, 1400);
       /* server returns the real UUID — keep it so reactions work later */
       if (id && (typeof id === 'string' || typeof id === 'number')) m.id = String(id).replace(/^"|"$/g, '');
+      if (NOCARDPRESET && requestedPreset) setTimeout(function () { toast('The selected post style needs the latest database update. Your post was still sent.', true); }, 1400);
       return m;
     });
   }
@@ -1278,7 +1315,7 @@
         m.className = 'msg ok-pop';
         m.textContent = 'Reply sent anonymously. It will appear in their Inbox.';
         $('text').value = ''; pick = null; $('picked').innerHTML = ''; $('q').hidden = false;
-        replyParent = null; replyPrivate = false; lastSent = o2; clearDraft(); updCount(); $('text').placeholder = TEXT_PH;
+        replyParent = null; replyPrivate = false; syncPostOptionsVisibility(); lastSent = o2; clearDraft(); updCount(); $('text').placeholder = TEXT_PH;
         $('sentActions').hidden = false; $('seeBrowse').hidden = true;
         celebrateSend(); streakMilestone();
       }).catch(function (e) {
@@ -1292,16 +1329,21 @@
     }
     var miss = !to ? (direct ? 'The personal link is missing its recipient.' : 'Add a name or nickname for the public post.') : !tx ? 'Write a message.' : !pick ? 'Pick a song from the list, or type one and press Send.' : '';
     if (miss) { m.className = 'msg err'; m.textContent = miss; return; }
+    if (postPhotoData && direct) { m.className = 'msg err'; m.textContent = 'Photo attachments are only available on public Browse posts.'; return; }
     var o = { id: 'l' + Date.now(), to: to, key: direct ? norm(to) : 'public', type: direct ? 'direct' : 'public', text: tx, song: pick[0], artist: pick[1], color: pick[2], prev: pick[3] || '', t: Date.now() };
+    if (!direct) { o.cardPreset = postStyleChoice === 'mine' || postStyleChoice === 'recipient' ? null : postStyleChoice; o.useCard = postStyleChoice === 'mine'; }
     if (replyParent) o.parent = replyParent;
     $('send').disabled = true;
-    saveMsg(o).then(function (saved) {
+    if (postPhotoData) { m.className = 'msg'; m.textContent = 'Uploading photo and sending…'; }
+    preparePostPhoto(o).then(function () { return saveMsg(o); }).then(function (saved) {
       if (saved && saved.id) o.id = saved.id;
       var sent = pruneHistory(); sent.unshift(o); lset(SENT, sent.slice(0, 100));
       m.className = 'msg ok-pop';
       m.textContent = direct ? 'Sent anonymously. Only the owner of that personal link can see it in their Inbox.' : 'Posted anonymously to Browse. The named person will not receive an Inbox message.';
+      if (postPhotoData) clearPostPhoto();
       $('to').value = direct ? $('to').value : ''; $('text').value = ''; pick = null; $('picked').innerHTML = ''; $('q').hidden = false;
-      replyParent = null; replyPrivate = false; lastSent = o; clearDraft(); updCount(); $('text').placeholder = TEXT_PH;
+      drawSubPv();
+      replyParent = null; replyPrivate = false; syncPostOptionsVisibility(); lastSent = o; clearDraft(); updCount(); $('text').placeholder = TEXT_PH;
       $('sentActions').hidden = false; $('seeBrowse').hidden = direct;
       celebrateSend();
       streakMilestone();
@@ -1454,10 +1496,15 @@
         llClass = ' love-letter ' + animData.ll;
       }
     }
-    
+    var photo = '';
+    if (m.type === 'public' && m.image) {
+      photo = /^https:\/\//.test(m.image)
+        ? '<div class="card-photo-wrap"><img class="card-photo" alt="Photo attached to this public post" loading="lazy" referrerpolicy="no-referrer" src="' + esc(m.image) + '"></div>'
+        : '<div class="card-photo-wrap"><img class="card-photo" alt="Photo attached to this public post" loading="lazy" style="display:none" data-mediabucket="public-card-pics" data-mediapath="' + esc(m.image) + '"></div>';
+    }
     return '<div class="card' + (isNew ? ' new' : '') + animClass + llClass + '" data-id="' + esc(m.id) + '" role="button" tabindex="0" aria-label="Open message to ' + esc(m.to) + '">' +
       '<div class="top"><div class="thead"><span class="to">To: ' + esc(m.to) + '</span><span class="stamp' + (m.bot ? ' bot' : '') + '">' + (m.ex ? 'Sample' : m.bot ? '&#129302; Bot' : m.parent ? 'Reply' : 'From: ???') + '</span>' + (m.open_style ? '<span class="osbadge" title="Special open style">💌</span>' : '') + (m.t && !m.ex ? '<time class="when">' + esc(ago(m.t)) + '</time>' : '') + '</div><p class="hand clip">' + esc(m.text) + '</p></div>' +
-      '<div class="song">' + art(m.color, m.song + ' ' + m.artist) + '<span><b>' + esc(m.song) + '</b><span>' + esc(m.artist) + '</span></span>' + pbtn(m, '') + '</div>' +
+      photo + '<div class="song">' + art(m.color, m.song + ' ' + m.artist) + '<span><b>' + esc(m.song) + '</b><span>' + esc(m.artist) + '</span></span>' + pbtn(m, '') + '</div>' +
       reactBar(m) + '</div>';
   }
 
@@ -1473,7 +1520,7 @@
       need.forEach(function (id) { cardStore[id] = (r && r[id]) || null; delete cardBusy[id]; });
     }).catch(function () { need.forEach(function (id) { delete cardBusy[id]; }); });   /* not remembered on failure, so it is tried again later */
   }
-  function styleFor(m) { return (m && (m.card || (m.cardId && cardStore[m.cardId]))) || null; }
+  function styleFor(m) { return (m && (m.card || (m.cardId && cardStore[m.cardId]) || (m.cardPreset ? (m.cardPreset === 'plain' ? { kind: 'plain' } : { kind: 'grad', v: m.cardPreset }) : null))) || null; }
   function isSentHere(m) { return !!(m && lget(SENT, []).some(function (x) { return x && x.id === m.id; })); }
 
   /* ---------- per-card designs on Browse / History ----------
@@ -1522,6 +1569,7 @@
       return cardH(m, false);
     }).join('') : '<div class="empty">' + empty + '</div>';
     hydrateArt();
+    hydrateMedia(el);
     if (el.id === 'feed' || el.id === 'hlist') decorate(el);
     var ids = a.filter(function (m) { return m.type === 'public' && !m.ex && isUuid(m.id); }).map(function (m) { return m.id; });
     if (ids.length) loadReactions(ids).then(function () {
@@ -1737,23 +1785,84 @@
 
 
   /* ---------- live card preview on Submit (uses the recipient's design when they have one) ---------- */
-  var pvStyle = {}, pvT;
+  var pvStyle = {}, pvT, postStyleChoice = 'mine', postPhotoData = '', postPhotoPath = '', postPhotoGen = 0;
+  var POST_STYLES = [['mine','My saved look'],['recipient','Recipient’s look'],['plain','Original'],['sunset','Sunset'],['ocean','Ocean'],['forest','Forest'],['grape','Grape'],['night','Night'],['gold','Gold']];
+  function postStyleValue() {
+    if (postStyleChoice === 'mine') return profile && profile.card || null;
+    if (postStyleChoice === 'recipient') return pvStyle[String(($('to').value || '').trim()).toLowerCase()] || null;
+    if (postStyleChoice === 'plain') return { kind: 'plain' };
+    return { kind: 'grad', v: postStyleChoice };
+  }
+  function drawPostStyles() {
+    var box = $('postStyles'); if (!box || !window.CardStyle) return;
+    box.innerHTML = '';
+    POST_STYLES.forEach(function (item) {
+      var b = document.createElement('button'), value = item[0] === 'mine' ? (profile && profile.card) : item[0] === 'recipient' ? pvStyle[String(($('to').value || '').trim()).toLowerCase()] : item[0] === 'plain' ? null : { kind: 'grad', v: item[0] };
+      b.type = 'button'; b.className = 'post-style-choice'; b.dataset.choice = item[0]; b.setAttribute('aria-pressed', String(postStyleChoice === item[0]));
+      b.textContent = item[1];
+      b.style.setProperty('--swatch', item[0] === 'plain' || item[0] === 'recipient' ? (CardStyle.bg(value) || 'linear-gradient(135deg,#f6f2eb,#e5ded2)') : item[0] === 'mine' ? (CardStyle.bg(value) || 'linear-gradient(135deg,#f2f2f3,#d9d9dc)') : CardStyle.bg(value));
+      b.onclick = function () { postStyleChoice = item[0]; drawPostStyles(); drawSubPv(); };
+      box.appendChild(b);
+    });
+  }
+  function drawPostPhoto() {
+    var preview = $('postPhotoPreview'), img = $('postPhotoImage'); if (!preview || !img) return;
+    preview.hidden = !postPhotoData;
+    $('postPhotoRemove').hidden = !postPhotoData;
+    $('postPhotoButton').textContent = postPhotoData ? 'Change photo' : 'Add a photo';
+    if (postPhotoData) img.src = postPhotoData; else img.removeAttribute('src');
+  }
+  function clearPostPhoto() {
+    postPhotoGen++;
+    postPhotoData = ''; postPhotoPath = '';
+    if ($('postPhotoFile')) $('postPhotoFile').value = '';
+    drawPostPhoto(); drawSubPv();
+  }
+  function preparePostPhoto(message) {
+    if (!postPhotoData) return Promise.resolve();
+    if (message.type !== 'public') return Promise.reject({ msg: 'Photo attachments are only available on public Browse posts.' });
+    if (postPhotoPath) { message.image = postPhotoPath; return Promise.resolve(); }
+    return uploadPublicCardPhoto(postPhotoData).then(function (path) { postPhotoPath = path; message.image = path; });
+  }
+  function syncPostOptionsVisibility() {
+    var options = $('postOptions'); if (!options) return;
+    var hidden = !!location.hash.match(/(?:^#|&)to=/) || !!replyPrivate;
+    if (hidden && postPhotoData) clearPostPhoto();
+    options.hidden = hidden;
+  }
   function drawSubPv() {
     var w = $('subPv'); if (!w || !window.CardStyle) return;
     var to = ($('to').value || '').trim();
-    w.innerHTML = CardStyle.previewHtml({ to: to || 'someone', text: ($('text').value || '').trim(), song: pick && pick[0], artist: pick && pick[1], art: pick && pick[2] });
-    CardStyle.apply($('subPvWrap'), pvStyle[to.toLowerCase()] || (profile && profile.card) || null);   /* recipient's design if they have one, otherwise the one you made in Profile */
+    w.innerHTML = CardStyle.previewHtml({ to: to || 'someone', text: ($('text').value || '').trim(), song: pick && pick[0], artist: pick && pick[1], art: pick && pick[2], photo: postPhotoData });
+    CardStyle.apply($('subPvWrap'), postStyleValue());
   }
   function lookPv() {
     clearTimeout(pvT);
     pvT = setTimeout(function () {
       var to = ($('to').value || '').trim(), k = to.toLowerCase();
       if (!REMOTE || !/^[A-Za-z0-9._]{3,20}$/.test(to) || k in pvStyle) { drawSubPv(); return; }
-      rpc('public_profile', { p_username: to }).then(function (p) { pvStyle[k] = (p && p.username && p.card) || null; drawSubPv(); }).catch(function () { pvStyle[k] = null; });
+      rpc('public_profile', { p_username: to }).then(function (p) { pvStyle[k] = (p && p.username && p.card) || null; drawPostStyles(); drawSubPv(); }).catch(function () { pvStyle[k] = null; drawPostStyles(); drawSubPv(); });
     }, 450);
   }
   ['to', 'text'].forEach(function (id) { $(id).addEventListener('input', function () { drawSubPv(); if (id === 'to') lookPv(); }); });
   var _rp = renderPicked; renderPicked = function () { _rp.apply(this, arguments); drawSubPv(); };
+  drawPostStyles();
+  if ($('postPhotoButton')) $('postPhotoButton').onclick = function () { $('postPhotoFile').click(); };
+  if ($('postPhotoRemove')) $('postPhotoRemove').onclick = clearPostPhoto;
+  if ($('postPhotoFile')) $('postPhotoFile').onchange = function () {
+    var f = this.files && this.files[0]; this.value = ''; if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size > 12582912) { toast('Choose a JPEG, PNG, or WebP photo under 12 MB.', true); return; }
+    var generation = ++postPhotoGen;
+    postPhotoPath = ''; $('postPhotoButton').disabled = true; $('postPhotoButton').textContent = 'Preparing photo…';
+    shrink(f, 1280, 0.78).then(function (data) {
+      if (generation !== postPhotoGen) return;
+      if (dataURLtoBlob(data).size > 5242880) throw new Error('The compressed photo must be under 5 MB. Try a smaller image.');
+      postPhotoData = data; drawPostPhoto(); drawSubPv();
+    }).catch(function (e) { toast((e && e.message) || 'Could not read that photo. Try another image.', true); })
+      .then(function () { if (generation !== postPhotoGen) return; $('postPhotoButton').disabled = false; drawPostPhoto(); });
+  };
+  window.addEventListener('hashchange', syncPostOptionsVisibility);
+  syncPostOptionsVisibility();
   drawSubPv();
 
   /* ---------- profile page + message card customization ---------- */
@@ -1786,6 +1895,7 @@
   function profileUI(msgs) {
     if (!profile || !$('pf')) return;
     $('pf').hidden = false;
+    if ($('loveCreatorSection')) $('loveCreatorSection').hidden = false;
     var u = profile.username;
     $('pfName').textContent = '@' + u;
     $('pfLink').textContent = (myLink || '').replace(/^https?:\/\//, '');
@@ -1823,6 +1933,7 @@
     }
     cardDraft = profile.card ? JSON.parse(JSON.stringify(profile.card)) : null;
     drawCustom();
+    if ($('postStyles')) { drawPostStyles(); drawSubPv(); }
     initPage(); pageDraft = profile.page ? JSON.parse(JSON.stringify(profile.page)) : null; drawPage();
   }
   function drawCustom() {
@@ -2378,6 +2489,10 @@
     var isPublic = m.type === 'public' || m.ex;
     var isPrivateIn = m.type === 'direct' && !m.bot && !m.ex && isUuid(m.id) && REMOTE && !!profile;
     var sealed = !!m.open_style && !m.ex;
+    var imageBucket = m.type === 'public' ? 'public-card-pics' : 'msg-pics';
+    var imageHtml = m.image ? (/^https:\/\//.test(m.image)
+      ? '<img class="detail-photo" alt="Photo attached to this message" loading="lazy" referrerpolicy="no-referrer" src="' + esc(m.image) + '">'
+      : '<img class="detail-photo" alt="Photo attached to this message" loading="lazy" style="display:none" data-mediabucket="' + imageBucket + '" data-mediapath="' + esc(m.image) + '">') : '';
     var voiceHtml = m.voice ? '<div class="lvoice"><button type="button" class="btn ghost" id="lvoiceBtn">\u25B6 Play voice message</button></div>' : '';
     var subTxt = m.bot ? 'A song picked by the Anonymous bot.' :
       (m.type === 'direct' ? 'Someone sent you a song. They want you to hear this one.' : 'An anonymous note on Browse.') + (m.t && !m.ex ? ' ' + ago(m.t) + '.' : '');
@@ -2389,8 +2504,8 @@
       '<p id="pnote" class="sub" style="text-align:center;min-height:1.2em"></p>' +
       '<p class="sub" style="text-align:center;margin-top:22px">Also, here is a message from the sender:</p>' +
       (sealed
-        ? '<div class="lwrap" data-os="' + esc(m.open_style) + '" id="lwrap" role="button" tabindex="0" aria-label="Open the message"><div class="lbody" id="lbody"><p class="hand">' + esc(m.text) + '</p>' + (m.image ? (/^https:\/\//.test(m.image) ? '<img class="lpic" alt="Photo from the sender" loading="lazy" src="' + esc(m.image) + '">' : '<img class="lpic" alt="Photo from the sender" style="display:none" data-mediapath="' + esc(m.image) + '">') : '') + voiceHtml + '</div><div class="lhint" id="lhint">Tap to open &#128231;</div></div>'
-        : '<p class="hand">' + esc(m.text) + '</p>' + voiceHtml) + '</div>' +
+        ? '<div class="lwrap" data-os="' + esc(m.open_style) + '" id="lwrap" role="button" tabindex="0" aria-label="Open the message"><div class="lbody" id="lbody"><p class="hand">' + esc(m.text) + '</p>' + imageHtml + voiceHtml + '</div><div class="lhint" id="lhint">Tap to open &#128231;</div></div>'
+        : '<p class="hand">' + esc(m.text) + '</p>' + imageHtml + voiceHtml) + '</div>' +
       (isPublic && !m.ex && isUuid(m.id) ? '<div class="react-bar">' + reactBar(m) + '</div>' : '') +
       '<button type="button" class="btn ghost full reply-btn" id="replySong">Reply with a song</button>' +
       '<button type="button" class="btn ghost full share-btn" id="shareCard">Share as image</button>' +
@@ -2419,9 +2534,7 @@
         if (m.open_style === 'classic') setTimeout(doOpen, 600);   /* Classic: bumubukas mag-isa */
       }
     }
-    [].forEach.call(document.querySelectorAll('.lpic[data-mediapath]'), function (im) {
-      getMediaUrl('msg-pics', im.getAttribute('data-mediapath')).then(function (u) { im.src = u; im.style.display = ''; }).catch(function () { im.style.display = 'none'; });
-    });
+    hydrateMedia($('detail'));
     if ($('lvoiceBtn')) {
       var vAu = null;
       $('lvoiceBtn').onclick = function () {
@@ -2478,6 +2591,7 @@
     $('replySong').onclick = function () {
       replyParent = (isPublic && !m.ex && isUuid(m.id)) ? m.id : null;
       replyPrivate = !isPublic && isPrivateIn && !m.bot && !m.ex;
+      syncPostOptionsVisibility();
       var seed = isPublic
         ? ('Replying to an anonymous note about “' + m.song + '”. ')
         : ('Someone sent me “' + m.song + '”. This reply goes straight to their Inbox. ');

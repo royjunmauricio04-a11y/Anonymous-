@@ -106,6 +106,25 @@
  <p class="sub" style="margin:0 0 8px;font-size:.85rem">Tap the box to see recommended songs, or type to search.</p>
  <input id="q" placeholder="Tap for recommendations or search a song" autocomplete="off">
  <div class="res" id="res" hidden></div><div id="picked"></div><button type="button" class="link" id="surprise">Surprise me with a song</button>
+ <div class="post-options" id="postOptions" role="group" aria-label="Optional public post card design and photo">
+  <fieldset class="post-style-field">
+   <legend>Card style for this post</legend>
+   <p class="sub post-option-hint">Use your look, the recipient’s, or a preset. Choose if this note goes to Browse.</p>
+   <div class="post-styles" id="postStyles" role="group" aria-label="Choose a card style"></div>
+  </fieldset>
+  <div class="post-photo-tools">
+   <div class="post-photo-actions">
+    <button type="button" class="btn ghost" id="postPhotoButton">Add a photo</button>
+    <input type="file" id="postPhotoFile" accept="image/jpeg,image/png,image/webp" hidden>
+    <button type="button" class="link" id="postPhotoRemove" hidden>Remove photo</button>
+   </div>
+   <p class="sub post-photo-notice">A photo is visible to everyone with this public post. Please don’t add private images or identifying details.</p>
+   <div class="post-photo-preview" id="postPhotoPreview" hidden>
+    <img id="postPhotoImage" alt="Preview of the photo attached to this public post">
+    <span>Attached to this post</span>
+   </div>
+  </div>
+ </div>
  <div class="sub-pv" id="subPvWrap"><label>Preview</label><div id="subPv"></div></div>
  <button class="btn full" id="send">Send anonymously</button><p class="msg" id="msg" role="status"></p>
  <div class="sent-actions" id="sentActions" hidden><button type="button" class="btn" id="shareSent">Share as image</button><button type="button" class="btn ghost" id="seeBrowse">See it on Browse</button><button type="button" class="link" id="writeMore">Write another</button></div>
@@ -172,7 +191,7 @@
    
    <!-- Love Letter Creator -->
    <div class="love-letters" id="loveCreatorSection" hidden>
-    <h3 class="pf-h">Love Letter Creator <span style="font-size:.65rem;background:#fdecee;color:#E5334B;border-radius:999px;padding:2px 8px;vertical-align:middle;letter-spacing:.05em">BETA</span></h3>
+    <h3 class="pf-h">Love Letter Creator</h3>
     <p class="sub" style="margin:0 0 12px">Make your own love letter page with a secret link, a quiz, and a reply box. Send the link to someone special!</p>
     <button type="button" class="btn full" id="loveCreatorBtn">Open Love Letter Creator &rarr;</button>
    </div>

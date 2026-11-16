@@ -69,11 +69,29 @@ textarea{min-height:80px;resize:vertical}
 @keyframes fxBounce{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.06)}100%{transform:scale(1)}}
 @keyframes fxScroll{to{clip-path:inset(0 0 0% 0)}}
 @keyframes shine{to{background-position:-200% 0}}
+.wrap{max-width:500px;padding:4px 0}
+.envelope,.letter,.quizbox,.replybox{border-radius:18px;box-shadow:0 12px 34px rgba(24,18,20,.12)}
+.envelope{border-color:var(--line);padding:34px 24px;background-image:linear-gradient(135deg,rgba(255,255,255,.5),transparent 55%)}
+.envelope:focus-visible,.player .pp:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.letter{position:relative;overflow:hidden;padding:28px 24px;border-color:var(--line);background-image:linear-gradient(90deg,transparent 0,transparent 17px,rgba(229,51,75,.09) 18px,transparent 19px)}
+.letter::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--accent)}
+.letter-title{font-family:'Caveat',cursive;font-size:1.75rem;line-height:1.15;color:var(--ink);margin:0 0 8px;overflow-wrap:anywhere}
+.letter .to{text-transform:uppercase;letter-spacing:.07em;font-size:.76rem;margin-bottom:16px}
+.letter .msg{font-size:1.62rem;line-height:1.48}
+.letter .from{font-family:'Caveat',cursive;font-size:1.2rem}
+.player{padding:10px 12px;background:var(--bg)}
+.days{line-height:1.45}
+.replybox{padding:20px;background:var(--card)}
+.replybox textarea{min-height:112px}
+.quizbox{padding:26px 22px}
+.qerr{line-height:1.45}
+@media(max-width:420px){body{padding:14px}.letter,.quizbox,.replybox{padding:22px 18px}.letter .msg{font-size:1.48rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style></head><body>
 <div class="wrap" id="wrap">
  <div class="center" id="loading">Opening your letter...</div>
 
- <div class="envelope" id="env" style="display:none">
+ <div class="envelope" id="env" role="button" tabindex="0" aria-label="Open your love letter" style="display:none">
   <div class="seal">💌</div>
   <h1 id="envTitle">You got a letter</h1>
   <div class="hint">Tap to open</div>
@@ -88,6 +106,7 @@ textarea{min-height:80px;resize:vertical}
  </div>
 
  <div class="letter" id="letter">
+  <h2 class="letter-title" id="lTitle">A letter for you</h2>
   <div class="to" id="lTo"></div>
   <div class="msg" id="lMsg"></div>
   <div class="from" id="lFrom">— with love, from someone special</div>
@@ -146,18 +165,19 @@ function hearts(n){
 }
 function startSong(url,title,artist){
   try{
-    audio=new Audio(url);audio.loop=true;audio.volume=0.85;
+    audio=new Audio(url);audio.loop=true;audio.volume=0.65;
     $('pTitle').textContent=title||'Theme song';
     $('pArtist').textContent=artist||'';
     $('player').style.display='flex';
-    var p=audio.play();if(p&&p.catch)p.catch(function(){/* autoplay blocked, user can tap */});
-    playing=true;$('ppBtn').textContent='⏸';
+    var p=audio.play();
+    if(p&&p.then)p.then(function(){playing=true;$('ppBtn').textContent='⏸';}).catch(function(){playing=false;$('ppBtn').textContent='▶';});
+    else{playing=!audio.paused;$('ppBtn').textContent=playing?'⏸':'▶';}
   }catch(e){}
 }
 $('ppBtn').onclick=function(){
   if(!audio)return;
   if(playing){audio.pause();playing=false;$('ppBtn').textContent='▶';}
-  else{audio.play().catch(function(){});playing=true;$('ppBtn').textContent='⏸';}
+  else{var p=audio.play();if(p&&p.then)p.then(function(){playing=true;$('ppBtn').textContent='⏸';}).catch(function(){playing=false;$('ppBtn').textContent='▶';});else{playing=!audio.paused;$('ppBtn').textContent=playing?'⏸':'▶';}}
 };
 function fall(chars,n){
   var box=$('hearts');
@@ -172,6 +192,7 @@ function fall(chars,n){
   setTimeout(function(){box.innerHTML='';},9000);
 }
 function playAnim(name){
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var L=$('letter');
   if(name==='confetti')fall(['🎉','🎊','✨','💛','💙','💜'],30);
   else if(name==='sparkle')fall(['✨','⭐','💫'],24);
@@ -184,13 +205,14 @@ function playAnim(name){
   else if(name==='bounce'){L.classList.add('fx-bounce');}
   else if(name==='typewriter'){
     var el=$('lMsg'),txt=el.textContent;el.textContent='';
-    var i=0;var iv=setInterval(function(){el.textContent=txt.slice(0,++i);if(i>=txt.length)clearInterval(iv);},35);
+    var i=0,step=Math.max(1,Math.ceil(txt.length/140));var iv=setInterval(function(){i=Math.min(txt.length,i+step);el.textContent=txt.slice(0,i);if(i>=txt.length)clearInterval(iv);},16);
     fall(['⌨️','✨'],6);
   }
   else hearts(24);   /* heart at love_letter at default */
 }
 function openLetter(d){
   $('env').style.display='none';$('quiz').style.display='none';
+  $('lTitle').textContent=d.title||'A letter for you';
   $('lTo').textContent=d.recipient_name?('Para kay '+d.recipient_name+':'):'';
   $('lMsg').textContent=d.message;
   $('lDays').textContent=d.expires_at?('⏳ This letter expires on '+new Date(d.expires_at).toLocaleString()):'';
@@ -228,6 +250,7 @@ if(!slug){
     }else{
       $('env').style.display='block';
       $('env').onclick=function(){openLetter(d);};
+      $('env').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openLetter(d);}};
     }
   }).catch(function(){$('loading').style.display='none';$('gone').style.display='block';});
 }
