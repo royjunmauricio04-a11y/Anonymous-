@@ -308,7 +308,7 @@ $('saveBtn').onclick=function(){
   var msg=$('fMsg').value.trim();
   if(!msg){showMsg('Isulat muna ang message (Step 1).');go(1);return;}
   var days=parseInt($('fDays').value,10)||0;
-  var base={p_title:'A letter for you',p_recipient:$('fTo').value.trim(),p_message:msg,p_theme:curTheme,p_quiz_question:$('fQuizQ').value.trim(),p_quiz_answer:$('fQuizA').value.trim(),p_song_title:song.title,p_song_artist:song.artist,p_song_url:song.url,p_sender_name:$('fFrom').value.trim(),p_animation:curAnim};
+  var base={p_title:'A letter for you',p_recipient:$('fTo').value.trim(),p_message:msg,p_theme:curTheme,p_quiz_question:$('fQuizQ').value.trim(),p_quiz_answer:$('fQuizA').value.trim(),p_days:days,p_song_title:song.title,p_song_artist:song.artist,p_song_url:song.url,p_sender_name:$('fFrom').value.trim(),p_animation:curAnim};
   $('saveBtn').disabled=true;
   var p;
   if(editing){
