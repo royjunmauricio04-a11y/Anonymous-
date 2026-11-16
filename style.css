@@ -2224,3 +2224,9 @@ body.lp main .lp-style .btn.ghost:focus-visible{outline:3px solid #fff;outline-o
 body.lp main .lp-media-note{margin:2px 2px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.9);color:#252127;font-size:.78rem;line-height:1.45}
 body.lp main.lp-photo .lp-style{gap:10px}
 @media(hover:none){body.lp main .lp-style .btn.ghost:hover{transform:none}}
+
+/* v18 polish: make Love Letter discoverable from Home and keep the bottom rail readable on small screens. */
+.home-feature{display:flex;align-items:center;gap:16px;margin:22px 0 6px;padding:18px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--border));border-radius:22px;background:linear-gradient(145deg,color-mix(in srgb,#FF8A4C 13%,var(--bg)),color-mix(in srgb,var(--accent) 7%,var(--bg)));box-shadow:0 12px 28px -22px var(--accent)}
+.home-feature-copy{flex:1;min-width:0}.home-feature-kicker{display:block;color:var(--accent);font-size:.66rem;font-weight:800;letter-spacing:.12em}.home-feature h3{margin:3px 0 4px;font-size:1.12rem}.home-feature p{margin:0;color:var(--muted);font-size:.82rem;line-height:1.45}.home-feature .btn{flex:none;padding:10px 13px;font-size:.78rem}.home-feature .btn span{margin-left:4px}
+.tabs button{height:56px;padding-inline:2px}.tabs button[aria-selected="true"] svg{filter:drop-shadow(0 3px 6px color-mix(in srgb,var(--accent) 28%,transparent))}
+@media(max-width:390px){.home-feature{align-items:flex-start;flex-direction:column;gap:12px}.home-feature .btn{width:100%}.tabs{width:calc(100% - 16px);padding:5px}.tabs button{height:54px;font-size:.6rem}.tabs button svg{width:20px;height:20px}}

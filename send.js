@@ -92,15 +92,26 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok || !d.access_token) throw { off: true, status: r.status }; store(d); }); });
   }
   function why(e) {
-    var m = ''; try { m = JSON.parse(e.text).message || ''; } catch (x) {}
+    var m = ''; var code = '';
+    try { var body = typeof e.text === 'string' ? JSON.parse(e.text) : (e.text || {}); m = body.message || ''; code = body.code || ''; } catch (x) {}
     if (e && e.off) return e.status === 429 ? 'Too many tries from this network. Please wait a few minutes.' : 'Sending is not switched on yet. The site owner must turn on Anonymous sign-ins in Supabase.';
     if (m === 'rate_limited') return 'You are sending too fast. Please try again in a while.';
     if (m === 'recipient_not_found') return 'That link is not connected to anyone.';
     if (m === 'blocked_sender') return 'This person is not accepting messages from you.';
     if (m === 'blocked_content') return 'That message has a word that is not allowed here. Please change it and try again.';
+    if (m === 'invalid_message') return 'Your message must contain 1 to 5,000 characters.';
+    if (m === 'invalid_recipient') return 'The recipient link is invalid. Please open the link again.';
+    if (m === 'invalid_song') return 'Choose a song before sending.';
+    if (m === 'invalid_artist') return 'The selected song is missing its artist. Please choose it again.';
+    if (m === 'invalid_delivery_type') return 'This link is not configured for anonymous messages.';
+    if (m === 'invalid_open_style') return 'The selected open style is unavailable. Please choose Classic and try again.';
+    if (m === 'invalid_image') return 'The photo could not be attached. Remove it and try again.';
+    if (m === 'invalid_voice') return 'The voice message could not be attached. Remove it and try again.';
+    if (m === 'parent_public_only' || m === 'parent_not_found') return 'This message link is out of date. Refresh the page and try again.';
+    if (m === 'login_required' || code === '42501') return 'Your anonymous session expired. Refresh the page and try again.';
     if (e && (e.status === 300)) return 'Sending is being fixed on our side. Please try again later.';
     if (!e || !e.status) return 'Could not reach the database. Check your connection.';
-    return 'Could not send right now (error ' + e.status + ').';
+    return m ? 'Could not send: ' + m.replace(/_/g, ' ') + '.' : 'Could not send right now (error ' + e.status + ').';
   }
 
   /* ---- iTunes song search ---- */
@@ -432,7 +443,7 @@
   $('sSend').onclick = function () {
     var tx = $('sText').value.trim(), m = $('sMsg');
     if (!pick && $('sq').value.trim()) { var t = $('sq').value.trim().split(' - '); pick = [t[0], t[1] || 'Unknown artist', '', '']; renderPick(); }
-    var bad = !tx ? 'Write a message first.' : !pick ? 'Pick a song to send with it.' : '';
+    var bad = !tx ? 'Write a message first.' : tx.length > 5000 ? 'Your message is too long.' : !to || to.length > 40 ? 'This recipient link is invalid.' : !pick ? 'Pick a song to send with it.' : !String(pick[0] || '').trim() ? 'Pick a song to send with it.' : !String(pick[1] || '').trim() ? 'The selected song needs an artist.' : '';
     if (bad) { m.className = 'msg err'; m.textContent = bad; return; }
     stopAudio(); $('sSend').disabled = true; m.className = 'msg'; m.textContent = 'Sending...';
     ensureSession().then(function () { return Promise.all([uploadPic(), uploadVoice()]); }).then(function () {
@@ -442,8 +453,11 @@
       if (voiceBlob && !voiceUrl) dropped.push('voice message');
       if (dropped.length) { m.className = 'msg'; m.textContent = 'Heads up: the ' + dropped.join(' and ') + ' did not upload, so the message will be sent without it.'; }
       var call = function (withExtra) {
-        var a = { p_type: 'direct', p_to_name: to, p_to_key: to.toLowerCase(), p_body: tx, p_song: pick[0], p_artist: pick[1], p_art: pick[2] || null, p_preview: pick[3] || null, p_parent_id: null };
-        if (withExtra) { a.p_open_style = openStyle; a.p_image = picUrl || null; a.p_voice_url = voiceUrl || null; }
+        /* Keep optional keys out of the JSON when they are empty. This avoids older PostgREST/RPC schemas treating explicit nulls as invalid input. */
+        var a = { p_type: 'direct', p_to_name: to, p_to_key: to.toLowerCase(), p_body: tx, p_song: pick[0], p_artist: pick[1] };
+        if (pick[2]) a.p_art = pick[2];
+        if (pick[3]) a.p_preview = pick[3];
+        if (withExtra) { a.p_open_style = openStyle; if (picUrl) a.p_image = picUrl; if (voiceUrl) a.p_voice_url = voiceUrl; }
         return rpc('send_message', a).catch(function (e) {
           /* lumang database (hindi pa na-run ang open-style-upgrade.sql): padalin ang simple na way */
           if (withExtra && e && (e.status === 404 || e.status === 300 || /PGRST202|function/i.test(String((e.text || '') + (e.msg || ''))))) return call(false);
