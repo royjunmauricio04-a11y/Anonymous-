@@ -437,7 +437,7 @@ REVOKE ALL ON FUNCTION update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT
 REVOKE ALL ON FUNCTION delete_love_site(UUID) FROM public, anon;
 REVOKE ALL ON FUNCTION get_love_site(TEXT) FROM public;
 REVOKE ALL ON FUNCTION get_love_site(TEXT, TEXT) FROM public;
-REVOKE ALL ON FUNCTION check_love_site_quiz(TEXT, TEXT) FROM public;
+REVOKE ALL ON FUNCTION check_love_site_quiz(TEXT, TEXT) FROM public, anon, authenticated;
 REVOKE ALL ON FUNCTION reply_love_site(TEXT, TEXT, TEXT) FROM public;
 REVOKE ALL ON FUNCTION get_love_site_replies(UUID) FROM public, anon;
 GRANT EXECUTE ON FUNCTION create_love_site(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INTEGER, TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated;
@@ -446,7 +446,7 @@ GRANT EXECUTE ON FUNCTION update_love_site(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, T
 GRANT EXECUTE ON FUNCTION delete_love_site(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION get_love_site(TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION get_love_site(TEXT, TEXT) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION check_love_site_quiz(TEXT, TEXT) TO anon, authenticated;
+-- Deliberately no client grant for check_love_site_quiz: use the throttled unlock_love_site RPC.
 REVOKE ALL ON FUNCTION unlock_love_site(TEXT, TEXT) FROM public;
 GRANT EXECUTE ON FUNCTION unlock_love_site(TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION reply_love_site(TEXT, TEXT, TEXT) TO anon, authenticated;

@@ -998,8 +998,10 @@
     if (t === 'submit') $('directHead').hidden = !isDirectLink();
     if ($('supportFab')) $('supportFab').hidden = false;
     if ($('viewsTop')) $('viewsTop').hidden = !profile;
-    if ($('supportOverlay') && !$('supportOverlay').hidden) { $('supportOverlay').hidden = true; document.body.style.overflow = ''; }
-    [].forEach.call($('tabs').children, function (b) { b.setAttribute('aria-selected', b.dataset.t === t); });
+    if ($('supportOverlay') && !$('supportOverlay').hidden) closeSupport(true);
+    var hasActiveTab = false;
+    [].forEach.call($('tabs').children, function (b) { var active = b.dataset.t === t; b.setAttribute('aria-selected', active); b.tabIndex = active ? 0 : -1; if (active) hasActiveTab = true; });
+    if (!hasActiveTab && $('tabs').firstElementChild) $('tabs').firstElementChild.tabIndex = 0;
     if (t !== 'submit' && $('sentActions')) $('sentActions').hidden = true;
     if (t === 'submit') setTimeout(updCount, 60);
     if (t === 'home') loadHome();
@@ -1010,20 +1012,48 @@
     if (t === 'profile') openProfile();
     if (t === 'settings') openSettings();
   }
+  [].forEach.call($('tabs').children, function (b) {
+    var panel = $(b.dataset.t);
+    if (!b.id) b.id = 'tab-' + b.dataset.t;
+    b.setAttribute('aria-controls', b.dataset.t);
+    b.tabIndex = -1;
+    if (panel) { panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', b.id); panel.tabIndex = 0; }
+  });
   $('tabs').onclick = function (e) { var b = e.target.closest('button'); if (b) tab(b.dataset.t); };
+  $('tabs').addEventListener('keydown', function (e) {
+    var current = e.target.closest && e.target.closest('[role="tab"]');
+    if (!current) return;
+    var buttons = [].slice.call($('tabs').querySelectorAll('[role="tab"]'));
+    var index = buttons.indexOf(current), next = index;
+    if (e.key === 'ArrowRight') next = (index + 1) % buttons.length;
+    else if (e.key === 'ArrowLeft') next = (index - 1 + buttons.length) % buttons.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = buttons.length - 1;
+    else return;
+    e.preventDefault();
+    var target = buttons[next];
+    tab(target.dataset.t);
+    if (!$('tabs').hidden) target.focus();
+  });
 
   /* ---------- Support Buddy modal ---------- */
+  var supportReturnFocus = null;
   function openSupport() {
+    supportReturnFocus = document.activeElement;
     try { if (!(history.state && history.state.t === 'support')) history.pushState({ t: 'support' }, ''); } catch (e) {}
     $('supportOverlay').hidden = false;
     $('supportFab').hidden = true;
     document.body.style.overflow = 'hidden';
+    $('supportClose').focus();
     refreshTix();
   }
   function closeSupport(fromPop) {
     $('supportOverlay').hidden = true;
     $('supportFab').hidden = false;
     document.body.style.overflow = '';
+    var returnFocus = supportReturnFocus;
+    supportReturnFocus = null;
+    if (returnFocus && document.contains(returnFocus) && typeof returnFocus.focus === 'function') returnFocus.focus();
     if (fromPop !== true) {
       try { if (history.state && history.state.t === 'support') { skipPop = true; history.back(); } } catch (e) {}
     }
@@ -1034,6 +1064,15 @@
   $('supportOverlay').onclick = function (e) {
     if (e.target === $('supportOverlay')) closeSupport();
   };
+  $('supportOverlay').addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); closeSupport(); return; }
+    if (e.key !== 'Tab') return;
+    var focusable = [].slice.call(this.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')).filter(function (el) { return el.getClientRects().length > 0; });
+    if (!focusable.length) { e.preventDefault(); $('supportClose').focus(); return; }
+    var first = focusable[0], last = focusable[focusable.length - 1];
+    if (!this.contains(document.activeElement) || (e.shiftKey && document.activeElement === first)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
 
   /* ---------- song search ---------- */
   /* iTunes search: normal request first, JSONP as a backup if the browser blocks it */
@@ -1561,11 +1600,17 @@
   function loadMoreFeed() {
     var last = feedAll[feedAll.length - 1]; if (!last || !last.ts) return;
     var b = $('feedMore'); b.disabled = true; b.textContent = 'Loading...';
-    fetchMsgs('', last.ts, feedQ).then(function (a) {
+    var g = ++feedGen, q = feedQ;
+    fetchMsgs('', last.ts, q).then(function (a) {
+      if (g !== feedGen || q !== feedQ) return;
       var have = {}; feedAll.forEach(function (m) { have[m.id] = 1; });
       feedAll = feedAll.concat(a.filter(function (m) { return !have[m.id]; }));
       feedMore = a.length >= 50; feedExpanded = true; paintFeed();
-    }).catch(function () { b.disabled = false; b.textContent = 'Could not load. Tap to try again.'; });
+    }).catch(function () {
+      if (g !== feedGen || q !== feedQ) return;
+      var current = $('feedMore');
+      if (current) { current.disabled = false; current.textContent = 'Could not load. Tap to try again.'; }
+    });
   }
   /* infinite scroll: the Load-older button stays as a fallback, but it also fires by itself when you scroll near the end */
   function autoFeed() {
@@ -1594,7 +1639,9 @@
     if (feedQ) return;            /* searching: do not replace the results */
     if (feedExpanded && !force) return;   /* the person loaded older messages: keep their place */
     if (!feedReady) $('feed').innerHTML = skel(3);
+    var g = ++feedGen;
     fetchMsgs('').then(function (a) {
+      if (g !== feedGen || feedQ) return;
       var top = a[0] && a[0].id;
       if (feedReady && top === feedTop && !force) return;
       /* someone is reading or listening: do not yank the list away, offer a pill instead */
@@ -1604,7 +1651,7 @@
       }
       feedPending = null; if ($('newPill')) $('newPill').hidden = true; applyFeed(a);
     }).catch(function (e) {
-      if (feedReady) return;
+      if (g !== feedGen || feedQ || feedReady) return;
       $('feed').innerHTML = '<div class="empty">' + esc(dbHint(e)) + '<br><button type="button" class="btn ghost small" id="feedRetry" style="margin-top:12px">Try again</button><small style="display:block;margin-top:8px;opacity:.7">' + esc(errInfo(e)) + '</small></div>';
       $('feedRetry').onclick = function () { loadFeed(true); };
     });
@@ -1616,13 +1663,15 @@
   };
   function runSearch() {
     var q = $('bq').value.trim(); feedQ = q; feedPending = null; $('newPill').hidden = true;
+    var g = ++feedGen;
     if (!q) { feedExpanded = false; feedReady = false; loadFeed(true); return; }
     $('feed').innerHTML = skel(2);
-    var g = ++feedGen;
     fetchMsgs('', null, q).then(function (a) {
-      if (g !== feedGen) return;
+      if (g !== feedGen || q !== feedQ) return;
       feedAll = a; feedMore = REMOTE && a.length >= 50; paintFeed();
-    }).catch(function (e) { if (g === feedGen) $('feed').innerHTML = '<div class="empty">' + esc(dbHint(e)) + '</div>'; });
+    }).catch(function (e) {
+      if (g === feedGen && q === feedQ) $('feed').innerHTML = '<div class="empty">' + esc(dbHint(e)) + '</div>';
+    });
   }
   $('bq').oninput = function () { clearTimeout(bqT); bqT = setTimeout(runSearch, 350); };
   $('bsort').onclick = function (e) {
@@ -2466,9 +2515,14 @@
     var c = e.target.closest('.card[data-id]'); if (c) openD(c.dataset.id);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter') return;
-    if (e.target.closest && e.target.closest('.reacts')) return;
-    var c = e.target.closest && e.target.closest('.card[data-id]'); if (c) openD(c.dataset.id);
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (!e.target.closest) return;
+    if (e.target.closest('.reacts')) return;
+    if (e.target.closest('button,a,input,textarea,select,[contenteditable="true"]')) return;
+    var c = e.target.closest('.card[role="button"][data-id]');
+    if (!c) return;
+    e.preventDefault();
+    openD(c.dataset.id);
   });
 
   /* ---------- player (30s iTunes preview) ---------- */

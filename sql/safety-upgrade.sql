@@ -141,7 +141,7 @@ drop function if exists public.record_link_view(text);
 
 -- v17.4 (B16): server-side dedupe — isang bilang kada device key kada 20 oras
 create or replace function public.record_link_view(p_username text, p_viewer_key text default null)
-returns integer language plpgsql security definer set search_path = public, pg_catalog as $
+returns integer language plpgsql security definer set search_path = public, pg_catalog as $$
 declare n integer; uid uuid; v_key text;
 begin
   if p_username is null or char_length(btrim(p_username)) < 3 then return 0; end if;
@@ -159,7 +159,7 @@ begin
   returning link_views into n;
   insert into public.link_view_log (owner_id, viewer_key) values (uid, nullif(v_key, ''));
   return coalesce(n, 0);
-end $;
+end $$;
 
 grant execute on function public.record_link_view(text, text) to anon, authenticated;
 
