@@ -239,6 +239,7 @@
     }).catch(function () {}).then(function () { if (done) done(); });
   }
   function renderPick() {
+    if ($('ssurprise')) $('ssurprise').hidden = !!pick;
     if (!pick) { $('spicked').innerHTML = ''; $('sq').hidden = false; return; }
     /* always show circular play — fetch preview if missing */
     $('spicked').innerHTML =
@@ -297,6 +298,22 @@
     }
     $('sres').hidden = true; $('sq').value = ''; $('sq').hidden = true;
     renderPick();
+  };
+
+  /* v19: song picker parity with main composer: outside tap / Escape closes, Surprise me */
+  function closeRes() { $('sres').hidden = true; }
+  document.addEventListener('pointerdown', function (e) {
+    if ($('sres').hidden) return;
+    if (e.target.closest('#sres') || e.target === $('sq')) return;
+    closeRes();
+  });
+  $('sq').addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeRes(); $('sq').blur(); } });
+  if ($('ssurprise')) $('ssurprise').onclick = function () {
+    var pool = REC.filter(function (x) { return !pick || x[0] !== pick[0]; }), x = pool[Math.floor(Math.random() * pool.length)];
+    var m = recMeta[recKey(x[0], x[1])] || {};
+    pick = [x[0], x[1], m.c || '', m.p || ''];
+    closeRes(); $('sq').value = ''; $('sq').hidden = true; renderPick();
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (er) {}
   };
 
   var ownerCard = null;
