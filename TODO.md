@@ -1,18 +1,39 @@
-# TODO
+# Love Letter Studio TODO — Phase 1–6
 
-## Personal link song picker matches main platform
-- [ ] On the `/Dreamy` send page, the song picker uses the same recommendations/search layout and interaction style as the main composer.
-- [ ] The picker supports recommendations on focus, iTunes search results, a safe typed-song fallback, album artwork, 30-second preview playback, remove, and outside-tap dismissal.
+## Phase 1 — Studio foundation
 
-## Anonymous send reliability
-- [ ] A failed send no longer collapses every server response into only `Could not send right now (error 400)`; known Supabase errors are explained in the UI.
-- [ ] The request remains compatible with the current `send_message` RPC and does not silently drop attachments or style data.
+- [x] PR #8 foundation exists at commit `15a2ed7`: responsive studio workspace, stationery preview, five-step tools, preview dialog, bounded undo/redo, account-scoped 14-day local draft recovery, quiz-answer exclusion, privacy disclosure, and preserved existing RPC/recipient behavior.
+- [ ] Merge PR #8 only after explicit approval and final review.
 
-## Main page navigation and feature access
-- [ ] Main navigation buttons remain accessible and route-compatible while receiving clearer mobile visual hierarchy.
-- [ ] Love Letter and other existing platform features are surfaced from the main page without duplicating their backend logic.
+## Phase 2 — Visual canvas and object editing
 
-## Validation and delivery
-- [ ] Existing automated tests and JavaScript syntax checks pass.
-- [ ] The changed static assets are cache-busted for mobile/service-worker clients.
-- [ ] The completed change is committed and pushed to `origin/main`.
+- [ ] Add selectable text, image, shape, sticker, and decoration objects.
+- [ ] Support drag, resize, rotate, position, align, lock, visibility, duplicate, delete, and z-order operations.
+- [ ] Support keyboard and touch controls with accessible selection states.
+- [ ] Keep the first canvas implementation lightweight and performance-safe.
+
+## Phase 3 — Multi-page letters
+
+- [ ] Add, delete, duplicate, and reorder pages with thumbnails.
+- [ ] Give pages independent backgrounds, objects, durations, and transitions.
+- [ ] Convert legacy single-page letters without breaking existing saved data.
+
+## Phase 4 — Text, media, backgrounds, and assets
+
+- [ ] Add multiple editable text objects with typography, alignment, spacing, opacity, and basic effects.
+- [ ] Add secure photo upload, placement, resizing, cropping, and positioning.
+- [ ] Add shapes, stickers, decorations, backgrounds, and reusable presets.
+
+## Phase 5 — Timeline, animation, transitions, and audio
+
+- [ ] Add a usable timeline for pages, objects, animation timing, and audio.
+- [ ] Implement configurable entrance, exit, looping animations, delay, speed, easing, and page transitions.
+- [ ] Add compatible audio selection/upload, play/pause, volume, trimming, fade, and looping while respecting autoplay restrictions.
+
+## Phase 6 — Recipient, mobile, performance, and hardening
+
+- [ ] Render new multi-page documents on the recipient route while preserving legacy letters and hiding editor tools.
+- [ ] Optimize desktop, tablet, and low-end Android behavior with active-page rendering, lazy media, paused inactive animations, and graceful fallbacks.
+- [ ] Add Performance, Balanced, and Quality modes where practical.
+- [ ] Run syntax, regression, accessibility, privacy, mobile, and backward-compatibility checks.
+- [ ] Do not merge, deploy, modify production SQL, or publish without explicit authorization.

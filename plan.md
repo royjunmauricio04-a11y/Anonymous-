@@ -1,40 +1,70 @@
-# Anonymous platform polish plan
+# Love Letter Studio Roadmap — Phase 1–6
 
-## Requirements
-- Gawing kapareho ng main platform ang song picker sa personal link/send page.
-- Ayusin ang link-page send failure para hindi generic ang error at ma-handle ang current Supabase RPC safely.
-- Ayusin ang main-page navigation buttons para mas malinaw, mobile-friendly, at consistent ang hierarchy.
-- Ilapit sa main page ang Love Letter/animated features na available na sa platform.
-- Gamitin ang existing Supabase schema/RPCs; huwag magpatakbo ng destructive SQL nang walang confirmed schema need.
+## Scope
 
-## Implementation
-- Reuse the main `app.js` picker interaction model in `send.js`: recommendation list, search results, "Use typed song" fallback, outside-tap dismissal, album artwork, preview play button, and removable picked card.
-- Keep direct-link media and message behavior unchanged; improve `send_message` error parsing and add a guarded compatibility retry only for RPC-shape errors.
-- Polish main home CTA grouping and bottom navigation active state without changing route semantics or accessibility behavior.
-- Add a compact Love Letter feature card/action on the main home/profile surfaces using the already-existing `love-create.html` route and RPC-backed feature set.
-- Bump the service-worker cache version so mobile clients receive the changed static assets.
+This roadmap extends the existing Love Letter Studio without replacing its routes, RPC contracts, saved letters, privacy protections, or recipient experience. The current work is based on the open PR #8 foundation at commit `15a2ed7`.
 
-## Project structure
-- `index.html`: main page markup and feature entry points.
-- `send.html` / `send.js`: personal link form and anonymous send behavior.
-- `style.css`: shared/main/link-page visual system and responsive states.
-- `love-create.html`: existing Love Letter creator route.
-- `app.js`: main navigation, composer, profile, and feature initialization.
-- `sw.js`: static cache versioning.
-- `sql/`: existing Supabase migrations; no new migration planned unless validation proves one is needed.
+## Phase 1 — Studio foundation
 
-## Design
-Candidate styles: editorial scrapbook (0.08), soft glass gradient (0.06), quiet music-room utility (0.07). Chosen: soft glass gradient.
+Status: implemented in PR #8; merge pending.
 
-- **Design Movement:** mobile-first glassmorphism with warm editorial music-app cues.
-- **Core Principles:** clear hierarchy, shared interaction patterns, forgiving touch targets, readable contrast.
-- **Color Philosophy:** retain the existing coral/red brand gradient while using translucent surfaces to make photo-backed link pages legible.
-- **Layout Paradigm:** vertical story flow with a floating bottom navigation rail and compact action clusters.
-- **Signature Elements:** rounded song cards, circular preview controls, gradient primary actions.
-- **Interaction Philosophy:** recommendations appear on focus, typed songs remain usable, selected songs are always visible and removable.
-- **Animation:** restrained press/selection feedback; respect reduced motion.
-- **Typography System:** existing Plus Jakarta Sans for UI with Caveat for expressive prompts/headlines.
-- **Brand Essence:** anonymous song messages for people who want to say what they cannot say directly; intimate, playful, safe.
-- **Brand Voice:** short, warm, direct. Example: “Pick the song that says it better.” / “Your identity stays hidden.”
-- **Wordmark & Logo:** preserve existing Anonymous mask mark.
-- **Signature Brand Color:** coral red `#E5334B`.
+- Responsive Love Letter Studio workspace and stationery preview.
+- Existing five-step editor and tool navigation.
+- Preview dialog and recipient-facing preview.
+- Bounded undo/redo without hijacking native text-field undo.
+- Account-scoped local draft recovery with 14-day expiration.
+- Quiz answers excluded from local drafts.
+- Existing create/edit/pause/resume RPC payloads preserved.
+- Existing routes, saved-letter compatibility, and recipient experience preserved.
+- Privacy copy explains unpublished device-only drafts.
+
+## Phase 2 — Visual canvas and object editing
+
+Status: planned.
+
+- Selectable text, image, shape, sticker, and decoration objects.
+- Drag, resize, rotate, position, align, lock, visibility, duplicate, delete, and z-order controls.
+- Keyboard and touch editing with accessible selection states.
+- Performance-safe DOM canvas foundation before introducing heavier rendering dependencies.
+
+## Phase 3 — Multi-page letters
+
+Status: planned.
+
+- Add, delete, duplicate, and reorder pages.
+- Page thumbnails and active-page navigation.
+- Independent page backgrounds, objects, durations, and transitions.
+- Backward-compatible conversion of existing single-page letters.
+
+## Phase 4 — Text, media, backgrounds, and reusable assets
+
+Status: planned.
+
+- Multiple editable text objects with font, size, color, alignment, spacing, opacity, and basic effects.
+- Photo upload, placement, resizing, cropping, and positioning.
+- Shapes, stickers, decorations, backgrounds, and reusable presets.
+- Secure media ownership and privacy-preserving storage paths.
+
+## Phase 5 — Timeline, animation, transitions, and audio
+
+Status: planned.
+
+- Page and object durations with a compact timeline.
+- Configurable entrance, exit, looping animations, delay, speed, easing, and page transitions.
+- Audio selection/upload, play/pause, volume, trimming, timing, fade, and looping where supported.
+- Respect browser autoplay restrictions and reduced-motion preferences.
+
+## Phase 6 — Recipient delivery, mobile performance, and hardening
+
+Status: planned.
+
+- Recipient route renders legacy and Phase 2+ documents without editor controls.
+- Active-page rendering with lightweight inactive thumbnails.
+- Desktop workspace and compact mobile canvas/touch controls.
+- Performance, Balanced, and Quality modes where practical.
+- Lazy-loaded media, paused inactive animations, and graceful effect fallback.
+- Regression, syntax, privacy, accessibility, and backward-compatibility verification.
+
+## Delivery rule
+
+Do not merge PR #8, push production changes, modify production SQL, or publish Phase 2 work without explicit authorization. Each phase should be implemented and verified incrementally on a reviewable branch.
