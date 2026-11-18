@@ -7,10 +7,11 @@
 
 ## Phase 2 — Visual canvas and object editing
 
-- [ ] Add selectable text, image, shape, sticker, and decoration objects.
-- [ ] Support drag, resize, rotate, position, align, lock, visibility, duplicate, delete, and z-order operations.
-- [ ] Support keyboard and touch controls with accessible selection states.
-- [ ] Keep the first canvas implementation lightweight and performance-safe.
+- [x] Add selectable text, image, shape, sticker, and decoration objects.
+- [x] Support drag, resize, rotate, position, align, lock, visibility, duplicate, delete, and z-order operations.
+- [x] Support keyboard and touch controls with accessible selection states.
+- [x] Keep the first canvas implementation lightweight and performance-safe.
+- [ ] Decide and implement server-side document persistence before Phase 3 multi-page publishing.
 
 ## Phase 3 — Multi-page letters
 

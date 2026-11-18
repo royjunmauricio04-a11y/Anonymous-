@@ -20,12 +20,13 @@ Status: implemented in PR #8; merge pending.
 
 ## Phase 2 — Visual canvas and object editing
 
-Status: planned.
+Status: implemented locally on the Phase 1 foundation branch; merge/release pending.
 
 - Selectable text, image, shape, sticker, and decoration objects.
 - Drag, resize, rotate, position, align, lock, visibility, duplicate, delete, and z-order controls.
 - Keyboard and touch editing with accessible selection states.
 - Performance-safe DOM canvas foundation before introducing heavier rendering dependencies.
+- Canvas document state is versioned and account-scoped in local storage for the current phase; server document persistence remains a later migration decision.
 
 ## Phase 3 — Multi-page letters
 
