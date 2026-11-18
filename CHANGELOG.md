@@ -4,6 +4,7 @@
 - Personal-link page: improve contrast and spacing for open-style/photo/voice controls, and clarify that its attachments are private to the sender and recipient.
 - Love Letter Creator: add an editable page title, accessible step progress, early message/quiz validation, visible errors across steps, field limits aligned with SQL, and a clearer busy state. The recipient view shows the title, supports keyboard envelope opening, respects reduced motion, and avoids a multi-minute typewriter effect on long letters.
 - Main send flow: hide public-only options for direct messages/private replies and guard against stale photo-compression results.
+- Love Letter Studio foundation: reorganize the existing creator into a responsive workspace with a live stationery canvas, direct Write/Design/Music/Privacy/Publish navigation, preview dialog, bounded undo/redo, and account-scoped 14-day local draft recovery. Quiz answers are excluded from local drafts. Existing single-page RPCs, saved data, routes, and recipient experience are preserved; multi-page editing, object layers, and a timeline remain future stages rather than placeholder controls.
 
 **Migration:** run `sql/public-card-media.sql` after `card-share-upgrade.sql`, `deep-features.sql`, and `private-pics.sql`. Then deploy the static site and hard-refresh/update the PWA. Regression and JavaScript syntax checks run with `node --test tests/*.test.js`.
 
