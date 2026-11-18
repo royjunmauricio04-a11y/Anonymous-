@@ -2,7 +2,7 @@
    - network first, so new deploys show up right away
    - keeps a copy of every page/script/style it loads, so the app still opens with a weak or no signal
    - handles taps on notifications (opens the app) */
-var CACHE = 'anon-shell-v18-0';
+var CACHE = 'anon-shell-v20-0';
 var SHELL = [
   './',
   './index.html',
@@ -14,6 +14,9 @@ var SHELL = [
   './card-style.js',
   './love.html',
   './love-create.html',
+  './love-studio-canvas.js',
+  './love-studio-runtime.js',
+  './love-recipient-document.js',
   './wall.html',
   './install.html',
   './install.js',

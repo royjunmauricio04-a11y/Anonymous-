@@ -47,7 +47,7 @@ test('Love Letter setup has accessible progress and visible errors before moving
   assert.match(html, /id="dots" role="progressbar"[^>]*aria-valuenow="1"/);
   assert.match(html, /id="stepCaption" role="status" aria-live="polite"/);
   assert.match(html, /id="msg" role="status" aria-live="polite"/);
-  assert.match(html, /if\(n>current&&current===1&&!\$\('fMsg'\)\.value\.trim\(\)\)/);
+  assert.match(html, /if\(n>current&&!\$\('fMsg'\)\.value\.trim\(\)\)/);
   assert.match(html, /if\(!msg\)\{go\(1\);showMsg\('Isulat muna ang message bago mag-publish\.'\);return;\}/);
   assert.match(html, /if\(!editingHasQuiz&& \(\!\!quizQuestion !== !!quizAnswer\)\)\{go\(4\);showMsg\(/);
   assert.match(html, /maxlength="40" placeholder="Sarah, Mahal, Bhe/);
@@ -102,4 +102,40 @@ test('Love Letter pause/resume supplies every required update RPC argument', () 
   ]) {
     assert.ok(payload.includes(field), `pause/resume payload is missing ${field}`);
   }
+});
+
+test('Love Letter studio keeps one live canvas and navigable existing tools', () => {
+  assert.match(html, /class="studio-workspace"/);
+  assert.match(html, /id="preview"/);
+  assert.match(html, /id="previewBtn"/);
+  assert.match(html, /data-step-nav="1"[^>]*aria-current="step"/);
+  for (const step of [1, 2, 3, 4, 5]) assert.match(html, new RegExp(`data-step-nav="${step}"`));
+  assert.match(html, /document\.querySelectorAll\('\[data-step-nav\]'\)/);
+});
+
+test('Love Letter local drafts are account-scoped, expire, and never store quiz answers', () => {
+  assert.match(html, /anon-love-studio-draft-v1:'\+id/);
+  assert.match(html, /delete s\.quizAnswer/);
+  assert.match(html, /14\*24\*60\*60\*1000/);
+  assert.match(html, /quiz answers are not included/i);
+  assert.match(html, /function sanitizeDraftState\(s\)/);
+  assert.match(html, /u\.protocol==='https:'/);
+  assert.match(html, /localStorage\.removeItem\(draftKey\)/);
+});
+
+test('Love Letter editor offers bounded undo/redo without hijacking text-field undo', () => {
+  assert.match(html, /historyStack\.length>50/);
+  assert.match(html, /function undoEdit\(\)/);
+  assert.match(html, /function redoEdit\(\)/);
+  assert.match(html, /tag==='input'\|\|tag==='textarea'/);
+  assert.match(html, /id="undoBtn"/);
+  assert.match(html, /id="redoBtn"/);
+});
+
+test('Love Letter edit can be cancelled and local drafts are disclosed as device-only', () => {
+  assert.match(html, /\$\('cancelEdit'\)\.onclick=function\(/);
+  assert.match(html, /clearSavedDraft\(\)/);
+  const privacy = fs.readFileSync(path.join(__dirname, '..', 'privacy.html'), 'utf8');
+  assert.match(privacy, /Unpublished Love Letter drafts/);
+  assert.match(privacy, /Quiz answers are not included/);
 });
