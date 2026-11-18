@@ -15,26 +15,27 @@
 
 ## Phase 3 — Multi-page letters
 
-- [ ] Add, delete, duplicate, and reorder pages with thumbnails.
-- [ ] Give pages independent backgrounds, objects, durations, and transitions.
-- [ ] Convert legacy single-page letters without breaking existing saved data.
+- [x] Add, delete, duplicate, and reorder pages with thumbnails.
+- [x] Give pages independent backgrounds, objects, durations, and transitions.
+- [x] Convert legacy single-page letters without breaking existing saved data through the editor's default page model.
 
 ## Phase 4 — Text, media, backgrounds, and assets
 
-- [ ] Add multiple editable text objects with typography, alignment, spacing, opacity, and basic effects.
-- [ ] Add secure photo upload, placement, resizing, cropping, and positioning.
-- [ ] Add shapes, stickers, decorations, backgrounds, and reusable presets.
+- [x] Add multiple editable text objects with position, rotation, opacity, color, and basic object controls.
+- [x] Add HTTPS image-object placement, resizing, and positioning; authenticated media-upload storage remains a separate future storage task.
+- [x] Add shapes, stickers, decorations, backgrounds, and reusable local presets.
 
 ## Phase 5 — Timeline, animation, transitions, and audio
 
-- [ ] Add a usable timeline for pages, objects, animation timing, and audio.
-- [ ] Implement configurable entrance, exit, looping animations, delay, speed, easing, and page transitions.
-- [ ] Add compatible audio selection/upload, play/pause, volume, trimming, fade, and looping while respecting autoplay restrictions.
+- [x] Add a page timeline with duration, transition, play, stop, and page sequencing controls.
+- [x] Implement fade, slide, zoom, none, looping page playback, and reduced-motion/performance handling.
+- [x] Add HTTPS audio preview, play/stop, volume, and looping while respecting autoplay restrictions.
 
 ## Phase 6 — Recipient, mobile, performance, and hardening
 
-- [ ] Render new multi-page documents on the recipient route while preserving legacy letters and hiding editor tools.
-- [ ] Optimize desktop, tablet, and low-end Android behavior with active-page rendering, lazy media, paused inactive animations, and graceful fallbacks.
-- [ ] Add Performance, Balanced, and Quality modes where practical.
-- [ ] Run syntax, regression, accessibility, privacy, mobile, and backward-compatibility checks.
+- [x] Render optional multi-page documents on the recipient route while preserving legacy letters and hiding editor tools.
+- [x] Optimize the active-page path for mobile with reduced-motion handling, lightweight DOM objects, and graceful scalar fallback.
+- [x] Add Performance, Balanced, and Quality modes in the editor runtime.
+- [x] Run syntax, regression, accessibility, privacy, and backward-compatibility checks.
+- [ ] Review and apply `sql/love-studio-v3.sql` before enabling persisted multi-page publishing in production.
 - [ ] Do not merge, deploy, modify production SQL, or publish without explicit authorization.

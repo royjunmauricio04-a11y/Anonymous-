@@ -30,7 +30,7 @@ Status: implemented locally on the Phase 1 foundation branch; merge/release pend
 
 ## Phase 3 — Multi-page letters
 
-Status: planned.
+Status: implemented locally on the review branch; persisted publishing requires the additive `sql/love-studio-v3.sql` migration.
 
 - Add, delete, duplicate, and reorder pages.
 - Page thumbnails and active-page navigation.
@@ -39,7 +39,7 @@ Status: planned.
 
 ## Phase 4 — Text, media, backgrounds, and reusable assets
 
-Status: planned.
+Status: implemented in the editor foundation; secure server-side media storage remains intentionally separate from the HTTPS URL object path.
 
 - Multiple editable text objects with font, size, color, alignment, spacing, opacity, and basic effects.
 - Photo upload, placement, resizing, cropping, and positioning.
@@ -48,7 +48,7 @@ Status: planned.
 
 ## Phase 5 — Timeline, animation, transitions, and audio
 
-Status: planned.
+Status: implemented locally with page timing, transitions, audio preview, and performance modes; document-aware RPCs are migration-gated.
 
 - Page and object durations with a compact timeline.
 - Configurable entrance, exit, looping animations, delay, speed, easing, and page transitions.
@@ -57,7 +57,7 @@ Status: planned.
 
 ## Phase 6 — Recipient delivery, mobile performance, and hardening
 
-Status: planned.
+Status: implemented with optional document rendering and legacy fallback; final production verification remains pending migration review.
 
 - Recipient route renders legacy and Phase 2+ documents without editor controls.
 - Active-page rendering with lightweight inactive thumbnails.

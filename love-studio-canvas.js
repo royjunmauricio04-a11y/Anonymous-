@@ -109,5 +109,18 @@
     status('Select an object to edit the canvas');
   }
   init();
-  window.LoveStudioCanvas = { getDocument: function () { return { version: 2, objects: objects.map(clean) }; } };
+  function replaceDocument(doc) {
+    var incoming = doc && Array.isArray(doc.objects) ? doc.objects : [];
+    objects.forEach(function (o) { if (!o.isDefault && o.el) o.el.remove(); });
+    var base = ids.map(function (id, i) { return { id: id, type: 'text', el: $(id), x: defaults[id].x, y: defaults[id].y, w: defaults[id].w, h: defaults[id].h, rotation: 0, z: i + 1, opacity: 1, visible: true, locked: false, isDefault: true }; });
+    var byId = {}; incoming.forEach(function (o) { byId[o.id] = o; });
+    base.forEach(function (o) { if (byId[o.id]) Object.assign(o, byId[o.id], { el: $(o.id), isDefault: true }); });
+    objects = base.concat(incoming.filter(function (o) { return ids.indexOf(o.id) < 0; }).map(function (o) { o.el = null; o.isDefault = false; return o; }));
+    z = objects.reduce(function (n, o) { return Math.max(n, o.z || 0); }, 10); all();
+  }
+  window.LoveStudioCanvas = {
+    getDocument: function () { return { version: 2, objects: objects.map(clean) }; },
+    replaceDocument: replaceDocument,
+    refresh: all
+  };
 })();
