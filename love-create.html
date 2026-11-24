@@ -206,6 +206,7 @@ body.studio-body input,body.studio-body textarea,body.studio-body select{user-se
 .sheet .timeline-actions{grid-column:1/-1}
 .sheet .page-actions{display:flex;flex-wrap:wrap;gap:6px}
 .sheet .page-actions button,.sheet .timeline button{min-height:40px}
+.template-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 14px}.template-card{min-width:0;border:1px solid #e8ded8;border-radius:12px;background:#fff;padding:6px;text-align:left;color:#4a3f43;font:700 .68rem 'Plus Jakarta Sans',sans-serif;cursor:pointer}.template-card[aria-pressed=true]{border-color:#7c5cff;box-shadow:0 0 0 2px rgba(124,92,255,.18)}.template-swatch{display:grid;place-items:center;aspect-ratio:1.55/1;border-radius:8px;font:700 1rem Georgia,serif}.template-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 2px 1px}.template-undo{min-height:38px;border:1px solid #e8ded8;border-radius:10px;background:#fff;padding:7px 11px;color:#4a3f43;font:700 .74rem 'Plus Jakarta Sans',sans-serif}.template-undo:disabled{opacity:.45}
 .sheet .letters-pane h2{font-size:1.05rem;margin-bottom:4px}
 body.sheet-open .studio-stage{padding-bottom:max(4px,calc(46dvh - var(--dock-h,210px) + 4px))}
 body.sheet-open .studio-dock{z-index:10}
@@ -314,7 +315,10 @@ body.sheet-open .studio-dock{z-index:10}
   </div>
 
   <div class="step" data-s="2" role="group" aria-label="Choose a design">
-   <label>Paper and colors</label>
+   <label>Page layout</label>
+   <div class="template-picker" id="templatePicker" aria-label="Page templates"></div>
+   <button class="template-undo" type="button" id="undoTemplate" data-template-action="undo" disabled>Undo layout change</button>
+   <label style="margin-top:12px">Paper and colors</label>
    <div class="chips" id="themes"></div>
    <label>Animation (pagbubukas ng letter)</label>
    <div class="chips" id="anims"></div>
@@ -413,7 +417,7 @@ var THEME_SWATCH={rose:'#ffeef1',classic:'#fff0f5',pink_rose:'#ffe4e1',golden:'#
 var THEME_BG={rose:'#ffeef1',classic:'#FFF0F5',pink_rose:'#FFE4E1',golden:'#FFF8DC',purple:'#F0E6FF',blue:'#E6F2FF',vintage:'#F5F5DC',moonlight:'#F0F8FF',diamond:'#f4f7fa',secret:'#1A1A2E',midnight:'#141425',ocean:'#e4f2fd',sunset:'#fff1e0',royal:'#2a1a45',aurora:'#22304f',eternal:'#161616'};
 var STEP_NAMES=['','Your letter','Choose a look','Theme song','Extras and expiry','Preview and publish'];
 var curTheme='rose',curAnim='heart',editing=null,editingActive=false,editingHasQuiz=false,sites=[],song={title:'',artist:'',url:'',art:'',preview:''},songTimer=null,songAudio=new Audio(),songPlaying=null,songLast=[];
-var historyStack=[],historyIndex=-1,historyTimer=null,draftTimer=null,draftKey='',draftData=null,restoringState=false;
+var historyStack=[],historyIndex=-1,historyTimer=null,draftTimer=null,draftKey='',draftData=null,restoringState=false,documentFallback=false;
 function $(i){return document.getElementById(i)}
 function sess(){try{return JSON.parse(localStorage.getItem(AUTH))||JSON.parse(sessionStorage.getItem(AUTH))||null}catch(e){return null}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -556,7 +560,7 @@ function loadSites(){
   api('get_my_love_sites').then(function(d){sites=d||[];renderList();}).catch(function(e){showMsg(friendly(e));});
 }
 function documentForSave(){return window.LoveStudioDocument&&window.LoveStudioDocument.getState?window.LoveStudioDocument.getState():null;}
-function apiWithDocument(fn,legacyFn,body){var doc=documentForSave();if(!doc)return api(legacyFn,body);var next=Object.assign({},body,{p_document:doc});return api(fn,next).catch(function(e){var t=(e&&e.text)||'';if((e&&e.status===404)||t.indexOf('PGRST202')>-1)return api(legacyFn,body);throw e;});}
+function apiWithDocument(fn,legacyFn,body){var doc=documentForSave();if(!doc)return api(legacyFn,body);var next=Object.assign({},body,{p_document:doc});return api(fn,next).catch(function(e){var t=(e&&e.text)||'';if((e&&e.status===404)||t.indexOf('PGRST202')>-1){documentFallback=true;return api(legacyFn,body);}throw e;});}
 function renderList(){
   var L=$('list');
   if(!sites.length){L.innerHTML='<p class="sub" style="margin-top:8px">Wala ka pang love letter page. Gumawa gamit ang steps sa taas!</p>';return;}
@@ -635,7 +639,7 @@ $('saveBtn').onclick=function(){
   var daysValue=$('fDays').value,days=daysValue==='keep'?null:(parseInt(daysValue,10)||0);
   var base={p_title:$('fTitle').value.trim()||'A letter for you',p_recipient:$('fTo').value.trim(),p_message:msg,p_theme:curTheme,p_quiz_question:quizQuestion,p_quiz_answer:quizAnswer,p_days:days,p_song_title:song.title,p_song_artist:song.artist,p_song_url:song.url,p_sender_name:$('fFrom').value.trim(),p_animation:curAnim};
   var saveLabel=editing?'Save changes':'Publish love letter 💌';$('saveBtn').disabled=true;$('saveBtn').textContent='Saving…';
-  var p;
+  var p;documentFallback=false;
   if(editing){
     var eb=Object.assign({},base,{p_id:editing,p_is_active:editingActive});
     if(!eb.p_quiz_question)eb.p_quiz_question=null;
@@ -645,7 +649,7 @@ $('saveBtn').onclick=function(){
     p=documentForSave()?apiWithDocument('create_love_site_with_document','create_love_site',base):api('create_love_site',base);
     p=p.then(function(r){clearTimeout(draftTimer);$('fTitle').value='';$('fTo').value='';$('fFrom').value='';$('fMsg').value='';$('fQuizQ').value='';$('fQuizA').value='';$('fSongUrl').value='';song={title:'',artist:'',url:'',art:'',preview:''};renderPick();updateStudioHeading();drawPreview();resetHistory();clearSavedDraft();return 'Published! 💕 Link: '+link(r.slug);});
   }
-  p.then(function(t){showMsg(t,true);$('saveBtn').disabled=false;$('saveBtn').textContent=saveLabel;if(editing)setDraftStatus('Changes saved to your account.');else setDraftStatus('Published to your account. New edits are saved locally until published.');loadSites();}).catch(function(e){showMsg(friendly(e));$('saveBtn').disabled=false;$('saveBtn').textContent=saveLabel;});
+  p.then(function(t){showMsg(t,true);$('saveBtn').disabled=false;$('saveBtn').textContent=saveLabel;if(documentFallback)setDraftStatus('Saved through legacy scalar RPCs. This page’s layout and extra pages remain on this device until the document persistence SQL migration is applied.');else if(editing)setDraftStatus('Changes saved to your account.');else setDraftStatus('Published to your account. New edits are saved locally until published.');loadSites();}).catch(function(e){showMsg(friendly(e));$('saveBtn').disabled=false;$('saveBtn').textContent=saveLabel;});
 };
 var s=sess();
 if(!s||!s.access_token){
@@ -682,5 +686,6 @@ if(!s||!s.access_token){
 })();
 </script>
 <script src="love-studio-canvas.js"></script>
+<script src="love-studio-templates.js"></script>
 <script src="love-studio-runtime.js"></script>
 </body></html>
