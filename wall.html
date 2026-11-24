@@ -30,7 +30,7 @@ h1 span{color:#E5334B}
 .wmeta b{display:block;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wmeta span{color:#b39aa1;font-size:.8rem}
 .whand{font-family:'Caveat',cursive;font-size:1.3rem;line-height:1.35;margin-top:12px;color:#fdeef1;word-wrap:break-word}
-.wfoot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:#7d666e;font-size:.75rem}
+.wfoot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:12px;color:#7d666e;font-size:.75rem}.wtime{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 6px}.wtime time{font-variant-numeric:tabular-nums}.wago{color:#a58a92}
 .wby{background:#241016;border-radius:99px;padding:3px 10px}
 .wpic{max-width:100%;border-radius:12px;margin-top:12px;display:block}
 .empty{text-align:center;color:#b39aa1;padding:50px 20px}
@@ -59,6 +59,15 @@ h1 span{color:#E5334B}
     if (s < 86400) return Math.floor(s / 3600) + 'h ago';
     return Math.floor(s / 86400) + 'd ago';
   }
+  function postTime(t) {
+    var d = new Date(t);
+    if (!isFinite(d.getTime())) return '';
+    var exact;
+    try {
+      exact = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(d);
+    } catch (e) { exact = d.toLocaleString(); }
+    return '<span class="wtime"><time datetime="' + d.toISOString() + '">' + esc(exact) + '</time><span class="wago">' + esc(ago(t)) + '</span></span>';
+  }
   if (!C.SUPABASE_URL || !C.SUPABASE_KEY) { wall.innerHTML = '<div class="empty">Missing database config.</div>'; return; }
   fetch(C.SUPABASE_URL + '/rest/v1/rpc/wall_list', {
     method: 'POST',
@@ -75,9 +84,10 @@ h1 span{color:#E5334B}
       var song = r.song ? '<div class="wtop">' + art + '<div class="wmeta"><b>' + esc(r.song) + '</b><span>' + esc(r.artist || '') + '</span></div></div>' : '';
       /* v17.2: walang ipapakitang username — anonymous ang nag-share at lalong anonymous ang nagpadala */
       var by = '';
-      var t = Date.parse(r.created_at) || 0;
+      var t = Date.parse(r.created_at);
+      var time = isFinite(t) ? postTime(t) : '';
       return '<article class="wcard">' + song + '<p class="whand">' + esc(r.body || '') + '</p>' + pic +
-        '<div class="wfoot">' + by + '<span>' + (t ? ago(t) : '') + '</span></div></article>';
+        '<div class="wfoot">' + by + time + '</div></article>';
     }).join('');
   }).catch(function () {
     wall.innerHTML = '<div class="empty">Hindi ma-load ang Wall. Check your connection.<br>(Kailangan ring na-run ang sql/deep-features.sql sa Supabase.)</div>';
