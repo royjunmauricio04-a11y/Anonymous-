@@ -703,6 +703,15 @@
     if (s < 604800) return Math.floor(s / 86400) + 'd ago';
     try { return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return ''; }
   }
+  function postTimeMarkup(m) {
+    if (!m || !m.t || m.ex) return '';
+    try {
+      var d = new Date(m.t);
+      if (isNaN(d.getTime())) return '';
+      var stamp = d.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+      return '<time class="when" datetime="' + esc(m.ts || d.toISOString()) + '">' + esc(stamp) + '</time>';
+    } catch (e) { return ''; }
+  }
   function skel(n) { var h = ''; for (var i = 0; i < n; i++) h += '<div class="skel-card" aria-hidden="true"></div>'; return '<div role="status" aria-label="Loading">' + h + '</div>'; }
 
   /* a thin bar under the top bar: used for the announcement and for "you are offline" */
@@ -1503,7 +1512,7 @@
         : '<div class="card-photo-wrap"><img class="card-photo" alt="Photo attached to this public post" loading="lazy" style="display:none" data-mediabucket="public-card-pics" data-mediapath="' + esc(m.image) + '"></div>';
     }
     return '<div class="card' + (isNew ? ' new' : '') + animClass + llClass + '" data-id="' + esc(m.id) + '" role="button" tabindex="0" aria-label="Open message to ' + esc(m.to) + '">' +
-      '<div class="top"><div class="thead"><span class="to">To: ' + esc(m.to) + '</span><span class="stamp' + (m.bot ? ' bot' : '') + '">' + (m.ex ? 'Sample' : m.bot ? '&#129302; Bot' : m.parent ? 'Reply' : 'From: ???') + '</span>' + (m.open_style ? '<span class="osbadge" title="Special open style">💌</span>' : '') + (m.t && !m.ex ? '<time class="when">' + esc(ago(m.t)) + '</time>' : '') + '</div><p class="hand clip">' + esc(m.text) + '</p></div>' +
+      '<div class="top"><div class="thead"><span class="to">To: ' + esc(m.to) + '</span><span class="stamp' + (m.bot ? ' bot' : '') + '">' + (m.ex ? 'Sample' : m.bot ? '&#129302; Bot' : m.parent ? 'Reply' : 'From: ???') + '</span>' + (m.open_style ? '<span class="osbadge" title="Special open style">💌</span>' : '') + postTimeMarkup(m) + '</div><p class="hand clip">' + esc(m.text) + '</p></div>' +
       photo + '<div class="song">' + art(m.color, m.song + ' ' + m.artist) + '<span><b>' + esc(m.song) + '</b><span>' + esc(m.artist) + '</span></span>' + pbtn(m, '') + '</div>' +
       reactBar(m) + '</div>';
   }
@@ -2364,6 +2373,8 @@
     if (b) { b.textContent = n; b.hidden = !n; }
     var t = $('viewsTop');
     if (t) t.hidden = !(profile && profile.username);
+    var settingsTop = $('settingsTop');
+    if (settingsTop) settingsTop.hidden = !(profile && profile.username);
     /* bug fix: refresh the open page ONLY while it is visible — the old check found a leftover
        vBack inside the hidden #detail section and re-opened the page, hijacking the Back button */
     if ($('vBack') && !$('detail').hidden) openViews();
@@ -2421,6 +2432,7 @@
     };
   }
   if ($('viewsTop')) $('viewsTop').onclick = openViews;
+  if ($('settingsTop')) $('settingsTop').onclick = function () { tab('settings'); };
 
   /* ---------- customize page: both editors live on one page, off the profile ---------- */
   function custHome() {
