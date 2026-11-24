@@ -31,6 +31,8 @@ test('Phase 6 recipient renders optional documents and preserves scalar fallback
   assert.match(renderer, /recipient-page-tabs/);
   assert.match(renderer, /prefers-reduced-motion/);
   assert.match(renderer, /recipient-object/);
+  assert.match(renderer, /shapeStyle/);
+  assert.match(renderer, /data-shape-style|shapeStyle/);
   assert.match(renderer, /audio/);
 });
 
