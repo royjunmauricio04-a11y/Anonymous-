@@ -17,7 +17,7 @@
   function setMessage(text) { var el = $('timelineStatus'); if (el) el.textContent = text; }
   function renderTabs() {
     var box = $('pageTabs'); if (!box) return; box.innerHTML = '';
-    state.pages.forEach(function (p, i) { var b = document.createElement('button'); b.type = 'button'; b.className = i === active ? 'page-tab active' : 'page-tab'; b.dataset.pageIndex = i; b.setAttribute('aria-current', i === active ? 'page' : 'false'); b.innerHTML = '<span>' + (i + 1) + '</span><b>' + escapeText(p.name) + '</b>'; box.appendChild(b); });
+    state.pages.forEach(function (p, i) { var b = document.createElement('button'); b.type = 'button'; b.className = i === active ? 'page-tab active' : 'page-tab'; b.dataset.pageIndex = i; b.style.setProperty('--pg', /^#[0-9a-f]{6}$/i.test(p.background || '') ? p.background : '#ffeef1'); b.setAttribute('aria-current', i === active ? 'page' : 'false'); b.innerHTML = '<span>' + (i + 1) + '</span><b>' + escapeText(p.name) + '</b>'; box.appendChild(b); });
     $('deletePage').disabled = state.pages.length < 2;
   }
   function escapeText(v) { return String(v || '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
@@ -33,16 +33,20 @@
   function movePage(direction) { var target = active + direction; if (target < 0 || target >= state.pages.length) return; snapshot(); var x = state.pages[active]; state.pages[active] = state.pages[target]; state.pages[target] = x; active = target; renderTabs(); save(); }
   function stopAudio() { if (audio) { audio.pause(); audio.currentTime = 0; audio = null; } clearTimeout(timer); $('audioPlay').textContent = 'Play audio'; }
   function playAudio() { var p = page(), a = p && p.audio; if (!a || !/^https:\/\//i.test(a.url)) { setMessage('Add an HTTPS audio URL for this page first.'); return; } if (audio) { stopAudio(); return; } audio = new Audio(a.url); audio.volume = (a.volume || 65) / 100; audio.onended = stopAudio; audio.play().then(function () { $('audioPlay').textContent = 'Stop audio'; setMessage('Audio preview playing'); }).catch(function () { setMessage('Browser blocked autoplay. Tap Play audio again.'); stopAudio(); }); }
-  function playPage() { snapshot(); stopAudio(); var p = page(); surface.dataset.transition = p.transition || 'fade'; surface.classList.remove('page-playing'); void surface.offsetWidth; surface.classList.add('page-playing'); if (p.audio && p.audio.url) playAudio(); timer = setTimeout(function () { if (state.pages.length > 1) switchPage((active + 1) % state.pages.length); }, Math.max(1, p.duration || 6) * 1000); }
-  function action(e) { var b = e.target.closest('[data-page-action]'); if (b) { var a = b.dataset.pageAction; if (a === 'add') addPage(false); else if (a === 'duplicate') addPage(true); else if (a === 'delete') deletePage(); else if (a === 'left') movePage(-1); else if (a === 'right') movePage(1); else if (a === 'play') playPage(); else if (a === 'stop') { clearTimeout(timer); stopAudio(); } return; } var tab = e.target.closest('[data-page-index]'); if (tab) switchPage(+tab.dataset.pageIndex); }
+  var playing = false;
+  function setPlaying(v) { playing = v; var b = $('playBtn'); if (b) { b.textContent = v ? '■' : '▶'; b.setAttribute('aria-label', v ? 'Stop playback' : 'Play letter'); } surface.classList.toggle('page-playing', v && false); }
+  function stopPlayback() { clearTimeout(timer); stopAudio(); setPlaying(false); }
+  function playPage() { snapshot(); stopAudio(); clearTimeout(timer); setPlaying(true); var p = page(); surface.dataset.transition = p.transition || 'fade'; surface.classList.remove('page-playing'); void surface.offsetWidth; surface.classList.add('page-playing'); if (p.audio && p.audio.url) playAudio(); timer = setTimeout(function () { if (!playing) return; if (state.pages.length > 1) { switchPage((active + 1) % state.pages.length); playPage(); } else { stopPlayback(); } }, Math.max(1, p.duration || 6) * 1000); }
+  function action(e) { var b = e.target.closest('[data-page-action]'); if (b) { var a = b.dataset.pageAction; if (a === 'add') addPage(false); else if (a === 'duplicate') addPage(true); else if (a === 'delete') deletePage(); else if (a === 'left') movePage(-1); else if (a === 'right') movePage(1); else if (a === 'play') { if (playing) stopPlayback(); else playPage(); } else if (a === 'stop') stopPlayback(); return; } var tab = e.target.closest('[data-page-index]'); if (tab) switchPage(+tab.dataset.pageIndex); }
   function init() {
     state = read() || cleanState(); var current = canvas.getDocument(); if (!state.pages[0].objects.length) state.pages[0].objects = current.objects; renderPage();
     if ($('pageTabs')) $('pageTabs').addEventListener('click', action); if ($('pageActions')) $('pageActions').addEventListener('click', action);
     ['pageName', 'pageDuration', 'pageTransition', 'pageBackground', 'audioUrl', 'audioTitle', 'audioVolume'].forEach(function (id) { var f = $(id); if (f) f.addEventListener('input', updatePage); f && f.addEventListener('change', updatePage); });
     if ($('qualityMode')) $('qualityMode').addEventListener('change', function () { state.quality = this.value; save(); setMessage('Quality mode: ' + this.value); });
+    document.addEventListener('click', function (e) { if (e.target.closest('#pageTabs,#pageActions')) return; var b = e.target.closest('[data-page-action]'); if (b) action(e); });
     if ($('audioPlay')) $('audioPlay').addEventListener('click', playAudio);
     window.addEventListener('love-studio:canvas-change', function () { snapshot(); save(); });
-    window.addEventListener('love-studio:preview-redraw', function () { if (state) { snapshot(); canvas.refresh(); } });
+    window.addEventListener('love-studio:preview-redraw', function () { if (state) { snapshot(); var bg = page() && page().background; if (bg) surface.style.background = bg; canvas.refresh(); } });
     save();
   }
   init();
@@ -51,6 +55,7 @@
     save: save,
     loadState: function (next) { if (!next || next.version !== 3 || !Array.isArray(next.pages) || !next.pages.length) return; state = next; active = 0; renderPage(); save(); },
     play: playPage,
-    stop: function () { clearTimeout(timer); stopAudio(); }
+    setBackground: function (color) { if (!state || !/^#[0-9a-f]{6}$/i.test(color || '')) return; page().background = color; surface.style.background = color; if ($('pageBackground')) $('pageBackground').value = color; renderTabs(); save(); },
+    stop: stopPlayback
   };
 })();
