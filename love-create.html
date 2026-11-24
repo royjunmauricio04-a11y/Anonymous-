@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Love Letter Creator · Anonymous</title>
 <meta name="theme-color" content="#E5334B">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -119,60 +119,184 @@ body{max-width:none;padding:18px 22px calc(28px + env(safe-area-inset-bottom));b
 @media(max-width:760px){body{padding:12px 12px calc(104px + env(safe-area-inset-bottom))}.studio-toolbar{gap:8px;margin-bottom:8px}.studio-brand h1{font-size:1.03rem}.studio-brand .eyebrow{font-size:.62rem}.studio-actions{gap:5px}.studio-actions .btn{min-height:40px;padding:8px 10px;font-size:.76rem}.studio-actions .btn.icon{padding:8px 10px}.studio-workspace{grid-template-columns:1fr;gap:12px}.studio-canvas-panel{position:static;order:-1;padding:14px}.studio-canvas-panel .preview{min-height:240px;padding:28px 22px}.studio-canvas-panel .pmsg{min-height:64px}.studio-canvas-surface{min-height:310px!important}.canvas-toolbar{overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}.canvas-toolbar button{white-space:nowrap}.canvas-inspector{grid-template-columns:minmax(0,1fr) 64px 76px}.studio-tools{position:fixed;z-index:30;left:8px;right:8px;bottom:max(7px,env(safe-area-inset-bottom));padding:6px;background:rgba(255,255,255,.96);border:1px solid #e8ded8;border-radius:16px;box-shadow:0 8px 30px rgba(30,20,22,.16);backdrop-filter:blur(12px);margin:0;gap:4px}.studio-tools button{flex:1 1 0;min-width:0;min-height:52px;padding:5px 2px;font-size:.69rem;border-radius:11px}.studio-tools button .tool-icon{display:block;font-size:1rem;margin-bottom:2px}.studio-editor-panel{margin-bottom:6px}.draft-banner{align-items:flex-start;flex-wrap:wrap}.draft-banner .row{width:100%}}
 @media(max-width:380px){.box{padding:15px}.nav{gap:8px}.nav .btn{padding:12px 10px;font-size:.84rem}.chip{padding:8px 10px;font-size:.78rem}.studio-toolbar{align-items:flex-start}.studio-actions .btn{padding:8px 7px;font-size:.7rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-</style></head><body>
-<div id="app">
+</style>
+<style id="studio-ui">
+/* ===== Mobile-first editor shell (Canva / CapCut style) ===== */
+html,body.studio-body{height:100%;overflow:hidden;overscroll-behavior:none}
+body.studio-body{padding:0;max-width:none;margin:0;background:#e9e6e1;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body.studio-body input,body.studio-body textarea,body.studio-body select{user-select:text;-webkit-user-select:text}
+#app.studio{position:relative;display:flex;flex-direction:column;height:100dvh;max-width:none;margin:0;overflow:hidden}
+.studio .studio-toolbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;margin:0;max-width:none;height:56px;padding:0 10px;padding-top:env(safe-area-inset-top);box-sizing:content-box;background:#fff;border-bottom:1px solid #ece4de;z-index:30}
+.studio .studio-brand{flex:1;min-width:0}.studio .studio-brand .eyebrow{display:none}.studio .studio-brand h1{font-size:.95rem;margin:0;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio .studio-actions{display:flex;align-items:center;gap:4px}
+.tb-btn{display:inline-grid;place-items:center;min-width:40px;height:40px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:600 1.1rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-decoration:none;padding:0 6px}
+.tb-btn:active{background:#f4eceb}.tb-btn:disabled{opacity:.3;cursor:default}
+.tb-publish{height:38px;border:0;border-radius:999px;padding:0 16px;margin-left:4px;background:var(--pink);color:#fff;font:800 .85rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(229,51,75,.3)}
+.studio .msg{position:fixed;z-index:90;top:calc(64px + env(safe-area-inset-top));left:12px;right:12px;max-width:520px;margin:0 auto;box-shadow:0 10px 30px rgba(30,15,20,.18);cursor:pointer}
+
+/* stage + canvas */
+.studio .studio-workspace{display:contents}
+.studio-stage{position:relative;flex:1 1 auto;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center;padding:12px 12px 4px;transition:padding .25s ease}
+.studio-canvas-panel{position:static;order:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;height:100%;padding:0;border:0;background:none;box-shadow:none;border-radius:0}
+.canvas-frame{width:min(calc(100cqw - 24px),calc((100cqh - 34px) * .5625));aspect-ratio:9/16;box-shadow:0 14px 40px rgba(40,25,30,.22),0 0 0 1px rgba(0,0,0,.05);border-radius:14px;background:#fff;flex:0 0 auto}
+.studio .canvas-frame .studio-canvas-surface{width:100%;height:100%;min-height:0!important;border-radius:14px;container-type:size;margin:0;max-width:none;overflow:hidden}
+.studio .canvas-frame .preview::before{display:none}
+.studio .canvas-status{margin:0;min-height:1.1em;font-size:.7rem;text-align:center;color:#7d7176;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-canvas-surface .ptitle{font-size:3.6cqw;margin:0}.studio-canvas-surface .pto{font-size:8.5cqw;line-height:1.1}.studio-canvas-surface .pmsg{font-size:6.6cqw;line-height:1.25;margin:0;min-height:0;max-height:none;overflow:visible}.studio-canvas-surface .pfrom{font-size:5.6cqw;margin:0}.studio-canvas-surface .pmeta{font-size:3cqw;margin:0}
+.studio-canvas-surface .pto,.studio-canvas-surface .pmsg,.studio-canvas-surface .pfrom,.studio-canvas-surface .ptitle,.studio-canvas-surface .pmeta{text-align:center}
+.studio-canvas-surface .canvas-object{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.studio-canvas-surface .canvas-object[contenteditable=true]{user-select:text;-webkit-user-select:text;cursor:text}
+.studio-canvas-surface .canvas-text:not(.pto):not(.pmsg){font-weight:700;font-size:7cqw;text-align:center;display:flex!important;align-items:center;justify-content:center;line-height:1.15;word-break:break-word}
+.studio-canvas-surface .canvas-sticker{font-size:12cqw}
+.studio-canvas-surface .canvas-object.is-selected{border:1.5px solid #7c5cff!important;box-shadow:none}
+.canvas-handles{inset:0}
+.canvas-handles i{width:14px;height:14px;background:#fff;border:2px solid #7c5cff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.canvas-handles i::before{content:'';position:absolute;inset:-12px}
+.canvas-handles [data-handle=nw]{top:0;left:0;transform:translate(-50%,-50%)}.canvas-handles [data-handle=ne]{top:0;right:0;transform:translate(50%,-50%)}.canvas-handles [data-handle=sw]{bottom:0;left:0;transform:translate(-50%,50%)}.canvas-handles [data-handle=se]{bottom:0;right:0;transform:translate(50%,50%)}
+.canvas-handles .rotate-handle{top:-34px;left:50%;transform:translateX(-50%);border-radius:50%}.canvas-handles .rotate-handle::after{top:14px;height:20px;background:#7c5cff}
+.studio-canvas-surface.page-playing{pointer-events:none}
+
+/* draft toast */
+.studio-stage .draft-banner{position:absolute;z-index:20;top:8px;left:12px;right:12px;max-width:520px;margin:0 auto;padding:12px;border-radius:16px;flex-wrap:wrap}
+.studio-stage .draft-banner[hidden]{display:none}
+
+/* dock */
+.studio-dock{position:relative;flex:0 0 auto;background:#fff;border-top:1px solid #ece4de;padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.dock-context{position:relative;height:64px;border-bottom:1px solid #f3ebe6}
+.dock-row{display:flex;gap:2px;align-items:center;height:100%;overflow-x:auto;padding:0 8px;scrollbar-width:none}.dock-row::-webkit-scrollbar{display:none}
+.dock-row button,.studio-tools button{flex:0 0 auto;min-width:64px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:12px;background:transparent;color:#4a3f43;font:700 .66rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;padding:0 6px}
+.dock-row button i{font-style:normal;font-size:1.15rem;line-height:1}
+.dock-row button:active,.studio-tools button:active{background:#f6eeee}
+.dock-add{justify-content:center}.dock-add button{min-width:76px}.dock-add button i{display:grid;place-items:center;width:34px;height:30px;border-radius:10px;background:#f7efee;font-size:1rem;font-weight:800;color:var(--pink)}
+.studio-dock:not(:has(#canvasInspector:not([hidden]))) #canvasToolbar{display:none}
+.studio-dock:has(#canvasInspector:not([hidden])) #addBar{display:none}
+.canvas-inspector{position:absolute;z-index:25;left:8px;right:8px;bottom:calc(100% + 10px);margin:0;display:flex;align-items:flex-end;gap:10px;overflow-x:auto;padding:8px 12px;background:#fff;border:1px solid #ece4de;border-radius:16px;box-shadow:0 10px 30px rgba(40,25,30,.2)}
+.canvas-inspector[hidden]{display:none}
+.canvas-inspector>div{flex:0 0 auto}.canvas-inspector>div:has(input:disabled){display:none}
+.canvas-inspector label{margin:0 0 3px;font-size:.62rem}
+.canvas-inspector input[type=text],.canvas-inspector input[type=url]{width:150px}
+.canvas-inspector input[type=color]{width:44px;padding:2px}.canvas-inspector input[type=range]{width:96px}
+.canvas-inspector .canvas-lock{flex:0 0 auto;margin-left:auto;border:1px solid #e8ded8;border-radius:10px;background:#fff;text-decoration:none;color:#4a3f43;padding:9px 12px;min-height:36px}
+.page-strip{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px;overflow:visible;height:82px}
+.page-tabs{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:3px 2px}.page-tabs::-webkit-scrollbar{display:none}
+.page-tab{position:relative;flex:0 0 auto;min-width:0;width:48px;height:64px;padding:0;display:block;border:2px solid #e4dad5;border-radius:10px;background:var(--pg,#ffeef1);overflow:hidden}
+.page-tab span{position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:6px;background:rgba(255,255,255,.85);font-size:.62rem}
+.page-tab b{position:absolute;left:0;right:0;bottom:0;padding:2px 3px;background:rgba(255,255,255,.88);font-size:.54rem;text-align:center}
+.page-tab.active{border-color:#7c5cff;box-shadow:0 0 0 2px rgba(124,92,255,.25);background:var(--pg,#ffeef1)}
+.page-add{flex:0 0 auto;width:48px;height:64px;border:2px dashed #d9c9c9;border-radius:10px;background:#fff9f9;color:var(--pink);font-size:1.4rem;font-weight:800;cursor:pointer}
+.studio .studio-tools{position:static!important;display:flex;gap:0;overflow-x:auto;margin:0;padding:2px 6px 6px;border:0;border-top:1px solid #f3ebe6;border-radius:0;background:#fff;box-shadow:none;backdrop-filter:none;scrollbar-width:none}.studio-tools::-webkit-scrollbar{display:none}
+.studio .studio-tools button{flex:1 0 62px;min-height:0;font-size:.64rem;box-shadow:none;border:0;background:transparent}
+.studio .studio-tools button .tool-icon{display:block;font-size:1.2rem;margin:0}
+.studio .studio-tools button[aria-current=step]{background:transparent;color:var(--pink);box-shadow:none}
+
+/* bottom sheet */
+.sheet-backdrop{position:fixed;inset:0;z-index:40;background:transparent}
+.sheet-backdrop[hidden]{display:none}
+.sheet{position:fixed;z-index:50;left:0;right:0;bottom:0;margin:0 auto;width:min(100%,720px);height:46dvh;display:flex;flex-direction:column;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(30,15,20,.22);transform:translateY(105%);visibility:hidden;transition:transform .26s cubic-bezier(.2,.8,.2,1),visibility 0s .26s;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.open{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.sheet-head{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:14px 8px 4px 18px}
+.sheet-grab{position:absolute;top:6px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:#e1d6d2}
+.sheet-head strong{font-size:.95rem}
+.sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px 24px}
+.sheet-pane[hidden]{display:none}
+.sheet .studio-editor-panel{padding:0;border:0;box-shadow:none;margin:0;background:none}
+.sheet .progress-label{margin:0 0 4px}
+.sheet .timeline{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0 0;background:#fffaf8}
+.sheet .timeline .timeline-wide{grid-column:1/-1}
+.sheet .timeline-actions{grid-column:1/-1}
+.sheet .page-actions{display:flex;flex-wrap:wrap;gap:6px}
+.sheet .page-actions button,.sheet .timeline button{min-height:40px}
+.sheet .letters-pane h2{font-size:1.05rem;margin-bottom:4px}
+body.sheet-open .studio-stage{padding-bottom:max(4px,calc(46dvh - var(--dock-h,210px) + 4px))}
+body.sheet-open .studio-dock{z-index:10}
+@media(min-width:900px){.canvas-frame{width:min(calc(100cqw - 24px),calc((100cqh - 34px) * .5625))}.studio .studio-brand h1{font-size:1.05rem}}
+@media(max-width:420px){.studio .studio-brand{display:none}.studio .studio-actions{flex:1;justify-content:flex-end}}
+</style>
+</head><body class="studio-body">
+<div id="app" class="studio">
  <header class="studio-toolbar">
-  <a class="btn ghost small" href="index.html" aria-label="Back to Anonymous">← Back</a>
+  <a class="tb-btn" href="index.html" aria-label="Back to Anonymous">←</a>
   <div class="studio-brand"><div class="eyebrow">Anonymous · Creative studio</div><h1 id="studioTitle">A letter for you</h1></div>
   <div class="studio-actions">
-   <button class="btn ghost icon" id="undoBtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>↶</button>
-   <button class="btn ghost icon" id="redoBtn" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
-   <button class="btn ghost" id="previewBtn" type="button">Preview</button>
+   <button class="tb-btn" id="undoBtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>↶</button>
+   <button class="tb-btn" id="redoBtn" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
+   <button class="tb-btn" id="playBtn" type="button" data-page-action="play" aria-label="Play letter" title="Play letter">▶</button>
+   <button class="tb-btn" id="previewBtn" type="button" aria-label="Preview" title="Preview">👁</button>
+   <button class="tb-publish" type="button" data-open-step="5">Publish</button>
   </div>
  </header>
- <div class="studio-intro"><p class="sub">Design your letter, check the live preview, then publish it to your account. This editor saves the current single-page format.</p></div>
 
- <div class="box draft-banner" id="draftRestore" hidden>
-  <p id="draftRestoreText">A draft from this device is available.</p>
-  <div class="row"><button class="btn small" id="restoreDraft" type="button">Restore draft</button><button class="btn small ghost" id="discardDraft" type="button">Discard</button></div>
+ <div class="msg" id="msg" role="status" aria-live="polite" aria-atomic="true"></div>
+
+ <main class="studio-stage"><div class="studio-workspace">
+  <div class="box draft-banner" id="draftRestore" hidden>
+   <p id="draftRestoreText">A draft from this device is available.</p>
+   <div class="row"><button class="btn small" id="restoreDraft" type="button">Restore draft</button><button class="btn small ghost" id="discardDraft" type="button">Discard</button></div>
+  </div>
+  <aside class="studio-canvas-panel" aria-label="Live letter canvas">
+   <div class="canvas-frame">
+    <div class="preview" id="preview">
+     <div class="ptitle" id="pvTitle">A letter for you</div>
+     <div class="pto" id="pvTo">Para sa iyo,</div>
+     <div class="pmsg" id="pvMsg">Ang letter mo dito...</div>
+     <div class="pfrom" id="pvFrom">— with love</div>
+     <div class="pmeta" id="pvMeta"></div>
+    </div>
+   </div>
+   <p class="canvas-status" id="canvasStatus" role="status" aria-live="polite">Select an object to edit the canvas.</p>
+  </aside>
+ </div></main>
+
+ <div class="studio-dock" id="studioDock">
+  <div class="dock-context">
+   <div class="canvas-inspector" id="canvasInspector" hidden>
+    <div><label for="canvasText">Text</label><input id="canvasText" type="text" maxlength="500" placeholder="Select a text object"></div>
+    <div><label for="canvasColor">Color</label><input id="canvasColor" type="color" value="#E5334B"></div>
+    <div><label for="canvasOpacity">Opacity</label><input id="canvasOpacity" type="range" min="10" max="100" value="100"></div>
+    <div><label for="canvasImage">Image URL</label><input id="canvasImage" type="url" placeholder="https://..."></div>
+    <button class="canvas-lock" id="canvasLock" type="button" data-canvas-action="lock">Lock</button>
+   </div>
+   <div class="dock-row dock-add" id="addBar" aria-label="Add to canvas">
+    <button type="button" data-canvas-action="add-text"><i>Aa</i>Text</button>
+    <button type="button" data-canvas-action="add-shape"><i>◼</i>Shape</button>
+    <button type="button" data-canvas-action="add-sticker"><i>💗</i>Sticker</button>
+    <button type="button" data-canvas-action="add-image"><i>🖼</i>Image</button>
+   </div>
+   <div class="dock-row dock-object" id="canvasToolbar" role="toolbar" aria-label="Canvas object tools">
+    <button type="button" data-canvas-action="edit-text"><i>✎</i>Edit</button>
+    <button type="button" data-canvas-action="duplicate"><i>⧉</i>Duplicate</button>
+    <button type="button" data-canvas-action="delete"><i>🗑</i>Delete</button>
+    <button type="button" data-canvas-action="front"><i>⬆</i>Front</button>
+    <button type="button" data-canvas-action="back"><i>⬇</i>Back</button>
+    <button type="button" data-canvas-action="center"><i>⌖</i>Center</button>
+    <button type="button" data-canvas-action="toggle-visibility"><i>◐</i>Hide/Show</button>
+    <button type="button" data-canvas-action="rotate-left" aria-label="Rotate left"><i>↶</i>Rotate</button>
+    <button type="button" data-canvas-action="rotate-right" aria-label="Rotate right"><i>↷</i>Rotate</button>
+   </div>
+  </div>
+  <section class="page-strip" aria-label="Letter pages">
+   <div class="page-tabs" id="pageTabs"></div>
+   <button type="button" class="page-add" data-page-action="add" aria-label="Add page">＋</button>
+  </section>
+  <nav class="studio-tools" id="studioTools" aria-label="Letter editing tools">
+   <button type="button" data-step-nav="1" aria-current="step"><span class="tool-icon" aria-hidden="true">✍</span>Write</button>
+   <button type="button" data-step-nav="2"><span class="tool-icon" aria-hidden="true">🎨</span>Design</button>
+   <button type="button" data-step-nav="3"><span class="tool-icon" aria-hidden="true">♫</span>Music</button>
+   <button type="button" data-step-nav="4"><span class="tool-icon" aria-hidden="true">🔒</span>Privacy</button>
+   <button type="button" data-step-nav="5"><span class="tool-icon" aria-hidden="true">💌</span>Publish</button>
+   <button type="button" data-open-sheet="page"><span class="tool-icon" aria-hidden="true">⏱</span>Page</button>
+   <button type="button" data-open-sheet="letters"><span class="tool-icon" aria-hidden="true">📂</span>Letters</button>
+  </nav>
  </div>
 
- <nav class="studio-tools" id="studioTools" aria-label="Letter editing tools">
-  <button type="button" data-step-nav="1" aria-current="step"><span class="tool-icon" aria-hidden="true">✍</span>Write</button>
-  <button type="button" data-step-nav="2"><span class="tool-icon" aria-hidden="true">🎨</span>Design</button>
-  <button type="button" data-step-nav="3"><span class="tool-icon" aria-hidden="true">♫</span>Music</button>
-  <button type="button" data-step-nav="4"><span class="tool-icon" aria-hidden="true">🔒</span>Privacy</button>
-  <button type="button" data-step-nav="5"><span class="tool-icon" aria-hidden="true">💌</span>Publish</button>
- </nav>
-
- <section class="page-strip" aria-label="Letter pages">
-  <div class="page-tabs" id="pageTabs"></div>
-  <div class="page-actions" id="pageActions">
-   <button type="button" data-page-action="add">＋ Page</button>
-   <button type="button" data-page-action="duplicate">Duplicate</button>
-   <button type="button" data-page-action="left" aria-label="Move page left">←</button>
-   <button type="button" data-page-action="right" aria-label="Move page right">→</button>
-   <button type="button" data-page-action="delete" id="deletePage">Delete</button>
-  </div>
- </section>
- <section class="timeline" aria-label="Page timeline and playback">
-  <div><label for="pageName">Page name</label><input id="pageName" maxlength="30" placeholder="Page 1"></div>
-  <div><label for="pageDuration">Seconds</label><input id="pageDuration" type="number" min="1" max="60" value="6"></div>
-  <div><label for="pageTransition">Transition</label><select id="pageTransition"><option value="fade">Fade</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="none">None</option></select></div>
-  <div><label for="qualityMode">Performance</label><select id="qualityMode"><option value="performance">Performance</option><option value="balanced" selected>Balanced</option><option value="quality">Quality</option></select></div>
-  <div><label for="pageBackground">Page background</label><input id="pageBackground" type="color" value="#ffeef1"></div>
-  <div><label for="audioTitle">Audio title</label><input id="audioTitle" maxlength="120" placeholder="Optional song"></div>
-  <div><label for="audioVolume">Volume</label><input id="audioVolume" type="range" min="0" max="100" value="65"></div>
-  <div class="timeline-wide"><label for="audioUrl">Audio URL (HTTPS)</label><input id="audioUrl" type="url" placeholder="https://...mp3"></div>
-  <div class="timeline-actions"><button type="button" id="audioPlay">Play audio</button><button type="button" data-page-action="play">Play letter</button><button type="button" data-page-action="stop">Stop</button></div>
-  <p class="timeline-status" id="timelineStatus" role="status" aria-live="polite">Page timeline is saved on this device.</p>
- </section>
-
- <div class="studio-workspace">
- <section class="box studio-editor-panel" aria-label="Love Letter editing controls">
+ <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+ <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="sheetTitle" aria-hidden="true">
+  <div class="sheet-head"><span class="sheet-grab" aria-hidden="true"></span><strong id="sheetTitle">Edit</strong><button class="tb-btn" id="sheetClose" type="button" aria-label="Close panel">✕</button></div>
+  <div class="sheet-body">
+   <div class="sheet-pane" data-sheet="editor">
+  <section class="studio-editor-panel" aria-label="Love Letter editing controls">
   <div class="progress-label" id="stepCaption" role="status" aria-live="polite">Step 1 of 5 · Your letter</div>
   <div class="dots" id="dots" role="progressbar" aria-label="Love letter setup progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-  <div class="msg" id="msg" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <div class="step on" data-s="1" role="group" aria-label="Your letter">
    <label for="fTitle">Page title</label>
@@ -234,50 +358,40 @@ body{max-width:none;padding:18px 22px calc(28px + env(safe-area-inset-bottom));b
    <div class="nav"><button class="btn ghost" data-go="4" type="button">&larr; Back</button></div>
   </div>
  </section>
- <aside class="studio-canvas-panel" aria-label="Live letter canvas">
-  <div class="canvas-head"><strong>Visual canvas</strong><span>Drag, resize, rotate</span></div>
-  <div class="canvas-toolbar" id="canvasToolbar" role="toolbar" aria-label="Canvas object tools">
-   <button type="button" data-canvas-action="add-text">＋ Text</button>
-   <button type="button" data-canvas-action="add-shape">＋ Shape</button>
-   <button type="button" data-canvas-action="add-sticker">＋ Sticker</button>
-   <button type="button" data-canvas-action="add-image">＋ Image</button>
-   <span class="canvas-divider" aria-hidden="true"></span>
-   <button type="button" data-canvas-action="duplicate">Duplicate</button>
-   <button type="button" data-canvas-action="delete">Delete</button>
-   <button type="button" data-canvas-action="front">Front</button>
-   <button type="button" data-canvas-action="back">Back</button>
-   <button type="button" data-canvas-action="center">Center</button>
-   <button type="button" data-canvas-action="toggle-visibility">Hide/Show</button>
-   <button type="button" data-canvas-action="rotate-left" aria-label="Rotate left">↶</button>
-   <button type="button" data-canvas-action="rotate-right" aria-label="Rotate right">↷</button>
-  </div>
-  <div class="canvas-inspector" id="canvasInspector" hidden>
-   <div><label for="canvasText">Selected text</label><input id="canvasText" type="text" maxlength="500" placeholder="Select a text object"></div>
-   <div><label for="canvasColor">Color</label><input id="canvasColor" type="color" value="#E5334B"></div>
-   <div><label for="canvasOpacity">Opacity</label><input id="canvasOpacity" type="range" min="10" max="100" value="100"></div>
-   <div><label for="canvasImage">Image URL</label><input id="canvasImage" type="url" placeholder="https://..."></div>
-   <button class="canvas-lock" id="canvasLock" type="button" data-canvas-action="lock">Lock</button>
-  </div>
-  <p class="canvas-status" id="canvasStatus" role="status" aria-live="polite">Select an object to edit the canvas.</p>
-  <div class="preview" id="preview">
-   <div class="ptitle" id="pvTitle">A letter for you</div>
-   <div class="pto" id="pvTo">Para sa iyo,</div>
-   <div class="pmsg" id="pvMsg">Ang letter mo dito...</div>
-   <div class="pfrom" id="pvFrom">— with love</div>
-   <div class="pmeta" id="pvMeta"></div>
-  </div>
-  <p class="canvas-note">Drag or select an object to edit it. Canvas positions are saved on this device during Phase 2; publishing remains compatible with the current Love Letter flow.</p>
   <p class="draft-status" id="draftStatus" role="status" aria-live="polite">Drafts stay on this device and are not published automatically. Quiz answers are not saved in drafts.</p>
   <button class="draft-clear" id="clearDraft" type="button" hidden>Clear this device’s saved draft</button>
- </aside>
- </div>
-
- <div class="box">
-  <h2 style="font-size:1.05rem;margin-bottom:4px">My love letters</h2>
-  <p class="sub" style="margin-bottom:8px">Free: hanggang 2 active pages. Premium: hanggang 20.</p>
+   </div>
+   <div class="sheet-pane" data-sheet="page" hidden>
+    <div class="page-actions" id="pageActions">
+     <button type="button" data-page-action="add">＋ Page</button>
+     <button type="button" data-page-action="duplicate">Duplicate</button>
+     <button type="button" data-page-action="left" aria-label="Move page left">← Move</button>
+     <button type="button" data-page-action="right" aria-label="Move page right">Move →</button>
+     <button type="button" data-page-action="delete" id="deletePage">Delete</button>
+    </div>
+    <section class="timeline" aria-label="Page timeline and playback">
+  <div><label for="pageName">Page name</label><input id="pageName" maxlength="30" placeholder="Page 1"></div>
+  <div><label for="pageDuration">Seconds</label><input id="pageDuration" type="number" min="1" max="60" value="6"></div>
+  <div><label for="pageTransition">Transition</label><select id="pageTransition"><option value="fade">Fade</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="none">None</option></select></div>
+  <div><label for="qualityMode">Performance</label><select id="qualityMode"><option value="performance">Performance</option><option value="balanced" selected>Balanced</option><option value="quality">Quality</option></select></div>
+  <div><label for="pageBackground">Page background</label><input id="pageBackground" type="color" value="#ffeef1"></div>
+  <div><label for="audioTitle">Audio title</label><input id="audioTitle" maxlength="120" placeholder="Optional song"></div>
+  <div><label for="audioVolume">Volume</label><input id="audioVolume" type="range" min="0" max="100" value="65"></div>
+  <div class="timeline-wide"><label for="audioUrl">Audio URL (HTTPS)</label><input id="audioUrl" type="url" placeholder="https://...mp3"></div>
+  <div class="timeline-actions"><button type="button" id="audioPlay">Play audio</button><button type="button" data-page-action="play">Play letter</button><button type="button" data-page-action="stop">Stop</button></div>
+  <p class="timeline-status" id="timelineStatus" role="status" aria-live="polite">Page timeline is saved on this device.</p>
+ </section>
+   </div>
+   <div class="sheet-pane" data-sheet="letters" hidden>
+    <div class="letters-pane">
+  <h2>My love letters</h2>
+  <p class="sub">Free: hanggang 2 active pages. Premium: hanggang 20.</p>
   <div id="list"></div>
  </div>
- <p class="sub center" style="padding-bottom:24px"><a href="index.html">← Back to Anonymous</a></p>
+    <p class="sub center" style="padding:8px 0 16px"><a href="index.html">← Back to Anonymous</a></p>
+   </div>
+  </div>
+ </div>
 </div>
 <dialog class="preview-dialog" id="previewDialog" aria-labelledby="previewHeading">
  <div class="preview-dialog-head"><h2 id="previewHeading">Recipient preview</h2><button class="btn ghost small" id="closePreview" type="button">Close</button></div>
@@ -293,13 +407,14 @@ var ANIMS=[['heart','Floating Hearts'],['confetti','Confetti Burst'],['sparkle',
 var PRESETS=['Tingin Cup of Joe','Multo Cup of Joe','Dilaw Maki','Binibini Zack Tabudlo','Sana I Belong to the Zoo','Raining in Manila Lola Amour','Kathang Isip Ben&Ben','Pantropiko BINI'];
 var LOVE_REC=[['Tingin','Cup of Joe, Janine'],['Sana','I Belong to the Zoo'],['Multo','Cup of Joe'],['Dilaw','Maki'],['Raining in Manila','Lola Amour'],['Pantropiko','BINI']];
 var THEME_SWATCH={rose:'#ffeef1',classic:'#fff0f5',pink_rose:'#ffe4e1',golden:'#fff8dc',purple:'#f0e6ff',blue:'#e6f2ff',vintage:'#f5f5dc',sunset:'linear-gradient(135deg,#ffe2bd,#f38c5b)',moonlight:'#f0f8ff',midnight:'#22223c',ocean:'linear-gradient(135deg,#e4f2fd,#7cb8dc)',royal:'linear-gradient(135deg,#2a1a45,#9e7b43)',diamond:'linear-gradient(135deg,#f4f7fa,#c9d2da)',eternal:'linear-gradient(135deg,#161616,#66532a)',secret:'linear-gradient(135deg,#1a1a2e,#e94560)',aurora:'linear-gradient(135deg,#22304f,#4de3c0)'};
+var THEME_BG={rose:'#ffeef1',classic:'#FFF0F5',pink_rose:'#FFE4E1',golden:'#FFF8DC',purple:'#F0E6FF',blue:'#E6F2FF',vintage:'#F5F5DC',moonlight:'#F0F8FF',diamond:'#f4f7fa',secret:'#1A1A2E',midnight:'#141425',ocean:'#e4f2fd',sunset:'#fff1e0',royal:'#2a1a45',aurora:'#22304f',eternal:'#161616'};
 var STEP_NAMES=['','Your letter','Choose a look','Theme song','Extras and expiry','Preview and publish'];
 var curTheme='rose',curAnim='heart',editing=null,editingActive=false,editingHasQuiz=false,sites=[],song={title:'',artist:'',url:'',art:'',preview:''},songTimer=null,songAudio=new Audio(),songPlaying=null,songLast=[];
 var historyStack=[],historyIndex=-1,historyTimer=null,draftTimer=null,draftKey='',draftData=null,restoringState=false;
 function $(i){return document.getElementById(i)}
 function sess(){try{return JSON.parse(localStorage.getItem(AUTH))||JSON.parse(sessionStorage.getItem(AUTH))||null}catch(e){return null}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function showMsg(t,ok){var m=$('msg');m.textContent=t;m.className='msg '+(ok?'ok':'err');if(ok)setTimeout(function(){m.className='msg';},9000);}
+function showMsg(t,ok){var m=$('msg');m.textContent=t;m.className='msg '+(ok?'ok':'err');clearTimeout(showMsg.t);showMsg.t=setTimeout(function(){m.className='msg';},ok?9000:7000);m.onclick=function(){m.className='msg';};}
 function studioState(){return{title:$('fTitle').value,recipient:$('fTo').value,sender:$('fFrom').value,message:$('fMsg').value,theme:curTheme,animation:curAnim,song:{title:song.title||'',artist:song.artist||'',url:song.url||'',art:song.art||'',preview:song.preview||''},quizQuestion:$('fQuizQ').value,quizAnswer:$('fQuizA').value,days:$('fDays').value};}
 function updateStudioHeading(){var title=$('fTitle').value.trim();$('studioTitle').textContent=title||'A letter for you';}
 function updateHistoryButtons(){$('undoBtn').disabled=historyIndex<=0;$('redoBtn').disabled=historyIndex<0||historyIndex>=historyStack.length-1;}
@@ -355,7 +470,8 @@ function go(n){
   window.scrollTo({top:0,behavior:window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 [].forEach.call(document.querySelectorAll('[data-go]'),function(b){b.onclick=function(){go(parseInt(b.dataset.go,10));};});
-[].forEach.call(document.querySelectorAll('[data-step-nav]'),function(b){b.onclick=function(){go(parseInt(b.dataset.stepNav,10));};});
+[].forEach.call(document.querySelectorAll('[data-step-nav]'),function(b){b.onclick=function(){go(parseInt(b.dataset.stepNav,10));if(window.studioOpenSheet)studioOpenSheet('editor');};});
+[].forEach.call(document.querySelectorAll('[data-open-step]'),function(b){b.onclick=function(){go(parseInt(b.dataset.openStep,10));if(window.studioOpenSheet)studioOpenSheet('editor');};});
 function openPreview(){drawPreview();var box=$('previewDialogContent'),clone=$('preview').cloneNode(true);clone.removeAttribute('id');[].forEach.call(clone.querySelectorAll('[id]'),function(n){n.removeAttribute('id');});box.innerHTML='';box.appendChild(clone);if($('previewDialog').showModal)$('previewDialog').showModal();else $('previewDialog').setAttribute('open','');}
 function closePreview(){var d=$('previewDialog');if(d.close)d.close();else d.removeAttribute('open');$('previewBtn').focus();}
 if($('previewBtn'))$('previewBtn').onclick=openPreview;var stepPreview=document.querySelector('[data-preview]');if(stepPreview)stepPreview.onclick=openPreview;if($('closePreview'))$('closePreview').onclick=closePreview;
@@ -365,7 +481,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('previewD
 function drawPreview(){
   var pv=$('preview');
   var th=THEMES.filter(function(t){return t[0]===curTheme})[0];
-  var bgc={rose:'#ffeef1',classic:'#FFF0F5',pink_rose:'#FFE4E1',golden:'#FFF8DC',purple:'#F0E6FF',blue:'#E6F2FF',vintage:'#F5F5DC',moonlight:'#F0F8FF',diamond:'#f4f7fa',secret:'#1A1A2E',midnight:'#141425',ocean:'#e4f2fd',sunset:'#fff1e0',royal:'#2a1a45',aurora:'#22304f',eternal:'#161616'}[curTheme]||'#ffeef1';
+  var bgc=THEME_BG[curTheme]||'#ffeef1';
   var inkc={rose:'#3a2a2e',classic:'#8B0000',pink_rose:'#DB7093',golden:'#8B4513',purple:'#4B0082',blue:'#1E90FF',vintage:'#8B4513',moonlight:'#4a5a68',diamond:'#222222',secret:'#E94560',midnight:'#f0eaff',ocean:'#1d3a52',sunset:'#5a2d1e',royal:'#f6ecd2',aurora:'#e8fff6',eternal:'#ffd700'}[curTheme]||'#3a2a2e';
   var subc={rose:'#9a8489',classic:'#c48b91',pink_rose:'#e79fb0',golden:'#b5925f',purple:'#9a7fc0',blue:'#7aa8d4',vintage:'#b09468',moonlight:'#8fa3b0',diamond:'#8a97a3',secret:'#8a6a8f',midnight:'#9a93b8',ocean:'#6f8aa3',sunset:'#b08268',royal:'#b3a08a',aurora:'#8fb8ad',eternal:'#a8924a'}[curTheme]||'#9a8489';
   pv.style.background=bgc;pv.style.color=inkc;
@@ -389,7 +505,7 @@ function renderChips(boxId,list,get,set){
     b.setAttribute('aria-pressed',String(get()===t[0]));if(t[2]==='prem')b.title='Premium option';
     if(boxId==='themes')b.style.setProperty('--theme-swatch',THEME_SWATCH[t[0]]||'#eee');
     b.textContent=t[1];
-  b.onclick=function(){set(t[0]);renderChips(boxId,list,get,set);onStudioEdit();};
+  b.onclick=function(){set(t[0]);if(boxId==='themes'&&window.LoveStudioDocument&&LoveStudioDocument.setBackground)LoveStudioDocument.setBackground(THEME_BG[t[0]]);renderChips(boxId,list,get,set);onStudioEdit();};
     box.appendChild(b);
   });
 }
@@ -482,7 +598,7 @@ function renderList(){
       renderChips('anims',ANIMS,function(){return curAnim;},function(v){curAnim=v;});
       renderPick();updateStudioHeading();drawPreview();resetHistory();setDraftStatus('Editing a published letter · changes are not saved until you choose Save changes.');go(1);
       if(s.document&&window.LoveStudioDocument)window.LoveStudioDocument.loadState(s.document);
-      $('saveBtn').textContent='Save changes';$('cancelEdit').hidden=false;
+      $('saveBtn').textContent='Save changes';$('cancelEdit').hidden=false;if(window.studioOpenSheet)studioOpenSheet('editor');
     };
     d.querySelector('[data-a=replies]').onclick=function(){
       var box=d.querySelector('[data-r]');
@@ -536,6 +652,30 @@ if(!s||!s.access_token){
   renderChips('anims',ANIMS,function(){return curAnim;},function(v){curAnim=v;});
   renderPresets();renderPick();drawPreview();resetHistory();checkDraft();loadSites();
 }
+})();
+</script>
+<script>
+(function(){
+  var sheet=document.getElementById('sheet'),dock=document.getElementById('studioDock'),current=null;
+  var TITLES={editor:'Edit letter',page:'Page & timeline',letters:'My love letters'};
+  function measure(){document.documentElement.style.setProperty('--dock-h',dock.offsetHeight+'px');}
+  measure();window.addEventListener('resize',measure);if(window.ResizeObserver)new ResizeObserver(measure).observe(dock);
+  function open(name){
+    current=name;[].forEach.call(sheet.querySelectorAll('.sheet-pane'),function(p){p.hidden=p.dataset.sheet!==name;});
+    document.getElementById('sheetTitle').textContent=TITLES[name]||'Edit';
+    sheet.classList.add('open');sheet.setAttribute('aria-hidden','false');document.body.classList.add('sheet-open');
+    [].forEach.call(document.querySelectorAll('[data-open-sheet]'),function(b){if(b.dataset.openSheet===name)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
+    sheet.querySelector('.sheet-body').scrollTop=0;
+  }
+  function close(){current=null;sheet.classList.remove('open');sheet.setAttribute('aria-hidden','true');document.body.classList.remove('sheet-open');[].forEach.call(document.querySelectorAll('[data-open-sheet]'),function(b){b.removeAttribute('aria-current');});}
+  window.studioOpenSheet=open;window.studioCloseSheet=close;
+  document.getElementById('sheetClose').onclick=close;
+  [].forEach.call(document.querySelectorAll('[data-open-sheet]'),function(b){b.onclick=function(){if(current===b.dataset.openSheet)close();else open(b.dataset.openSheet);};});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&current&&!(document.getElementById('previewDialog')||{}).open)close();});
+  // swipe the sheet header down to close
+  var head=sheet.querySelector('.sheet-head'),y0=null;
+  head.addEventListener('touchstart',function(e){y0=e.touches[0].clientY;},{passive:true});
+  head.addEventListener('touchend',function(e){if(y0!=null&&e.changedTouches[0].clientY-y0>50)close();y0=null;},{passive:true});
 })();
 </script>
 <script src="love-studio-canvas.js"></script>
