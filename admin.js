@@ -153,12 +153,15 @@
     $('apanel').innerHTML =
       '<div class="a-shell">' +
       '<header class="a-top"><div class="a-brand">' + LOGO + 'Maintenance</div><div class="a-top-actions"><span class="a-who">' + email + '</span>' +
-      '<button class="a-iconbtn" id="atheme" aria-label="Switch theme">' + IC.theme + '</button><button class="a-iconbtn" id="alogout" aria-label="Sign out">' + IC.out + '</button></div></header>' +
+      '<button class="a-iconbtn" id="apalbtn" aria-label="Quick actions (Ctrl+K)" title="Quick actions (Ctrl+K)">' + AIC.search + '</button><button class="a-iconbtn" id="atheme" aria-label="Switch theme">' + IC.theme + '</button><button class="a-iconbtn" id="alogout" aria-label="Sign out">' + IC.out + '</button></div></header>' +
       '<nav class="a-nav" id="anav" aria-label="Sections"><div class="a-side-brand">' + LOGO + 'Maintenance</div>' + nav +
       '<div class="a-side-foot">' + email + '<button id="atheme2">Switch theme</button><button id="alogout2">Sign out</button></div></nav>' +
-      '<div class="a-main" id="apane"></div></div>';
+      '<div class="a-main" id="apane"></div></div>' +
+'<div class="a-palwrap" id="apal" hidden role="dialog" aria-modal="true" aria-label="Quick actions"><div class="a-pal"><input id="apalinp" type="text" placeholder="Type a command… (Esc closes)" autocomplete="off" aria-label="Search commands"><div class="a-pal-list" id="apallist"></div></div></div>' +
+'<div class="a-drawerwrap" id="adw" hidden><aside class="a-drawer" id="adrawer" role="dialog" aria-label="Account details"></aside></div>';
     $('alogout').onclick = doLogout; $('alogout2').onclick = doLogout;
     $('atheme').onclick = $('atheme2').onclick = toggleTheme;
+    $('apalbtn').onclick = openPalette;
     $('anav').onclick = function (e) { var b = e.target.closest('button[data-a]'); if (b) go(b.dataset.a, true); };
     if ('Notification' in window && Notification.permission === 'default') {
       /* v17.5 (C10): tanong lang kapag binuksan ang Reports — hindi na sa unang tap kahit saan */
@@ -222,7 +225,7 @@
     });
     return out + '</svg>';
   }
-  function vOverview() {
+  function vOverviewV1() {
     var g = gen;
     Promise.all([
       rpcA('admin_state'),
@@ -284,7 +287,7 @@
   var PS = { sub: 'reports', rstat: 'open', kind: 'all', q: '', rows: [], more: false };
   function vPosts() {
     var g = gen;
-    var head = '<h2 class="a-h">Posts</h2><div class="a-seg" id="psub"><button data-s="reports" aria-pressed="' + (PS.sub === 'reports') + '">Reports</button><button data-s="all" aria-pressed="' + (PS.sub === 'all') + '">All posts</button></div>';
+    var head = '<h2 class="a-h">Posts</h2><div class="a-toolbar"><button class="a-btn" id="pExport">Export CSV</button></div><div class="a-seg" id="psub"><button data-s="reports" aria-pressed="' + (PS.sub === 'reports') + '">Reports</button><button data-s="all" aria-pressed="' + (PS.sub === 'all') + '">All posts</button></div>';
     pane().innerHTML = head + skel(2);
     $('psub').onclick = function (e) { var b = e.target.closest('button'); if (b) { PS.sub = b.dataset.s; go('posts', false); } };
     if (PS.sub === 'reports') {
@@ -362,7 +365,7 @@
     A('support_tickets?select=*&order=created_at.desc&limit=100' + (f === 'all' ? '' : '&status=eq.' + f)).then(function (rows) {
       if (g !== gen) return;
       rows.forEach(function (t) { TK[t.id] = t; });
-      pane().innerHTML = '<h2 class="a-h">Support</h2>' + subSeg('tickets') + fchips(f, ['all', 'pending', 'in_progress', 'resolved']) +
+      pane().innerHTML = '<h2 class="a-h">Support</h2><div class="a-toolbar"><button class="a-btn" id="tExport">Export CSV</button></div>' + subSeg('tickets') + fchips(f, ['all', 'pending', 'in_progress', 'resolved']) +
         (rows.length ? '<div class="a-list">' + rows.map(function (t) {
           return '<div class="a-row tap" data-tk="' + esc(t.id) + '" role="button" tabindex="0"><div class="a-row-h"><b>#' + t.ticket_no + '</b><span class="a-tag ' + (t.status === 'resolved' ? 'ok' : t.status === 'pending' ? 'warn' : 'info') + '">' + esc(STATUS[t.status]) + '</span><span class="a-meta" style="margin-left:auto">' + esc(ago(t.created_at)) + '</span></div><p class="a-text" style="margin-bottom:0">' + esc(String(t.summary).slice(0, 140)) + (t.summary.length > 140 ? '...' : '') + '</p></div>';
         }).join('') + '</div>' : '<div class="a-empty"><b>No tickets here</b>Requests sent from Support Buddy appear here.</div>');
@@ -444,15 +447,15 @@
   var PQ = '';
   function vPeople() {
     var g = gen;
-    pane().innerHTML = '<h2 class="a-h">People</h2><div class="a-search"><input id="uq" type="search" placeholder="Search a username" value="' + esc(PQ) + '" autocomplete="off" autocapitalize="none"></div><div id="ulist">' + skel(3) + '</div>';
+    pane().innerHTML = '<h2 class="a-h">People</h2><div class="a-toolbar"><button class="a-btn" id="uExport">Export CSV</button><span class="a-meta">Press Ctrl+K for quick actions</span></div><div class="a-search"><input id="uq" type="search" placeholder="Search a username" value="' + esc(PQ) + '" autocomplete="off" autocapitalize="none"></div><div id="ulist">' + skel(3) + '</div>';
     var t; $('uq').oninput = function () { clearTimeout(t); t = setTimeout(function () { PQ = $('uq').value.trim(); loadUsers(gen); }, 350); };
     loadUsers(g);
   }
   function loadUsers(g) {
     rpcA('admin_users', { p_search: PQ || null, p_limit: 60 }).then(function (rows) {
       if (g !== gen || !$('ulist')) return;
-      $('ulist').innerHTML = rows.length ? '<p class="a-meta" style="margin:0 0 8px">' + rows.length + ' shown, newest first. PINs and private messages are never shown here.</p><div class="a-list">' + rows.map(function (u) {
-        return '<div class="a-row"><div class="a-row-h"><b>@' + esc(u.username) + '</b><span class="a-tag ' + (u.has_pin ? 'ok' : 'warn') + '">' + (u.has_pin ? 'Has PIN' : 'No PIN') + '</span></div>' +
+      $('ulist').innerHTML = rows.length ? '<p class="a-meta" style="margin:0 0 8px">' + rows.length + ' shown, newest first. PINs and private messages are never shown here.</p><div class="a-list">' + rows.map(function (u, i) {
+        return '<div class="a-row tap" data-ui="' + i + '"><div class="a-row-h"><b>@' + esc(u.username) + '</b><span class="a-tag ' + (u.has_pin ? 'ok' : 'warn') + '">' + (u.has_pin ? 'Has PIN' : 'No PIN') + '</span></div>' +
           '<div class="a-meta">Joined ' + esc(ago(u.created_at)) + ', ' + u.inbox_count + ' in Inbox</div>' +
           '<div class="a-acts"><button class="a-btn danger" data-du="' + esc(u.id) + '" data-name="' + esc(u.username) + '">Delete account</button></div></div>';
       }).join('') + '</div>' : '<div class="a-empty"><b>' + (PQ ? 'No matches' : 'No usernames yet') + '</b>' + (PQ ? 'Check the spelling, including the number.' : 'Accounts appear here as people join.') + '</div>';
@@ -462,6 +465,9 @@
           b.disabled = true;
           rpcA('admin_delete_user', { p_id: b.dataset.du }).then(function () { toast('Account deleted.'); loadUsers(gen); }).catch(function (e) { b.disabled = false; aErr(e); });
         };
+      });
+      [].forEach.call($('ulist').querySelectorAll('[data-ui]'), function (r) {
+        r.onclick = function (e) { if (e.target.closest('[data-du]')) return; var u = rows[Number(r.dataset.ui)]; if (u) openDrawer(u); };
       });
     }).catch(function (e) { if (g !== gen || !$('ulist')) return; $('ulist').innerHTML = needsUpgrade(e) ? upgradeNote() : '<div class="a-empty"><b>Could not load</b>' + esc(dbHint(e)) + '</div>'; });
   }
@@ -591,6 +597,260 @@
       box.innerHTML = '<h3>Premium</h3>' + (needsUpgrade(e) ? '<p class="sub">Not switched on yet. Run premium-upgrade.sql in Supabase > SQL Editor.</p>' : '<p class="sub">Could not load. ' + esc(dbHint(e)) + '</p>');
     });
   }
+
+
+  /* =====================================================================
+     v21 dashboard upgrade: command palette, drawer, exports, bento overview
+     ===================================================================== */
+  var AIC = {
+    search: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.6-3.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    x: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    csv: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    bolt: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13h5l-1 8 8-10h-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+    refresh: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  var PAL = { open: false, sel: 0, q: '', items: [] };
+
+  function palActions() {
+    return [
+      { icon: IC.overview, label: 'Go to Overview', hint: 'tab', run: function () { go('overview', true); } },
+      { icon: IC.posts, label: 'Go to Posts', hint: 'tab', run: function () { go('posts', true); } },
+      { icon: IC.support, label: 'Go to Support', hint: 'tab', run: function () { go('support', true); } },
+      { icon: IC.people, label: 'Go to People', hint: 'tab', run: function () { go('people', true); } },
+      { icon: IC.controls, label: 'Go to Controls', hint: 'tab', run: function () { go('controls', true); } },
+      { icon: AIC.bolt, label: 'Toggle maintenance mode', hint: 'action', run: function () { toggleSetting('maintenance'); } },
+      { icon: AIC.bolt, label: 'Toggle feed bot', hint: 'action', run: function () { toggleSetting('bot_enabled'); } },
+      { icon: AIC.csv, label: 'Export posts (CSV, newest 200)', hint: 'export', run: exportPostsCsv },
+      { icon: AIC.csv, label: 'Export people (CSV, newest 200)', hint: 'export', run: exportPeopleCsv },
+      { icon: AIC.csv, label: 'Export support tickets (CSV)', hint: 'export', run: exportTicketsCsv },
+      { icon: AIC.refresh, label: 'Refresh this page', hint: 'action', run: function () { go(ATAB, false); } }
+    ];
+  }
+  function openPalette() {
+    var w = $('apal'); if (!w) return;
+    PAL.open = true; PAL.sel = 0; PAL.q = '';
+    w.hidden = false;
+    var inp = $('apalinp'); if (inp) { inp.value = ''; setTimeout(function () { inp.focus(); }, 0); }
+    palRender();
+  }
+  function closePalette() { PAL.open = false; var w = $('apal'); if (w) w.hidden = true; }
+  function palRender() {
+    var list = $('apallist'); if (!list) return;
+    var q = (PAL.q || '').toLowerCase();
+    PAL.items = palActions().filter(function (a) { return !q || a.label.toLowerCase().indexOf(q) > -1; });
+    list.innerHTML = PAL.items.length ? PAL.items.map(function (a, i) {
+      return '<button type="button" class="a-pal-item" data-pi="' + i + '" aria-selected="' + (i === PAL.sel) + '">' + a.icon + '<span>' + esc(a.label) + '</span><small>' + a.hint + '</small></button>';
+    }).join('') : '<div class="a-empty"><b>No matches</b>Try another word.</div>';
+  }
+  function toggleSetting(key) {
+    rpcA('admin_state').then(function (st) {
+      var cur = ((st || {}).settings || {})[key] === 'true';
+      return rpcA('admin_set', { k: key, v: cur ? 'false' : 'true' });
+    }).then(function () { toast('Saved.'); go(ATAB, false); }).catch(aErr);
+  }
+
+  function toCsv(rows) {
+    if (!rows || !rows.length) { toast('Nothing to export yet.'); return null; }
+    var cols = [];
+    rows.forEach(function (r) { Object.keys(r || {}).forEach(function (k) { if (cols.indexOf(k) < 0) cols.push(k); }); });
+    var q = function (v) { var s = v == null ? '' : String(v); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    var out = [cols.join(',')].concat(rows.map(function (r) { return cols.map(function (c) { return q(r[c]); }).join(','); }));
+    return out.join('\r\n');
+  }
+  function download(name, text) {
+    var b = new Blob([text], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+  function stamp() { return new Date().toISOString().slice(0, 10); }
+  function exportPostsCsv() {
+    toast('Preparing CSV…');
+    rpcA('admin_posts', { p_search: null, p_kind: 'all', p_limit: 200 }).then(function (rows) { var d = toCsv(rows); if (d) download('anon-posts-' + stamp() + '.csv', d); }).catch(aErr);
+  }
+  function exportPeopleCsv() {
+    toast('Preparing CSV…');
+    rpcA('admin_users', { p_search: null, p_limit: 200 }).then(function (rows) { var d = toCsv(rows); if (d) download('anon-people-' + stamp() + '.csv', d); }).catch(aErr);
+  }
+  function exportTicketsCsv() {
+    toast('Preparing CSV…');
+    A('support_tickets?select=*&order=created_at.desc&limit=200').then(function (rows) { var d = toCsv(rows); if (d) download('anon-tickets-' + stamp() + '.csv', d); }).catch(aErr);
+  }
+
+  function openDrawer(u) {
+    var d = $('adrawer'), w = $('adw'); if (!d || !w) return;
+    var ini = esc(String(u.username || '?').slice(0, 1).toUpperCase());
+    var site = (C.SITE_URL || location.origin).replace(/\/$/, '');
+    d.innerHTML =
+      '<button class="a-iconbtn a-drawer-x" id="adx" aria-label="Close">' + AIC.x + '</button>' +
+      '<div class="a-ava">' + ini + '</div><h3>@' + esc(u.username) + '</h3>' +
+      '<p class="a-meta">Joined ' + esc(ago(u.created_at)) + '</p>' +
+      '<div class="a-bento a-bento-mini">' +
+      '<div class="a-kpi"><b>' + (u.inbox_count || 0) + '</b><span>In inbox</span></div>' +
+      '<div class="a-kpi"><b>' + (u.has_pin ? 'Yes' : 'No') + '</b><span>PIN set</span></div></div>' +
+      '<div class="a-toolbar"><a class="a-btn" href="' + esc(site + '/' + encodeURIComponent(u.username)) + '" target="_blank" rel="noopener">Open their page</a>' +
+      '<button class="a-btn danger" id="addel">Delete account</button></div>' +
+      '<p class="a-meta" style="margin-top:10px">PINs and private messages are never shown here.</p>';
+    w.hidden = false;
+    $('adx').onclick = closeDrawer;
+    $('addel').onclick = function () {
+      if (!confirm('Delete @' + u.username + '? Their username, login and Inbox are removed for good.')) return;
+      rpcA('admin_delete_user', { p_id: u.id }).then(function () { toast('Account deleted.'); closeDrawer(); loadUsers(gen); }).catch(aErr);
+    };
+  }
+  function closeDrawer() { var w = $('adw'); if (w) w.hidden = true; }
+
+  function countUp(el) {
+    var target = Number(el.getAttribute('data-n')) || 0, t0 = null, dur = 600;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = target.toLocaleString(); return; }
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * e).toLocaleString();
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function kpiTile(o) {
+    var tag = o.go ? 'button' : 'div';
+    return '<' + tag + ' class="a-kpi ' + (o.grad || '') + (o.hot ? ' hot' : '') + '"' + (o.go ? ' data-go="' + o.go + '"' : '') + '>' +
+      (o.hot ? '<span class="a-pulse" aria-hidden="true"></span>' : '') +
+      '<b' + (o.n != null ? ' data-n="' + Number(o.n) + '"' : '') + '>' + esc(o.txt != null ? o.txt : (o.n || 0)) + '</b>' +
+      '<span>' + esc(o.label) + '</span>' + (o.sub ? '<small>' + esc(o.sub) + '</small>' : '') +
+      '</' + tag + '>';
+  }
+
+  function chartSvgV2(days) {
+    var W = 640, H = 220, padL = 36, padR = 10, padT = 18, base = H - 30, maxH = base - padT, n = days.length;
+    var innerW = W - padL - padR, step = innerW / n, bw = Math.min(38, Math.round(step * 0.52));
+    var mx = Math.max(1, Math.max.apply(null, days.map(function (d) { return d.messages; })));
+    var mu = Math.max(1, Math.max.apply(null, days.map(function (d) { return d.users; })));
+    var out = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Messages and new usernames, last 7 days">' +
+      '<defs><linearGradient id="aBarG2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5C8A"/><stop offset="1" stop-color="#A855F7"/></linearGradient>' +
+      '<linearGradient id="aLineG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4F7CFF"/><stop offset="1" stop-color="#22B8CF"/></linearGradient></defs>';
+    var gy = 4, t, yy, val;
+    for (t = 0; t < gy; t++) {
+      yy = Math.round(padT + maxH * t / (gy - 1));
+      val = Math.round(mx * (1 - t / (gy - 1)));
+      out += '<line class="grid" x1="' + padL + '" y1="' + yy + '" x2="' + (W - padR) + '" y2="' + yy + '"/>' +
+        '<text class="ylab" x="' + (padL - 6) + '" y="' + (yy + 4) + '" text-anchor="end">' + val + '</text>';
+    }
+    var pts = [];
+    days.forEach(function (d, i) {
+      var h = Math.max(d.messages ? 6 : 2, Math.round(d.messages / mx * maxH));
+      var x = Math.round(padL + step * i + (step - bw) / 2), y = base - h;
+      var wd = new Date(d.day + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short' });
+      var today = i === n - 1;
+      out += '<rect class="bar" data-tip="' + esc(wd + ': ' + d.messages + ' message' + (d.messages === 1 ? '' : 's')) + '" x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="7" fill="url(#aBarG2)" opacity="' + (today ? 1 : 0.82) + '"/>' +
+        '<text x="' + (x + bw / 2) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(wd) + '</text>';
+      var uy = base - Math.max(2, Math.round(d.users / mu * maxH));
+      pts.push([Math.round(padL + step * i + step / 2), uy, d.users, wd]);
+    });
+    out += '<polyline class="a-usersline" points="' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '"/>';
+    pts.forEach(function (p) {
+      out += '<circle class="a-dot" data-tip="' + esc(p[3] + ': ' + p[2] + ' new username' + (p[2] === 1 ? '' : 's')) + '" cx="' + p[0] + '" cy="' + p[1] + '" r="4"><title>' + esc(p[2] + ' new usernames') + '</title></circle>';
+    });
+    return out + '</svg>';
+  }
+
+  function vOverview() {
+    var g = gen;
+    Promise.all([
+      rpcA('admin_state'),
+      rpcA('admin_stats').catch(function (e) { if (needsUpgrade(e)) return null; throw e; }),
+      rpcA('admin_recent').catch(function () { return []; })
+    ]).then(function (res) {
+      if (g !== gen) return;
+      var st = res[0], x = res[1], recent = res[2] || [], s = st.settings || {};
+      var on = s.bot_enabled === 'true', mt = s.maintenance === 'true', ann = (s.announcement || '').trim();
+      var html = '<h2 class="a-h">Overview <small>updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · Ctrl+K for actions</small></h2>';
+      if (!x) {
+        html += upgradeNote() +
+          '<div class="a-bento">' +
+          kpiTile({ n: st.users, label: 'Usernames', grad: 'grad-a' }) +
+          kpiTile({ n: st.messages, label: 'Messages', grad: 'grad-b' }) +
+          kpiTile({ n: st.tickets_pending || 0, label: 'Pending tickets', hot: !!st.tickets_pending, go: 'support' }) +
+          kpiTile({ n: st.bots, label: 'Bot posts', grad: 'grad-c' }) + '</div>';
+      } else {
+        setPip('posts', x.reports_open); setPip('support', x.tickets_pending);
+        var wk = x.days.reduce(function (a, d) { return a + d.messages; }, 0);
+        var wu = x.days.reduce(function (a, d) { return a + d.users; }, 0);
+        var y2 = x.days.length > 1 ? x.days[x.days.length - 2].messages : 0;
+        var delta = x.messages_today - y2;
+        html += '<div class="a-bento">' +
+          kpiTile({ n: x.users, label: 'Usernames', sub: '+' + (x.users_today || 0) + ' today', grad: 'grad-a' }) +
+          kpiTile({ n: x.messages_today, label: 'Messages today', sub: (delta >= 0 ? '+' : '') + delta + ' vs yesterday', grad: 'grad-b' }) +
+          kpiTile({ n: x.public_total, label: 'Public posts', sub: x.direct_total + ' direct · ' + x.bot_total + ' bot', grad: 'grad-c' }) +
+          kpiTile({ n: x.reactions, label: 'Reactions', grad: 'grad-a' }) +
+          kpiTile({ n: x.reports_open, label: 'Open reports', hot: !!x.reports_open, go: 'posts' }) +
+          kpiTile({ n: x.tickets_pending, label: 'Pending tickets', hot: !!x.tickets_pending, go: 'support' }) +
+          '</div>' +
+          '<div class="a-chart a-chart2"><div class="a-chart-h"><b>Activity, last 7 days</b><span>' + wk + ' messages · ' + wu + ' new usernames</span></div>' + chartSvgV2(x.days) +
+          '<div class="a-chart-foot"><span><i class="a-key a-key-bar" aria-hidden="true"></i> messages</span><span><i class="a-key a-key-line" aria-hidden="true"></i> new usernames</span></div></div>';
+      }
+      html += '<h3 class="a-sec">Quick controls</h3><div class="a-bento a-bento-2">' +
+        '<button class="a-ctl" id="qMt"><b class="a-tag ' + (mt ? 'warn' : 'ok') + '">' + (mt ? 'On' : 'Off') + '</b><span>Maintenance mode</span><small>' + (mt ? 'Visitors see the maintenance screen.' : 'App is open to everyone.') + '</small></button>' +
+        '<button class="a-ctl" id="qBot"><b class="a-tag ' + (on ? 'ok' : '') + '">' + (on ? 'Running' : 'Stopped') + '</b><span>Feed bot</span><small>' + (on ? 'Posts every ' + esc(s.bot_interval_min) + ' min · ' + st.pool + ' in pool' : 'Not posting') + '</small></button>' +
+        '<div class="a-ctl a-ctl-ann"><b class="a-tag ' + (ann ? 'info' : '') + '">' + (ann ? 'Showing' : 'None') + '</b><span>Announcement</span>' +
+        '<textarea id="qAnn" rows="2" maxlength="200" placeholder="Pin a short notice for visitors…">' + esc(ann) + '</textarea>' +
+        '<button class="a-btn" id="qAnnSave">Save announcement</button></div>' +
+        (x ? '<div class="a-ctl"><b>' + x.chat_today + '</b><span>Support Buddy replies today</span><small>Daily limit is set in Supabase (DAILY_CAP).</small></div>' : '') +
+        '</div>';
+      html += '<h3 class="a-sec">Latest public posts</h3>' + (recent.length ? '<div class="a-list">' + recent.slice(0, 5).map(postRow).join('') + '</div><button class="a-btn a-more" data-go="posts">See all posts</button>' : '<div class="a-empty"><b>Nothing posted yet</b>New public posts show up here.</div>');
+      pane().innerHTML = html;
+      [].forEach.call(pane().querySelectorAll('b[data-n]'), countUp);
+      var qm = $('qMt'); if (qm) qm.onclick = function () { toggleSetting('maintenance'); };
+      var qb = $('qBot'); if (qb) qb.onclick = function () { toggleSetting('bot_enabled'); };
+      var qa = $('qAnnSave'); if (qa) qa.onclick = function () {
+        var v = ($('qAnn').value || '').trim();
+        rpcA('admin_set', { k: 'announcement', v: v }).then(function () { toast('Announcement saved.'); go(ATAB, false); }).catch(aErr);
+      };
+      bindGo();
+    }).catch(function (e) { if (g === gen) { pane().innerHTML = '<div class="a-empty"><b>Could not load</b>' + esc(dbHint(e)) + '</div>'; aErr(e); } });
+  }
+
+  /* global events: palette, drawer backdrop, exports, chart tooltips */
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
+      if (!$('apal')) return;
+      e.preventDefault();
+      if (PAL.open) closePalette(); else openPalette();
+      return;
+    }
+    if (e.key === 'Escape') { closePalette(); closeDrawer(); return; }
+    if (!PAL.open) return;
+    if (e.target && e.target.id === 'apalinp') {
+      if (e.key === 'ArrowDown') { PAL.sel = Math.min(PAL.items.length - 1, PAL.sel + 1); palRender(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { PAL.sel = Math.max(0, PAL.sel - 1); palRender(); e.preventDefault(); }
+      else if (e.key === 'Enter') { var a = PAL.items[PAL.sel]; closePalette(); if (a) a.run(); }
+    }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'apalinp') { PAL.q = e.target.value; PAL.sel = 0; palRender(); }
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'apal') { closePalette(); return; }
+    if (e.target && e.target.id === 'adw') { closeDrawer(); return; }
+    var item = e.target.closest ? e.target.closest('.a-pal-item') : null;
+    if (item) { var a = PAL.items[Number(item.dataset.pi)]; closePalette(); if (a) a.run(); return; }
+    var t = e.target.closest ? e.target.closest('#uExport, #pExport, #tExport') : null;
+    if (!t) return;
+    if (t.id === 'uExport') exportPeopleCsv();
+    else if (t.id === 'pExport') exportPostsCsv();
+    else if (t.id === 'tExport') exportTicketsCsv();
+  });
+  var tipEl = null;
+  document.addEventListener('mouseover', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (!t) { if (tipEl) tipEl.classList.remove('show'); return; }
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'a-tip'; document.body.appendChild(tipEl); }
+    tipEl.innerHTML = '<b>' + esc(t.dataset.tip) + '</b>';
+    tipEl.classList.add('show');
+    var r = t.getBoundingClientRect();
+    tipEl.style.left = Math.min(window.innerWidth - 170, Math.max(8, r.left + r.width / 2 - 75)) + 'px';
+    tipEl.style.top = Math.max(8, r.top - 46) + 'px';
+  });
 
   adminBoot();
 })();
