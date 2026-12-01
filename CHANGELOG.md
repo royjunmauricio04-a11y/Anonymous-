@@ -1,5 +1,7 @@
 # Unreleased — 2026-12-01: Web Push notifications (v20)
 
+- Admin dashboard (v21): bagong bento Overview na may animated KPI tiles, interactive 7-day chart (messages + new usernames, may hover tooltips), quick-control tiles (maintenance/bot toggle, inline announcement editor), Ctrl+K command palette, People detail drawer, at CSV exports (Posts, People, Support tickets).
+
 - Push kahit sarado ang app: kapag may bagong direct anonymous song sa Inbox mo, may notification na galing sa server (Web Push + VAPID). Ang tap ay diretso sa Inbox. Walang laman ang payload na nagpapakilala sa sender.
 - Setup: i-run ang `sql/push-notifications.sql`; generate VAPID keys (`npx web-push generate-vapid-keys`), i-paste ang public key sa `config.js` (`VAPID_PUBLIC_KEY`); i-set ang secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, optional `VAPID_SUBJECT`; i-deploy ang `supabase/functions/send-push`. Hangga't walang VAPID key, gumagana pa rin ang lumang in-app notification behavior.
 - Settings: ang "Turn on notifications" button ay nagre-register na rin ng push subscription pagkatapos ng permission.
