@@ -2,7 +2,7 @@
    - network first, so new deploys show up right away
    - keeps a copy of every page/script/style it loads, so the app still opens with a weak or no signal
    - handles taps on notifications (opens the app) */
-var CACHE = 'anon-shell-v20-2';
+var CACHE = 'anon-shell-v20-3';
 var SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ var SHELL = [
   './style.css',
   './app.js',
   './send.js',
+  './push.js',
   './config.js',
   './card-style.js',
   './love.html',
@@ -94,6 +95,23 @@ self.addEventListener('notificationclick', function (e) {
         }
       }
       return self.clients.openWindow(target);
+    })
+  );
+});
+
+/* Web Push (v20): payloads come from the send-push edge function.
+   Format: { title, body, tag, url } - the URL points at the Inbox. */
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = {}; }
+  e.waitUntil(
+    self.registration.showNotification(d.title || 'Anonymous', {
+      body: d.body || 'You have a new anonymous song in your Inbox.',
+      icon: 'icon-192.png',
+      badge: 'icon-192.png',
+      tag: d.tag || 'anon-inbox',
+      renotify: true,
+      data: { url: d.url || './index.html#inbox' }
     })
   );
 });

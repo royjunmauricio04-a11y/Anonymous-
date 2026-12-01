@@ -483,6 +483,7 @@
       };
       return call(true);
     }).then(function () {
+      try { if (window.AnonPush && window.AnonPush.notifyDirect) window.AnonPush.notifyDirect(to, tx, pick[0], pick[1]); } catch (pe) {}
       var sent = lget(SENT, []); sent.unshift({ id: 'l' + Date.now(), to: to, key: to.toLowerCase(), type: 'direct', text: tx, song: pick[0], artist: pick[1], color: pick[2], prev: pick[3], t: Date.now() }); lset(SENT, sent.slice(0, 100));
       $('sDoneArt').innerHTML = /^https:\/\//.test(pick[2] || '') ? '<img alt="" src="' + esc(pick[2].replace('100x100', 300 + 'x' + 300)) + '">' : '';
       $('sDoneArt').hidden = !$('sDoneArt').innerHTML;

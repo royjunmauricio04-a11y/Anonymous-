@@ -2977,7 +2977,7 @@
       notifyNewInbox(n);
       if (n > 0 && 'Notification' in window && Notification.permission === 'default' && !notifAsked) {
         notifAsked = true;
-        Notification.requestPermission().catch(function () {});
+        Notification.requestPermission().then(function (p) { if (p === 'granted' && window.AnonPush && window.AnonPush.enabled) window.AnonPush.subscribe().catch(function () {}); }).catch(function () {});
       }
     });
   };
@@ -3035,7 +3035,7 @@
       else { nb.hidden = false; nt.textContent = 'Get a heads-up when a new anonymous song lands in your Inbox.'; }
     }
     notifState();
-    if (nb) nb.onclick = function () { try { Notification.requestPermission().catch(function () {}); } catch (e) {} setTimeout(notifState, 500); };
+    if (nb) nb.onclick = function () { try { Notification.requestPermission().then(function (p) { if (p === 'granted' && window.AnonPush && window.AnonPush.enabled) window.AnonPush.subscribe().catch(function () {}); }).catch(function () {}); } catch (e) {} setTimeout(notifState, 500); };
     if ($('stSupport')) $('stSupport').onclick = openSupport;
     var fba = $('fb'), stF = $('stFeedback');
     if (stF) { stF.hidden = !fba || fba.hidden; if (fba) stF.onclick = function () { fba.click(); }; }

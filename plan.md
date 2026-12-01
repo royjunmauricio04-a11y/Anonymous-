@@ -66,6 +66,16 @@ Status: implemented with optional document rendering and legacy fallback; final 
 - Lazy-loaded media, paused inactive animations, and graceful effect fallback.
 - Regression, syntax, privacy, accessibility, and backward-compatibility verification.
 
+## Phase 7 — Web Push notifications (v20)
+
+Status: implemented on `main`; production enablement requires the owner-run setup steps.
+
+- Subscription storage: `push_subscriptions` (additive migration, per-account RLS, unique endpoint).
+- Delivery: `send-push` edge function verifies the sender session, respects recipient blocks, rate-limits per sender, encrypts payloads per RFC 8291 with VAPID (RFC 8292), and removes dead endpoints.
+- Client: `push.js` subscribes only after the user enables notifications; `sw.js` renders pushes and opens the Inbox on tap; direct sends notify fire-and-forget.
+- No sender identity is included in any push payload.
+- Remaining: owner sets VAPID secrets, runs the migration, deploys the function. Reply-push is future work.
+
 ## Delivery rule
 
-Do not merge PR #8, push production changes, modify production SQL, or publish Phase 2 work without explicit authorization. Each phase should be implemented and verified incrementally on a reviewable branch.
+Deployment authorization for the studio phases and the Web Push phase was granted by the owner on 2026-12-01, and this work is now on `main`. Future merges, production SQL changes, or publishes still require explicit authorization, and each phase should be implemented and verified incrementally on a reviewable branch.

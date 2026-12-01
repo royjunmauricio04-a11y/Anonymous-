@@ -23,6 +23,7 @@ Patakbuhin sa **Supabase > SQL Editor**, isang beses lang, sunod-sunod:
 17. `chat-rate-limit.sql` — **v17.4: shared rate limit ng Support Buddy** (database-backed, may auto-cleanup). I-run kasama ng bagong Edge Function deploy. Safe i-run ulit.
 18. `reaction-privacy-hardening.sql` — alisin ang direct SELECT sa raw reaction rows (may auth ID, emoji, at timestamp); public feed counts ay patuloy na dumadaan sa `reaction_counts` RPC. Safe i-run ulit; walang data na binubura.
 19. `public-card-media.sql` — hiwalay na private bucket para sa photos na sadyang ikinakabit sa public Browse cards, may public-read check lang pagkatapos mailathala ang post, at per-post gradient presets. Patakbuhin lamang pagkatapos ng steps 6, 15, at 16; hindi nito binabago ang private `msg-pics` access.
+20. `push-notifications.sql` — **v20: Web Push notifications**: `push_subscriptions` table na may per-account RLS. I-run kasama ng bagong `send-push` Edge Function deploy at VAPID secrets (tingnan ang README). Safe i-run ulit.
 
 > **v17.4:** i-run ulit din ang `love-sites.sql`, `setup.sql`, at `safety-upgrade.sql` — may bagong server-side field validation, https-only song URLs, reply caps, per-device ticket limits, at server-side view dedupe.
 

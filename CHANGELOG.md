@@ -1,3 +1,14 @@
+# Unreleased — 2026-12-01: Web Push notifications (v20)
+
+- Push kahit sarado ang app: kapag may bagong direct anonymous song sa Inbox mo, may notification na galing sa server (Web Push + VAPID). Ang tap ay diretso sa Inbox. Walang laman ang payload na nagpapakilala sa sender.
+- Setup: i-run ang `sql/push-notifications.sql`; generate VAPID keys (`npx web-push generate-vapid-keys`), i-paste ang public key sa `config.js` (`VAPID_PUBLIC_KEY`); i-set ang secrets `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, optional `VAPID_SUBJECT`; i-deploy ang `supabase/functions/send-push`. Hangga't walang VAPID key, gumagana pa rin ang lumang in-app notification behavior.
+- Settings: ang "Turn on notifications" button ay nagre-register na rin ng push subscription pagkatapos ng permission.
+- Sender side: direct sends trigger the push (fire-and-forget). The edge function verifies the sender session, respects blocks, rate-limits per sender (30/10 min), and cleans dead endpoints (404/410).
+- Privacy: bagong `push_subscriptions` table na may per-account RLS; endpoint unique; subscriptions ay nakikita lang ng may-ari.
+- sw.js: bagong `push` handler; cache bumped to `anon-shell-v20-3`.
+- Docs: TODO/plan refreshed — PR #8 merged, Studio phases 1–6 all in main, document persistence implemented with `sql/love-studio-v3.sql` (owner step: i-run ito sa Supabase para gumana ang persisted multi-page publishing).
+
+---
 # Unreleased — 2026-11-16: Per-post card looks, Browse photos, and Love Letter polish
 
 - Main composer: choose the saved, recipient, original, or one of six preset card looks; preview the post; optionally attach a compressed JPEG to a public Browse post. The upload bucket stays private, and signed reads are allowed only after the image is attached to a public message. Direct-message photos and voice remain private.

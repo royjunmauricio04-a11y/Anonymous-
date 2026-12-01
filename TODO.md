@@ -1,41 +1,27 @@
-# Love Letter Studio TODO — Phase 1–6
+# Anonymous — Platform TODO
 
-## Phase 1 — Studio foundation
+## Love Letter Studio — Phases 1–6 (all in `main`)
 
-- [x] PR #8 foundation exists at commit `15a2ed7`: responsive studio workspace, stationery preview, five-step tools, preview dialog, bounded undo/redo, account-scoped 14-day local draft recovery, quiz-answer exclusion, privacy disclosure, and preserved existing RPC/recipient behavior.
-- [ ] Merge PR #8 only after explicit approval and final review.
+- [x] Phase 1: PR #8 foundation merged into `main` (2026-11-18): responsive studio workspace, stationery preview, five-step tools, preview dialog, bounded undo/redo, account-scoped 14-day local draft recovery, quiz-answer exclusion, preserved RPC/recipient behavior.
+- [x] Phase 2: selectable text/image/shape/sticker/decoration objects with drag, resize, rotate, align, lock, visibility, duplicate, delete, z-order; keyboard + touch controls; lightweight DOM canvas.
+- [x] Server-side document persistence implemented: publishing goes through `create_love_site_with_document` / `update_love_site_with_document` (additive `sql/love-studio-v3.sql`), with automatic legacy-RPC fallback while the migration is not applied yet.
+- [x] Phase 3: multi-page letters with add/delete/duplicate/reorder, thumbnails, per-page backgrounds/durations/transitions, legacy conversion.
+- [x] Phase 4: multiple text objects, HTTPS image objects, shapes/stickers/decorations/backgrounds/presets. (Authenticated media upload for studio objects remains a future storage task.)
+- [x] Phase 5: page timeline, transitions, looping playback, HTTPS audio preview, reduced-motion handling.
+- [x] Phase 6: recipient multi-page rendering, mobile optimization, Performance/Balanced/Quality modes, regression + syntax + privacy checks.
+- [ ] Production step (owner action): run `sql/love-studio-v3.sql` in Supabase > SQL Editor. Until then, multi-page publishing keeps using the legacy scalar RPCs and extra pages stay on the creator's device.
 
-## Phase 2 — Visual canvas and object editing
+## Phase 7 — Web Push notifications (v20)
 
-- [x] Add selectable text, image, shape, sticker, and decoration objects.
-- [x] Support drag, resize, rotate, position, align, lock, visibility, duplicate, delete, and z-order operations.
-- [x] Support keyboard and touch controls with accessible selection states.
-- [x] Keep the first canvas implementation lightweight and performance-safe.
-- [ ] Decide and implement server-side document persistence before Phase 3 multi-page publishing.
+- [x] `sql/push-notifications.sql`: `push_subscriptions` table with per-account RLS, unique endpoint, safe to re-run.
+- [x] `supabase/functions/send-push`: verifies the sender's session, respects blocks, rate-limits per sender (30/10 min), encrypts payloads (RFC 8291 aes128gcm + VAPID ES256), deletes dead (404/410) endpoints, never exposes the sender identity.
+- [x] `push.js`: subscribe/unsubscribe/status helpers on the app's own session store; subscribes only after the user turns notifications on.
+- [x] `sw.js`: `push` event handler; taps open the Inbox; cache bumped to `anon-shell-v20-3`.
+- [x] Settings: the existing "Turn on notifications" button now also registers the push subscription.
+- [x] Direct sends trigger the recipient's push (fire-and-forget).
+- [ ] Production steps (owner action): generate VAPID keys (`npx web-push generate-vapid-keys`), paste the public key into `config.js` (`VAPID_PUBLIC_KEY`), set secrets `VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` (+ optional `VAPID_SUBJECT`) in Supabase, run `sql/push-notifications.sql`, and deploy `supabase/functions/send-push`.
+- [ ] Reply-push: also notify on anonymous replies to a message (needs parent-sender resolution server-side).
 
-## Phase 3 — Multi-page letters
+## Cleanup
 
-- [x] Add, delete, duplicate, and reorder pages with thumbnails.
-- [x] Give pages independent backgrounds, objects, durations, and transitions.
-- [x] Convert legacy single-page letters without breaking existing saved data through the editor's default page model.
-
-## Phase 4 — Text, media, backgrounds, and assets
-
-- [x] Add multiple editable text objects with position, rotation, opacity, color, and basic object controls.
-- [x] Add HTTPS image-object placement, resizing, and positioning; authenticated media-upload storage remains a separate future storage task.
-- [x] Add shapes, stickers, decorations, backgrounds, and reusable local presets.
-
-## Phase 5 — Timeline, animation, transitions, and audio
-
-- [x] Add a page timeline with duration, transition, play, stop, and page sequencing controls.
-- [x] Implement fade, slide, zoom, none, looping page playback, and reduced-motion/performance handling.
-- [x] Add HTTPS audio preview, play/stop, volume, and looping while respecting autoplay restrictions.
-
-## Phase 6 — Recipient, mobile, performance, and hardening
-
-- [x] Render optional multi-page documents on the recipient route while preserving legacy letters and hiding editor tools.
-- [x] Optimize the active-page path for mobile with reduced-motion handling, lightweight DOM objects, and graceful scalar fallback.
-- [x] Add Performance, Balanced, and Quality modes in the editor runtime.
-- [x] Run syntax, regression, accessibility, privacy, and backward-compatibility checks.
-- [ ] Review and apply `sql/love-studio-v3.sql` before enabling persisted multi-page publishing in production.
-- [ ] Do not merge, deploy, modify production SQL, or publish without explicit authorization.
+- [x] TODO/plan refreshed against `main`: PR #8 is merged and the editable-templates branch work (mobile Studio improvements, editable full-page frame, template prompt) is already in `main` history.
