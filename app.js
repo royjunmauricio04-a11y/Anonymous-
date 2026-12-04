@@ -1455,6 +1455,7 @@
     var ids = feedAll.filter(function (m) { return isUuid(m.id); }).map(function (m) { return m.id; });
     function go() {
       show($('feed'), sortedFeed(feedAll), feedQ ? 'No notes match “' + esc(feedQ) + '”. Try another word.' : 'No messages yet. Be the brave one — send the first song &#127925;', false);
+      if (isLoveLetterSearch(feedQ)) $('feed').insertAdjacentHTML('afterbegin', loveLetterDiscoveryHtml());
       injectFeedAds();
       drawTrending();
       if (feedMore) {
@@ -1541,6 +1542,16 @@
       if (g === feedGen && q === feedQ) $('feed').innerHTML = '<div class="empty">' + esc(dbHint(e)) + '</div>';
     });
   }
+  function isLoveLetterSearch(q) {
+    return /love\s*(?:letter|site)|secret\s*letter/i.test(String(q || ''));
+  }
+  function loveLetterDiscoveryHtml() {
+    return '<article class="discover-card" aria-label="Love Letter Creator">' +
+      '<div class="discover-icon" aria-hidden="true">💌</div>' +
+      '<div class="discover-copy"><b>Love Letter Creator</b><span>Design a private letter with a song, quiz, and secret link.</span></div>' +
+      '<a class="btn discover-action" href="love-create.html">Open</a>' +
+      '</article>';
+  }
   $('bq').oninput = function () { clearTimeout(bqT); bqT = setTimeout(runSearch, 350); };
   $('bsort').onclick = function (e) {
     var b = e.target.closest('button[data-s]'); if (!b) return;
@@ -1590,10 +1601,7 @@
     var u = fillLinkBox();
     if (!u) return;
     initProfile();
-    try {  /* v17.3: bukas na sa LAHAT ng naka-login ang Love Letter Creator (dating owner-only BETA) */
-      var lcSec = $('loveCreatorSection');
-      if (lcSec) lcSec.hidden = !profile;
-    } catch (e) {}
+    /* Love Letter Creator is intentionally discoverable through Browse search, not a Profile card. */
     loadPremium();
     profileUI(lastInbox);
     loadProfile().then(function () {
