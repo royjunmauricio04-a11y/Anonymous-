@@ -197,30 +197,33 @@
   var CARDMODE = 'id', NOUSECARD = false, NOCARDPRESET = false, cardStore = {}, cardBusy = {};
   var STYLEMODE = 'on';
   var VOICEMODE = 'on';
+  var FROMNAMEMODE = 'on';
   function fromRow(r) {
-    return { id: r.id, to: r.to_name, key: r.to_key, type: r.delivery_type || 'direct', text: r.body, song: r.song, artist: r.artist, color: r.art || '', prev: r.preview || '', bot: !!r.is_bot, card: r.card || null, cardId: r.card_id || null, parent: r.parent_id || null, open_style: r.open_style || '', image: r.image_url || '', voice: r.voice_url || '', opened: r.opened_at || '', t: Date.parse(r.created_at) || 0, ts: r.created_at || '' };
+    return { id: r.id, to: r.to_name, key: r.to_key, type: r.delivery_type || 'direct', text: r.body, song: r.song, artist: r.artist, fromName: r.from_name || '', color: r.art || '', prev: r.preview || '', bot: !!r.is_bot, card: r.card || null, cardId: r.card_id || null, parent: r.parent_id || null, open_style: r.open_style || '', image: r.image_url || '', voice: r.voice_url || '', opened: r.opened_at || '', t: Date.parse(r.created_at) || 0, ts: r.created_at || '' };
   }
-  function matchQ(m, q) {
+  function matchQ(m, q, field) {
     q = String(q || '').toLowerCase(); if (!q) return true;
+    if (field === 'name') return String(m.to).toLowerCase().indexOf(q) > -1;
     return (String(m.to) + ' ' + m.text + ' ' + m.song + ' ' + m.artist).toLowerCase().indexOf(q) > -1;
   }
-  function fetchMsgs(key, before, search) {
+  function fetchMsgs(key, before, search, searchField) {
     key = key ? String(key).trim().toLowerCase() : '';
     if (!REMOTE) {
-      return Promise.resolve(lget(LS, []).filter(function (m) { return key ? (m.type !== 'public' && String(m.key).toLowerCase() === key) : m.type === 'public'; }).filter(function (m) { return matchQ(m, search); }));
+      return Promise.resolve(lget(LS, []).filter(function (m) { return key ? (m.type !== 'public' && String(m.key).toLowerCase() === key) : m.type === 'public'; }).filter(function (m) { return matchQ(m, search, searchField); }));
     }
-    var q = 'messages?select=id,to_name,to_key,delivery_type,body,song,artist,art,preview,is_bot,parent_id,created_at' + (CARDMODE === 'id' ? ',card_id' : CARDMODE === 'inline' ? ',card' : '') + (STYLEMODE === 'on' ? ',open_style,image_url' : '') + (VOICEMODE === 'on' ? ',voice_url,opened_at' : '') + '&order=created_at.desc&limit=' + (key ? 100 : 50);
+    var q = 'messages?select=id,to_name,to_key,delivery_type,body,song,artist,art,preview,is_bot,parent_id,created_at' + (FROMNAMEMODE === 'on' ? ',from_name' : '') + (CARDMODE === 'id' ? ',card_id' : CARDMODE === 'inline' ? ',card' : '') + (STYLEMODE === 'on' ? ',open_style,image_url' : '') + (VOICEMODE === 'on' ? ',voice_url,opened_at' : '') + '&order=created_at.desc&limit=' + (key ? 100 : 50);
     /* Inbox: the database only ever returns direct messages addressed to the signed-in account */
     q += key ? '&delivery_type=eq.direct' : '&delivery_type=eq.public';
     if (before) q += '&created_at=lt.' + encodeURIComponent(before);
     var sq = search ? String(search).replace(/[(),*%\\"]/g, ' ').replace(/\s+/g, ' ').trim() : '';
-    if (sq) { var pat = '*' + sq + '*'; q += '&or=' + encodeURIComponent('(to_name.ilike.' + pat + ',body.ilike.' + pat + ',song.ilike.' + pat + ',artist.ilike.' + pat + ')'); }
+    if (sq) { var pat = '*' + sq + '*'; q += searchField === 'name' ? '&to_name=ilike.' + encodeURIComponent(pat) : '&or=' + encodeURIComponent('(to_name.ilike.' + pat + ',body.ilike.' + pat + ',song.ilike.' + pat + ',artist.ilike.' + pat + ')'); }
     return api(q).then(function (rows) { return rows.map(fromRow); }).catch(function (e) {
       var t = String((e && e.text) || '');
-      if (CARDMODE === 'id' && /card_id/.test(t)) { CARDMODE = 'inline'; try { console.warn('[anonymous] messages.card_id is missing: run card-share-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search); }
-      if (CARDMODE === 'inline' && /card/.test(t) && /column|42703|PGRST204/.test(t)) { CARDMODE = 'none'; try { console.warn('[anonymous] messages.card is missing: run profile-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search); }
-      if (STYLEMODE === 'on' && /open_style|image_url/.test(t)) { STYLEMODE = 'off'; try { console.warn('[anonymous] messages.open_style is missing: run open-style-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search); }
-      if (VOICEMODE === 'on' && /voice_url|opened_at/.test(t)) { VOICEMODE = 'off'; try { console.warn('[anonymous] messages.voice_url is missing: run deep-features.sql'); } catch (x) {} return fetchMsgs(key, before, search); }
+      if (CARDMODE === 'id' && /card_id/.test(t)) { CARDMODE = 'inline'; try { console.warn('[anonymous] messages.card_id is missing: run card-share-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search, searchField); }
+      if (CARDMODE === 'inline' && /card/.test(t) && /column|42703|PGRST204/.test(t)) { CARDMODE = 'none'; try { console.warn('[anonymous] messages.card is missing: run profile-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search, searchField); }
+      if (STYLEMODE === 'on' && /open_style|image_url/.test(t)) { STYLEMODE = 'off'; try { console.warn('[anonymous] messages.open_style is missing: run open-style-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search, searchField); }
+      if (VOICEMODE === 'on' && /voice_url|opened_at/.test(t)) { VOICEMODE = 'off'; try { console.warn('[anonymous] messages.voice_url is missing: run deep-features.sql'); } catch (x) {} return fetchMsgs(key, before, search, searchField); }
+      if (FROMNAMEMODE === 'on' && /from_name/.test(t)) { FROMNAMEMODE = 'off'; try { console.warn('[anonymous] messages.from_name is missing: run from-name-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search, searchField); }
       throw e;
     });
   }
@@ -237,6 +240,7 @@
       p_preview: m.prev
     };
     if (m.image) payload.p_image = m.image;
+    if (FROMNAMEMODE === 'on') payload.p_from_name = m.type === 'public' ? (m.fromName || null) : null;
     if (m.cardPreset && !NOCARDPRESET) payload.p_card_preset = m.cardPreset;
     /* always send p_parent_id: only the 9-argument send_message can match, so PostgREST never answers HTTP 300 */
     payload.p_parent_id = m.parent || null;
@@ -247,6 +251,7 @@
       if (!NOUSECARD) p.p_use_card = useCard;
       if (!NOCARDPRESET && m.cardPreset) p.p_card_preset = m.cardPreset;
       return rpc('send_message', p).catch(function (e) {
+        if (m.fromName && FROMNAMEMODE === 'on' && e && (e.status === 404 || e.status === 300 || /PGRST20|function|from_name/i.test(String((e.text || '') + (e.msg || '') + (e.message || ''))))) { FROMNAMEMODE = 'off'; delete payload.p_from_name; return call(); }
         if (!NOCARDPRESET && m.cardPreset && e && (e.status === 404 || e.status === 300 || /PGRST202|function/i.test(String((e.text || '') + (e.msg || ''))))) {
           NOCARDPRESET = true; m.cardPreset = null; delete payload.p_card_preset; return call();
         }
@@ -1120,7 +1125,7 @@
 
   $('backMain').onclick = function () { location.hash = ''; tab('home'); };
   $('send').onclick = function () {
-    var to = $('to').value.trim(), tx = $('text').value.trim(), m = $('msg');
+    var to = $('to').value.trim(), tx = $('text').value.trim(), fromName = $('from').value.trim(), m = $('msg');
     var direct = !!(location.hash.match(/(?:^#|&)to=/));
     if (!profile) { showGate(); return; }
     if (!pick && $('q').value.trim()) { var t = $('q').value.trim().split(' - '); pick = [t[0], t[1] || 'Unknown artist', '#999', '']; }
@@ -1150,7 +1155,7 @@
     var miss = !to ? (direct ? 'The personal link is missing its recipient.' : 'Add a name or nickname for the public post.') : !tx ? 'Write a message.' : !pick ? 'Pick a song from the list, or type one and press Send.' : '';
     if (miss) { m.className = 'msg err'; m.textContent = miss; return; }
     if (postPhotoData && direct) { m.className = 'msg err'; m.textContent = 'Photo attachments are only available on public Browse posts.'; return; }
-    var o = { id: 'l' + Date.now(), to: to, key: direct ? norm(to) : 'public', type: direct ? 'direct' : 'public', text: tx, song: pick[0], artist: pick[1], color: pick[2], prev: pick[3] || '', t: Date.now() };
+    var o = { id: 'l' + Date.now(), to: to, key: direct ? norm(to) : 'public', type: direct ? 'direct' : 'public', text: tx, song: pick[0], artist: pick[1], fromName: direct ? '' : fromName, color: pick[2], prev: pick[3] || '', t: Date.now() };
     if (!direct) { o.cardPreset = postStyleChoice === 'mine' || postStyleChoice === 'recipient' ? null : postStyleChoice; o.useCard = postStyleChoice === 'mine'; }
     if (replyParent) o.parent = replyParent;
     $('send').disabled = true;
@@ -1161,7 +1166,7 @@
       m.className = 'msg ok-pop';
       m.textContent = direct ? 'Sent anonymously. Only the owner of that personal link can see it in their Inbox.' : 'Posted anonymously to Browse. The named person will not receive an Inbox message.';
       if (postPhotoData) clearPostPhoto();
-      $('to').value = direct ? $('to').value : ''; $('text').value = ''; pick = null; $('picked').innerHTML = ''; $('q').hidden = false;
+      $('to').value = direct ? $('to').value : ''; $('from').value = ''; $('text').value = ''; pick = null; $('picked').innerHTML = ''; $('q').hidden = false;
       drawSubPv();
       replyParent = null; replyPrivate = false; syncPostOptionsVisibility(); lastSent = o; clearDraft(); updCount(); $('text').placeholder = TEXT_PH;
       $('sentActions').hidden = false; $('seeBrowse').hidden = direct;
@@ -1323,7 +1328,7 @@
         : '<div class="card-photo-wrap"><img class="card-photo" alt="Photo attached to this public post" loading="lazy" style="display:none" data-mediabucket="public-card-pics" data-mediapath="' + esc(m.image) + '"></div>';
     }
     return '<div class="card' + (isNew ? ' new' : '') + animClass + llClass + '" data-id="' + esc(m.id) + '" role="button" tabindex="0" aria-label="Open message to ' + esc(m.to) + '">' +
-      '<div class="top"><div class="thead"><span class="to">To: ' + esc(m.to) + '</span><span class="stamp' + (m.bot ? ' bot' : '') + '">' + (m.ex ? 'Sample' : m.bot ? '&#129302; Bot' : m.parent ? 'Reply' : 'From: ???') + '</span>' + (m.open_style ? '<span class="osbadge" title="Special open style">💌</span>' : '') + postTimeMarkup(m) + '</div><p class="hand clip">' + esc(m.text) + '</p></div>' +
+      '<div class="top"><div class="thead"><span class="to">To: ' + esc(m.to) + '</span><span class="stamp' + (m.bot ? ' bot' : '') + '">' + (m.ex ? 'Sample' : m.bot ? '&#129302; Bot' : m.parent ? 'Reply' : 'From: ' + (m.fromName ? esc(m.fromName) : '???')) + '</span>' + (m.open_style ? '<span class="osbadge" title="Special open style">💌</span>' : '') + postTimeMarkup(m) + '</div><p class="hand clip">' + esc(m.text) + '</p></div>' +
       photo + '<div class="song">' + art(m.color, m.song + ' ' + m.artist) + '<span><b>' + esc(m.song) + '</b><span>' + esc(m.artist) + '</span></span>' + pbtn(m, '') + '</div>' +
       reactBar(m) + '</div>';
   }
@@ -1469,7 +1474,7 @@
     var last = feedAll[feedAll.length - 1]; if (!last || !last.ts) return;
     var b = $('feedMore'); b.disabled = true; b.textContent = 'Loading...';
     var g = ++feedGen, q = feedQ;
-    fetchMsgs('', last.ts, q).then(function (a) {
+    fetchMsgs('', last.ts, q, 'name').then(function (a) {
       if (g !== feedGen || q !== feedQ) return;
       var have = {}; feedAll.forEach(function (m) { have[m.id] = 1; });
       feedAll = feedAll.concat(a.filter(function (m) { return !have[m.id]; }));
@@ -1504,25 +1509,8 @@
     p.textContent = (n > 1 ? n + ' new notes' : 'New note') + ' \u2191'; p.hidden = false;
   }
   function loadFeed(force) {
-    if (feedQ) return;            /* searching: do not replace the results */
-    if (feedExpanded && !force) return;   /* the person loaded older messages: keep their place */
-    if (!feedReady) $('feed').innerHTML = skel(3);
-    var g = ++feedGen;
-    fetchMsgs('').then(function (a) {
-      if (g !== feedGen || feedQ) return;
-      var top = a[0] && a[0].id;
-      if (feedReady && top === feedTop && !force) return;
-      /* someone is reading or listening: do not yank the list away, offer a pill instead */
-      if (feedReady && !force && (window.scrollY > 240 || pb)) {
-        feedPending = a; var known = {}; feedAll.forEach(function (m) { known[m.id] = 1; });
-        showPill(a.filter(function (m) { return !known[m.id]; }).length); return;
-      }
-      feedPending = null; if ($('newPill')) $('newPill').hidden = true; applyFeed(a);
-    }).catch(function (e) {
-      if (g !== feedGen || feedQ || feedReady) return;
-      $('feed').innerHTML = '<div class="empty">' + esc(dbHint(e)) + '<br><button type="button" class="btn ghost small" id="feedRetry" style="margin-top:12px">Try again</button><small style="display:block;margin-top:8px;opacity:.7">' + esc(errInfo(e)) + '</small></div>';
-      $('feedRetry').onclick = function () { loadFeed(true); };
-    });
+    if (!feedQ) { showBrowseSearchPrompt(); return; } /* public posts are revealed only after a nickname search */
+    /* Search results are loaded only by runSearch; background refresh never reveals all posts. */
   }
   $('newPill').onclick = function () {
     $('newPill').hidden = true;
@@ -1532,14 +1520,18 @@
   function runSearch() {
     var q = $('bq').value.trim(); feedQ = q; feedPending = null; $('newPill').hidden = true;
     var g = ++feedGen;
-    if (!q) { feedExpanded = false; feedReady = false; loadFeed(true); return; }
+    if (!q) { feedExpanded = false; feedReady = false; showBrowseSearchPrompt(); return; }
     $('feed').innerHTML = skel(2);
-    fetchMsgs('', null, q).then(function (a) {
+    fetchMsgs('', null, q, 'name').then(function (a) {
       if (g !== feedGen || q !== feedQ) return;
       feedAll = a; feedMore = REMOTE && a.length >= 50; paintFeed();
     }).catch(function (e) {
       if (g === feedGen && q === feedQ) $('feed').innerHTML = '<div class="empty">' + esc(dbHint(e)) + '</div>';
     });
+  }
+  function showBrowseSearchPrompt() {
+    if (!$('feed')) return;
+    $('feed').innerHTML = '<div class="browse-search-prompt"><b>Search a nickname to find posts</b><span>Public posts stay hidden until you look for someone.</span></div>';
   }
   $('bq').oninput = function () { clearTimeout(bqT); bqT = setTimeout(runSearch, 350); };
   $('bsort').onclick = function (e) {
@@ -1649,6 +1641,8 @@
     var hidden = !!location.hash.match(/(?:^#|&)to=/) || !!replyPrivate;
     if (hidden && postPhotoData) clearPostPhoto();
     options.hidden = hidden;
+    if ($('fromWrap')) $('fromWrap').hidden = hidden;
+    if (hidden && $('from')) $('from').value = '';
   }
   function drawSubPv() {
     var w = $('subPv'); if (!w || !window.CardStyle) return;

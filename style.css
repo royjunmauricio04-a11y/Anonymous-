@@ -187,6 +187,20 @@ body.lp{background:var(--accent)}
 .lp-song .sub{margin:4px 0 10px}
 .lp-song input{border-radius:999px;padding-left:18px;background:var(--surface);border-color:transparent}
 .lp-song input:focus{background:var(--bg);border-color:var(--text)}
+.lp-prompts{scrollbar-width:none;padding-bottom:8px}.lp-prompts::-webkit-scrollbar{display:none}
+.lp-prompts button{box-shadow:0 3px 10px rgba(30,20,22,.06);transition:transform .16s ease,background .16s ease,border-color .16s ease}.lp-prompts button:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border));transform:translateY(-1px)}
+.lp-style{margin-top:18px;padding:13px;border:1px solid color-mix(in srgb,var(--border) 75%,var(--accent));border-radius:18px;background:color-mix(in srgb,var(--surface) 72%,transparent)}
+.lp-style .btn.full{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;min-height:50px;padding:12px 15px;border-radius:14px;border-color:var(--border);background:var(--bg);color:var(--text);box-shadow:0 4px 12px rgba(30,20,22,.06)}
+.lp-style .btn.full:hover{border-color:var(--accent);transform:translateY(-1px)}
+.lp-style .btn.full b{color:var(--accent);font-weight:800}
+.lp-style #picBtn,.lp-style #voiceBtn{justify-content:flex-start;margin-top:9px!important;background:transparent;box-shadow:none}
+.lp-style #picBtn:hover,.lp-style #voiceBtn:hover{background:var(--bg)}
+.lp-send{min-height:56px;font-size:1rem;font-weight:800;letter-spacing:.01em;box-shadow:0 10px 22px color-mix(in srgb,var(--accent) 25%,transparent)}
+.optional{font-size:.75rem;font-weight:500;color:var(--muted)}
+#fromWrap{margin-top:14px;padding:12px 13px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+#fromWrap label{margin:0 0 6px}#fromWrap input{background:var(--bg);border-radius:10px;padding:10px 12px}#fromWrap .from-hint{margin:6px 0 0;font-size:.75rem;line-height:1.35}
+.browse-search-prompt{text-align:center;margin:18px 0;padding:30px 18px;border:1px dashed var(--border);border-radius:18px;background:var(--surface);color:var(--muted)}
+.browse-search-prompt b,.browse-search-prompt span{display:block}.browse-search-prompt b{color:var(--text);font-size:.94rem}.browse-search-prompt span{margin-top:5px;font-size:.8rem}
 .lp-pick{
   display:flex;gap:12px;align-items:center;
   background:var(--surface);border:1px solid var(--border);
@@ -646,6 +660,12 @@ body.lp{background:#E5334B linear-gradient(165deg,#F0475F 0%,#E5334B 44%,#C9243E
 .lp-send{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 14px 26px -12px rgba(229,51,75,.7);font-weight:700}
 .lp-send:active{transform:scale(.985)}
 .lp-send:disabled{opacity:.7}
+.lp-style{padding:14px;background:color-mix(in srgb,var(--surface) 82%,transparent);border-color:rgba(229,51,75,.2)}
+.lp-style .btn.full{font-size:.82rem;box-shadow:0 5px 14px rgba(30,20,22,.08)}
+.lp-style #picBtn,.lp-style #voiceBtn{border-style:dashed;font-weight:700}
+.lp-style #picBtn:active,.lp-style #voiceBtn:active{transform:translateY(1px)}
+.lp-style .os-grid{margin-top:12px}
+.lp-send{min-height:58px;font-size:1rem;letter-spacing:.01em}
 
 body.lp .lp-center{background:transparent;color:#fff;min-height:100vh}
 body.lp .lp-center .sub,body.lp .lp-center .empty{color:rgba(255,255,255,.9)}

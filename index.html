@@ -104,6 +104,7 @@
 <section id="submit" hidden><div id="directHead" hidden class="box"><h2 class="headline" id="directTitle">Send an anonymous message</h2><p class="sub">Your identity will stay hidden from the recipient.</p><button class="link" id="backMain" type="button">Back to main page</button></div><div class="warn" id="warn">Messages cannot be deleted once posted. Check before you send.</div>
 <div class="box">
  <label for="to" id="toLabel">Name or nickname (public post)</label><input id="to" maxlength="40" placeholder="Who is this message about?" autocomplete="off"><p class="sub" id="sendHint">This appears anonymously in Browse. It will not go to anyone’s Inbox.</p>
+ <div id="fromWrap"><label for="from">From name <span class="optional">(optional)</span></label><input id="from" maxlength="40" placeholder="Give them a hint, or leave blank" autocomplete="off"><p class="sub from-hint">Only shown on the public post as a clue. Leave blank to keep “From: ???”.</p></div>
  <label id="startLabel">Need a starter?</label><div class="chips scrollrow" id="promptChips" role="group" aria-labelledby="startLabel"></div>
  <label for="text">Message</label><textarea id="text" maxlength="5000" placeholder="Write it here. Your name stays hidden."></textarea><div class="count" id="count" aria-live="off"></div>
  <label for="q">Song</label>
@@ -135,7 +136,7 @@
 </div></section>
 
 <section id="browse" hidden>
- <div class="bsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="bq" type="search" enterkeyhint="search" placeholder="Search a name, a word or a song" autocomplete="off" aria-label="Search notes"></div>
+ <div class="bsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="bq" type="search" enterkeyhint="search" placeholder="Search a nickname to find posts" autocomplete="off" aria-label="Search a nickname to find posts"></div>
  <div class="bsort" id="bsort" role="group" aria-label="Order"><button type="button" data-s="new" aria-pressed="true">Latest</button><button type="button" data-s="hot" aria-pressed="false">Most loved</button><button type="button" class="rf" id="bRefresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
  <button type="button" class="new-pill" id="newPill" hidden></button>
  <div id="feed"></div>
