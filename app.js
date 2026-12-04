@@ -483,197 +483,8 @@
     return userAnimations.active_template.animation_type || activeAnimation;
   }
   
-  /* ---------- Love Letter System ---------- */
-  var userLoveLetters = null, llBusy = false, activeLoveLetter = null;
-  
-  // Love letter templates
-  var LOVE_LETTER_TEMPLATES = [
-    { id: 'classic', name: 'Classic', description: 'Traditional red love letter', bgColor: '#FFF0F5', textColor: '#8B0000', borderColor: '#DC143C', sealColor: '#FF6B6B', sealIcon: '❤️', isPremium: false, icon: '❤️' },
-    { id: 'pink_rose', name: 'Pink Rose', description: 'Soft pink with rose', bgColor: '#FFE4E1', textColor: '#DB7093', borderColor: '#FF69B4', sealColor: '#FF1493', sealIcon: '🌹', isPremium: false, icon: '🌹' },
-    { id: 'golden', name: 'Golden', description: 'Elegant gold on cream', bgColor: '#FFF8DC', textColor: '#8B4513', borderColor: '#FFD700', sealColor: '#FFA500', sealIcon: '💍', isPremium: false, icon: '💍' },
-    { id: 'purple', name: 'Purple', description: 'Deep purple passion', bgColor: '#F0E6FF', textColor: '#4B0082', borderColor: '#800080', sealColor: '#9370DB', sealIcon: '💜', isPremium: false, icon: '💜' },
-    { id: 'blue', name: 'Blue', description: 'Cool blue romance', bgColor: '#E6F2FF', textColor: '#1E90FF', borderColor: '#4169E1', sealColor: '#6495ED', sealIcon: '💙', isPremium: false, icon: '💙' },
-    { id: 'vintage', name: 'Vintage', description: 'Ancient parchment', bgColor: '#F5F5DC', textColor: '#8B4513', borderColor: '#A0522D', sealColor: '#D2691E', sealIcon: '📜', isPremium: false, icon: '📜' },
-    { id: 'sunset', name: 'Sunset', description: 'Warm sunset colors', bgColor: '#FFE4B5', textColor: '#FF4500', borderColor: '#FF8C00', sealColor: '#FFD700', sealIcon: '🌅', isPremium: false, icon: '🌅' },
-    { id: 'moonlight', name: 'Moonlight', description: 'Cool moonlight', bgColor: '#F0F8FF', textColor: '#708090', borderColor: '#2F4F4F', sealColor: '#A9A9A9', sealIcon: '🌙', isPremium: false, icon: '🌙' },
-    { id: 'royal', name: 'Royal', description: 'Regal purple & gold', bgColor: '#F8F0FF', textColor: '#4B0082', borderColor: '#9400D3', sealColor: '#FFD700', sealIcon: '👑', isPremium: true, icon: '👑' },
-    { id: 'diamond', name: 'Diamond', description: 'Sparkling diamond', bgColor: '#FFFFFF', textColor: '#000000', borderColor: '#C0C0C0', sealColor: '#FFFFFF', sealIcon: '✨', isPremium: true, icon: '✨' },
-    { id: 'eternal', name: 'Eternal', description: 'Timeless black & gold', bgColor: '#000000', textColor: '#FFD700', borderColor: '#FFD700', sealColor: '#FFD700', sealIcon: '∞', isPremium: true, icon: '∞' },
-    { id: 'secret', name: 'Secret', description: 'Mysterious dark', bgColor: '#1A1A2E', textColor: '#E94560', borderColor: '#16213E', sealColor: '#E94560', sealIcon: '👁️', isPremium: true, icon: '👁️' }
-  ];
-  
-  // Load user's love letters
-  function loadLoveLetters() {
-    if (!REMOTE || !sessionGet() || !profile || llBusy) return Promise.resolve(null);
-    
-    llBusy = true;
-    var s = sessionGet();
-    if (!s || !s.user || !s.user.id) { llBusy = false; return Promise.resolve(null); }
-    
-    return rpc('get_user_love_letters', { p_user_id: s.user.id })
-      .then(function (data) {
-        userLoveLetters = data;
-        updateLoveLettersDisplay();
-        return userLoveLetters;
-      })
-      .catch(function (e) {
-        try { console.warn('[anonymous] love letters not initialized:', e); } catch (x) {}
-        return null;
-      })
-      .then(function () { llBusy = false; });
-  }
-  
-  // Initialize love letters for user
-  function initLoveLetters() {
-    if (!REMOTE || !sessionGet() || !profile) return Promise.resolve();
-    
-    var s = sessionGet();
-    if (!s || !s.user || !s.user.id) return Promise.resolve();
-    
-    // For demo mode, just load love letters without RPC
-    if (!REMOTE) {
-      userLoveLetters = {
-        templates: LOVE_LETTER_TEMPLATES.map(function (t) {
-          return {
-            id: t.id,
-            name: t.name,
-            description: t.description,
-            background_color: t.bgColor,
-            text_color: t.textColor,
-            border_color: t.borderColor,
-            seal_color: t.sealColor,
-            seal_icon: t.sealIcon,
-            is_premium: t.isPremium,
-            is_unlocked: !t.isPremium, // All non-premium unlocked in demo
-            is_active: false
-          };
-        }),
-        active_template: null
-      };
-      updateLoveLettersDisplay();
-      return Promise.resolve();
-    }
-    
-    return rpc('init_love_letter_templates', {})
-      .then(function () { return loadLoveLetters(); })
-      .catch(function () { return loadLoveLetters(); });
-  }
-  
-  // Activate a love letter template
-  function activateLoveLetter(templateId, isActive) {
-    if (!REMOTE || !sessionGet() || !profile || llBusy) {
-      // Demo mode - just update locally
-      if (!REMOTE) {
-        if (userLoveLetters && userLoveLetters.templates) {
-          userLoveLetters.templates.forEach(function (t) {
-            if (t.id === templateId) {
-              t.is_active = isActive;
-            } else if (isActive) {
-              t.is_active = false;
-            }
-          });
-        }
-        activeLoveLetter = isActive ? templateId : null;
-        updateLoveLettersDisplay();
-      }
-      return Promise.resolve();
-    }
-    
-    llBusy = true;
-    var s = sessionGet();
-    if (!s || !s.user || !s.user.id) { llBusy = false; return Promise.resolve(); }
-    
-    return rpc('activate_love_letter', {
-      p_user_id: s.user.id,
-      p_template_id: templateId,
-      p_is_active: isActive
-    })
-      .then(function () {
-        if (userLoveLetters && userLoveLetters.templates) {
-          userLoveLetters.templates.forEach(function (t) {
-            if (t.id === templateId) {
-              t.is_active = isActive;
-            } else if (isActive) {
-              t.is_active = false;
-            }
-          });
-        }
-        activeLoveLetter = isActive ? templateId : null;
-        updateLoveLettersDisplay();
-        return true;
-      })
-      .catch(function () { return false; })
-      .then(function () { llBusy = false; });
-  }
-  
-  // Update love letters display
-  function updateLoveLettersDisplay() {
-    var gridEl = $('llTemplatesGrid');
-    var countEl = $('llUnlockedCount');
-    
-    if (!gridEl) return;
-    
-    if (!userLoveLetters) {
-      userLoveLetters = { templates: [], active_template: null };
-    }
-    
-    var templates = userLoveLetters.templates || [];
-    var html = '';
-    var unlockedCount = 0;
-    
-    LOVE_LETTER_TEMPLATES.forEach(function (template) {
-      var userTemplate = templates.find(function (t) { return t.id === template.id; });
-      var isUnlocked = userTemplate ? userTemplate.is_unlocked : !template.isPremium;
-      var isActive = userTemplate && userTemplate.is_active;
-      var isPremium = template.isPremium;
-      
-      if (isUnlocked) unlockedCount++;
-      
-      var lockedClass = isUnlocked ? '' : 'locked';
-      var selectedClass = isActive ? 'selected' : '';
-      var premiumBadge = isPremium ? '<span class="ll-premium-badge">★</span>' : '';
-      
-      html += '<div class="ll-template ' + lockedClass + ' ' + selectedClass + ' ' + template.id + '-template" ';
-      html += 'data-template="' + template.id + '" data-unlocked="' + isUnlocked + '" data-premium="' + isPremium + '" title="' + esc(template.description) + '">';
-      html += '<div class="ll-icon">' + template.icon + '</div>';
-      html += '<div class="ll-name">' + esc(template.name) + '</div>';
-      html += premiumBadge + '</div>';
-    });
-    
-    gridEl.innerHTML = html;
-    
-    if (countEl) {
-      countEl.textContent = unlockedCount;
-    }
-    
-    // Add click handlers
-    gridEl.querySelectorAll('.ll-template').forEach(function (el) {
-      el.addEventListener('click', function () {
-        var templateId = this.dataset.template;
-        var isUnlocked = this.dataset.unlocked === 'true';
-        var isPremium = this.dataset.premium === 'true';
-        
-        if (!isUnlocked) {
-          if (isPremium) {
-            toast('Premium love letter! Unlock with premium subscription.', true);
-          } else {
-            toast('Grow your plant to unlock this love letter!', true);
-          }
-          return;
-        }
-        
-        // Toggle activation
-        var isActive = this.classList.contains('selected');
-        activateLoveLetter(templateId, !isActive);
-      });
-    });
-  }
-  
-  // Get active love letter for current user
-  function getActiveLoveLetter() {
-    if (!userLoveLetters || !userLoveLetters.active_template) return null;
-    return userLoveLetters.active_template;
-  }
+  /* Love Letter templates are managed inside love-create.html. */
+  function getActiveLoveLetter() { return null; }
   
   function claim(u, pin) {
     u = u.trim();
@@ -1994,25 +1805,16 @@
     $('pfAv').onclick = function () { $('pfFile').click(); };
     if ($('custBtn')) $('custBtn').onclick = openCustom;
     
-    // Initialize animations and love letters
+    // Initialize profile animations only. Love Letter templates live in the Creator.
     if ($('animTemplatesGrid')) {
       loadAnimations();
       initAnimations();
-    }
-    if ($('llTemplatesGrid')) {
-      loadLoveLetters();
-      initLoveLetters();
     }
     
     // Show all buttons
     if ($('showAllAnimationsBtn')) {
       $('showAllAnimationsBtn').onclick = function () {
         loadAnimations();
-      };
-    }
-    if ($('showAllLoveLettersBtn')) {
-      $('showAllLoveLettersBtn').onclick = function () {
-        loadLoveLetters();
       };
     }
     $('pfFile').onchange = function () {
