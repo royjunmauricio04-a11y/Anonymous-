@@ -6,7 +6,6 @@ const test = require('node:test');
 const html = fs.readFileSync(path.join(__dirname, '..', 'love-create.html'), 'utf8');
 const reader = fs.readFileSync(path.join(__dirname, '..', 'love.html'), 'utf8');
 const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-const index = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
 test('Love Letter Creator sends every required create_love_site RPC argument', () => {
   const payloadMatch = html.match(/var base=\{([^;]+)\};/);
@@ -54,12 +53,8 @@ test('Love Letter setup has accessible progress and visible errors before moving
   assert.match(html, /maxlength="40" placeholder="Sarah, Mahal, Bhe/);
 });
 
-test('Love Letter Creator stays hidden until discovered through Browse search', () => {
-  assert.match(index, /class="home-tile home-tile-love" href="love-create\.html" hidden/);
-  assert.match(index, /id="loveCreatorSection" hidden/);
-  assert.match(app, /function isLoveLetterSearch\(q\)/);
-  assert.match(app, /function loveLetterDiscoveryHtml\(\)/);
-  assert.match(app, /isLoveLetterSearch\(feedQ\).*loveLetterDiscoveryHtml\(\)/);
+test('Love Letter Creator is shown when profile data arrives asynchronously', () => {
+  assert.match(app, /function profileUI\(msgs\)\s*\{[\s\S]*?loveCreatorSection'\)\)\s*\$\('loveCreatorSection'\)\.hidden = false/);
 });
 
 test('Love Letter recipient supports keyboard opening and a bounded reduced-motion typewriter', () => {

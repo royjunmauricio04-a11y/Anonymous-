@@ -481,9 +481,6 @@ body.kb-open .tabs{display:none}
 .bsearch{position:relative;margin:2px 0 10px}
 .bsearch svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
 .bsearch input{padding-left:44px;border-radius:999px;background:var(--surface)}
-.discover-card{display:flex;align-items:center;gap:11px;margin:0 0 12px;padding:13px 14px;border:1px solid rgba(229,51,75,.25);border-radius:16px;background:linear-gradient(135deg,rgba(255,239,243,.96),rgba(255,250,247,.98));box-shadow:0 5px 16px rgba(80,35,45,.07)}
-.discover-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:13px;background:#fff;color:#e5334b;font-size:1.35rem}
-.discover-copy{display:grid;gap:2px;min-width:0;flex:1}.discover-copy b{font-size:.86rem;color:#3e3034}.discover-copy span{font-size:.72rem;line-height:1.35;color:#75676b}.discover-action{flex:0 0 auto;min-height:36px;padding:8px 13px;font-size:.74rem;text-decoration:none}
 .bsort{display:flex;align-items:center;gap:8px;margin:0 0 4px}
 .bsort button[data-s]{border:1px solid var(--border);background:var(--bg);color:var(--muted);font:600 .84rem 'Plus Jakarta Sans',sans-serif;padding:8px 16px;border-radius:999px;cursor:pointer}
 .bsort button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
