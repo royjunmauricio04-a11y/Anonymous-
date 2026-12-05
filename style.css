@@ -172,6 +172,9 @@ body.lp{background:var(--accent)}
   pointer-events:auto;touch-action:manipulation;
   -webkit-appearance:none;appearance:none
 }
+/* The message is typed on a light input panel even when the owner's page uses a dark theme. */
+body.lp #sText{color:#17171a!important;-webkit-text-fill-color:#17171a!important;opacity:1;text-shadow:none}
+body.lp #sText::placeholder{color:#6b6b74!important;-webkit-text-fill-color:#6b6b74!important;opacity:1}
 .lp-field textarea:focus{background:var(--bg);border-color:var(--text)}
 .lp-count{position:absolute;right:14px;bottom:10px;font-size:.75rem;color:var(--muted);pointer-events:none;z-index:2}
 .lp-song{position:relative;z-index:1}
