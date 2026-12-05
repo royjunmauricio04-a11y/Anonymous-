@@ -62,9 +62,23 @@
   }
 
   /* ---------- sign-in (Supabase Auth: email + password) ---------- */
-  var SK = 'anon-admin-session', pollT = null, lastCounts = null;
-  function sess() { try { return JSON.parse(localStorage.getItem(SK)); } catch (e) { return null; } }
-  function sessSet(s) { try { if (s) localStorage.setItem(SK, JSON.stringify(s)); else localStorage.removeItem(SK); } catch (e) {} }
+  var SK = 'anon-admin-session', pollT = null, lastCounts = null, idleT = null, IDLE_MS = 20 * 60 * 1000;
+  function sess() {
+    try {
+      var s = JSON.parse(sessionStorage.getItem(SK));
+      if (s) return s;
+      /* One-time migration from the old persistent admin session. */
+      s = JSON.parse(localStorage.getItem(SK));
+      if (s) { sessionStorage.setItem(SK, JSON.stringify(s)); localStorage.removeItem(SK); }
+      return s;
+    } catch (e) { return null; }
+  }
+  function sessSet(s) { try { if (s) sessionStorage.setItem(SK, JSON.stringify(s)); else sessionStorage.removeItem(SK); localStorage.removeItem(SK); } catch (e) {} }
+  function armIdleTimeout() {
+    clearTimeout(idleT); if (!sess()) return;
+    idleT = setTimeout(function () { signedOut('Signed out after 20 minutes of inactivity.'); }, IDLE_MS);
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (name) { window.addEventListener(name, function () { if (sess()) armIdleTimeout(); }, { passive: true }); });
   function authCall(path, body, tok) {
     var h = anonHeaders(); h['Content-Type'] = 'application/json'; if (tok) h.Authorization = 'Bearer ' + tok;
     return fetch(C.SUPABASE_URL + '/auth/v1/' + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) }).then(function (r) {
@@ -85,7 +99,14 @@
   function A(path, opt) {
     return token().then(function (t) { opt = opt || {}; opt.headers = Object.assign({ Authorization: 'Bearer ' + t }, opt.headers); return api(path, opt); });
   }
-  function rpcA(fn, args) { return A('rpc/' + fn, { method: 'POST', body: JSON.stringify(args || {}) }); }
+  function auditAdmin(fn, args) {
+    if (!/^admin_(set|delete|resolve|word_add|word_del|pool_add|pool_del|premium_set|grant_premium|revoke_premium|post_now)/.test(fn)) return;
+    var a = args || {}, meta = {};
+    if (a.k) meta.setting = String(a.k).slice(0, 60);
+    if (a.p_id || a.mid) meta.target_id = String(a.p_id || a.mid).slice(0, 80);
+    A('rpc/admin_audit', { method: 'POST', body: JSON.stringify({ p_action: fn, p_target_type: a.k ? 'setting' : 'resource', p_target_id: (a.p_id && /^[0-9a-f-]{36}$/i.test(a.p_id)) ? a.p_id : null, p_metadata: meta }) }).catch(function () {});
+  }
+  function rpcA(fn, args) { return A('rpc/' + fn, { method: 'POST', body: JSON.stringify(args || {}) }).then(function (result) { auditAdmin(fn, args); return result; }); }
   function aErr(e) {
     var t = (e && e.text) || '';
     if (e && e.status === 401 && !/not authorized/.test(t)) { signedOut('Your session ended. Please sign in again.'); return; }
@@ -93,14 +114,14 @@
     toast(/not authorized/.test(t) ? 'This account is not an admin.' : (e && e.msg && !e.status ? e.msg : dbHint(e)), true);
   }
   function signedOut(note) {
-    sessSet(null); clearInterval(pollT); pollT = null; lastCounts = null; gen++;
+    sessSet(null); clearTimeout(idleT); clearInterval(pollT); pollT = null; lastCounts = null; gen++;
     $('alogin').hidden = false; $('apanel').hidden = true; $('apanel').innerHTML = '';
     $('amsg').className = 'msg'; $('amsg').textContent = note || '';
   }
   function adminBoot() {
     if (!REMOTE) { $('amsg').textContent = 'Connect Supabase first (config.js).'; return; }
     if (!sess()) { signedOut(''); return; }
-    rpcA('is_admin').then(function (ok) { if (ok === true) adminShell(); else notAdmin(); })
+    rpcA('is_admin').then(function (ok) { if (ok === true) { armIdleTimeout(); adminShell(); } else notAdmin(); })
       .catch(function (e) { signedOut(e && e.status === 401 ? 'Please sign in.' : dbHint(e)); });
   }
   function notAdmin() {
@@ -135,13 +156,14 @@
     support: ic('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3l3.6 3.6M14.1 14.1l3.6 3.6M17.7 6.3l-3.6 3.6M9.9 14.1l-3.6 3.6"/>'),
     people: ic('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.5c2 .7 3 2.7 3 5.5"/>'),
     controls: ic('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
+    security: ic('<path d="M12 3l7 3v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
     theme: ic('<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'),
     out: ic('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>')
   };
   var LOGO = '<svg class="logo" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 8c6-4 12-4 18-1 6-3 12-3 18 1 0 8-5 13-10 13-4 0-6-3-8-3s-4 3-8 3C7 21 2 16 2 8z" fill="var(--pink)"/><ellipse cx="12.5" cy="12" rx="4.2" ry="2.6" fill="var(--bg)"/><ellipse cx="27.5" cy="12" rx="4.2" ry="2.6" fill="var(--bg)"/></svg>';
 
   /* ---------- shell ---------- */
-  var TABS = [['overview', 'Overview'], ['posts', 'Posts'], ['support', 'Support'], ['people', 'People'], ['controls', 'Controls']];
+  var TABS = [['overview', 'Overview'], ['posts', 'Posts'], ['support', 'Support'], ['people', 'People'], ['controls', 'Controls'], ['security', 'Security']];
   var ATAB = 'overview', gen = 0, TK = {}, KB = {}, UPGRADE_SEEN = false;
   function pane() { return $('apane'); }
   function adminShell() {
@@ -184,7 +206,7 @@
     var p = pane(); p.innerHTML = skel(3);
     if (animate) { p.className = 'a-main'; void p.offsetWidth; p.className = 'a-main a-pane'; }
     window.scrollTo(0, 0);
-    ({ overview: vOverview, posts: vPosts, support: vSupport, people: vPeople, controls: vControls })[t]();
+    ({ overview: vOverview, posts: vPosts, support: vSupport, people: vPeople, controls: vControls, security: vSecurity })[t]();
   }
   function skel(n) { var s = ''; for (var i = 0; i < n; i++) s += '<div class="a-skel"></div>'; return s; }
   function keepScroll(fn) { var y = window.scrollY; var r = fn(); Promise.resolve(r).then(function () { window.scrollTo(0, y); }); }
@@ -555,6 +577,16 @@
         });
       }
     }).catch(function (e) { if (g === gen) pane().innerHTML = '<div class="a-empty"><b>Could not load</b>' + esc(dbHint(e)) + '</div>'; aErr(e); });
+  }
+
+  function vSecurity() {
+    pane().innerHTML = '<h2 class="a-h">Security</h2><p class="sub">Recent admin actions. Private message contents are never included.</p><div class="a-block" id="auditBox"><p class="sub">Loading audit log…</p></div>';
+    rpcA('admin_audit_recent', { p_limit: 100 }).then(function (rows) {
+      rows = Array.isArray(rows) ? rows : [];
+      $('auditBox').innerHTML = rows.length ? rows.map(function (r) {
+        return '<div class="a-row"><div class="a-row-h"><b>' + esc(r.action) + '</b><span class="a-meta" style="margin-left:auto">' + esc(when(r.created_at)) + '</span></div><p class="a-text" style="margin-bottom:0">' + esc((r.target_type || 'system') + (r.target_id ? ' · ' + r.target_id : '')) + '</p></div>';
+      }).join('') : '<p class="sub">No audit events yet. Run sql/security-hardening.sql to enable the audit log.</p>';
+    }).catch(function () { $('auditBox').innerHTML = '<p class="sub">Audit log is not installed yet. Run <b>sql/security-hardening.sql</b> in Supabase.</p>'; });
   }
 
   /* Premium: price, trial length, who has it. Payment is manual: you grant Premium after you are paid. */

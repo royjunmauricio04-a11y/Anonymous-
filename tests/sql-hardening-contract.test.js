@@ -8,6 +8,8 @@ const setup = fs.readFileSync(path.join(sqlDir, 'setup.sql'), 'utf8');
 const safety = fs.readFileSync(path.join(sqlDir, 'safety-upgrade.sql'), 'utf8');
 const loveSites = fs.readFileSync(path.join(sqlDir, 'love-sites.sql'), 'utf8');
 const reactionPrivacy = fs.readFileSync(path.join(sqlDir, 'reaction-privacy-hardening.sql'), 'utf8');
+const security = fs.readFileSync(path.join(sqlDir, 'security-hardening.sql'), 'utf8');
+const adminJs = fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8');
 
 test('base setup does not grant direct raw reaction-row reads', () => {
   assert.match(setup, /revoke all on public\.reactions from PUBLIC, anon, authenticated;/i);
@@ -39,4 +41,25 @@ test('record_link_view function in consolidated safety migration uses balanced d
   assert.match(body, /set search_path = public, pg_catalog as \$\$/i);
   assert.match(body, /end \$\$;\s*$/i);
   assert.doesNotMatch(body, /as \$(?!\$)/i);
+});
+
+test('admin sessions prefer sessionStorage and expire after inactivity', () => {
+  assert.match(adminJs, /sessionStorage\.getItem\(SK\)/);
+  assert.match(adminJs, /sessionStorage\.setItem\(SK/);
+  assert.match(adminJs, /localStorage\.removeItem\(SK\)/);
+  assert.match(adminJs, /IDLE_MS\s*=\s*20\s*\*\s*60\s*\*\s*1000/);
+  assert.match(adminJs, /signedOut\('Signed out after 20 minutes of inactivity\.'/);
+});
+
+test('admin audit migration isolates the table and bounds admin-only reads', () => {
+  assert.match(security, /create table if not exists public\.admin_audit_log/i);
+  assert.match(security, /alter table public\.admin_audit_log enable row level security/i);
+  assert.match(security, /revoke all on public\.admin_audit_log from public, anon, authenticated/i);
+  assert.match(security, /create or replace function public\.admin_audit\(/i);
+  assert.match(security, /create or replace function public\.admin_audit_recent\(/i);
+  assert.match(security, /security definer set search_path = public, pg_catalog/i);
+  assert.match(security, /perform public\.assert_admin\(\)/i);
+  assert.match(security, /limit greatest\(1, least\(coalesce\(p_limit, 100\), 200\)\)/i);
+  assert.match(security, /grant execute on function public\.admin_audit\([^;]+ to authenticated/i);
+  assert.doesNotMatch(security, /grant execute on function public\.admin_audit\([^;]+ to anon/i);
 });

@@ -4,6 +4,7 @@ Patakbuhin sa **Supabase > SQL Editor**, isang beses lang, sunod-sunod:
 
 1. `setup.sql` — ang base ng database (kailangan muna bago lahat)
 2. `admin-upgrade.sql` — tools ng Maintenance Center
+2a. `security-hardening.sql` — admin-only audit log at RLS isolation
 3. `admin-user.sql` — idagdag ang sarili mong admin account
 4. `profile-upgrade.sql` — profile, stats, page designs
 5. `safety-upgrade.sql` — safety center, blocking, reports
