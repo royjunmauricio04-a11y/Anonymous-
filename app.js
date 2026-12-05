@@ -1596,10 +1596,7 @@
     var u = fillLinkBox();
     if (!u) return;
     initProfile();
-    try {  /* v17.3: bukas na sa LAHAT ng naka-login ang Love Letter Creator (dating owner-only BETA) */
-      var lcSec = $('loveCreatorSection');
-      if (lcSec) lcSec.hidden = !profile;
-    } catch (e) {}
+    syncLoveBetaVisibility();
     loadPremium();
     profileUI(lastInbox);
     loadProfile().then(function () {
@@ -1701,6 +1698,11 @@
   };
   var cardDraft = null, lastInbox = [];
   function refreshProfile() { profileUI(lastInbox); }
+  function loveBetaOwner() { return !!(profile && profile.username && String(profile.username).toLowerCase() === 'dreamy'); }
+  function syncLoveBetaVisibility() {
+    var tile = $('loveBetaTile'); if (tile) tile.hidden = !loveBetaOwner();
+    var section = $('loveCreatorSection'); if (section) section.hidden = !loveBetaOwner();
+  }
   var LIGHT_GRADS = { gold: 1 };
   function cardBg(c) { return CardStyle.bg(c); }
   function styleCards(root, c) { return CardStyle.apply(root, c); }
@@ -1722,8 +1724,8 @@
   }
   function profileUI(msgs) {
     if (!profile || !$('pf')) return;
+    syncLoveBetaVisibility();
     $('pf').hidden = false;
-    if ($('loveCreatorSection')) $('loveCreatorSection').hidden = false;
     var u = profile.username;
     $('pfName').textContent = '@' + u;
     $('pfLink').textContent = (myLink || '').replace(/^https?:\/\//, '');

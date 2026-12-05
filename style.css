@@ -2269,6 +2269,7 @@ body.lp main.lp-photo .lp-style{gap:10px}
 .home-tile:active{transform:scale(.97)}
 .home-tile-love{border-color:color-mix(in srgb,var(--accent) 35%,var(--border));background:linear-gradient(150deg,color-mix(in srgb,#FF8A4C 14%,var(--surface)),color-mix(in srgb,var(--accent) 10%,var(--surface)))}
 .home-tile-love b{color:var(--accent)}
+.beta-tag{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:999px;background:var(--accent);color:#fff;font:800 .58em 'Plus Jakarta Sans',sans-serif;letter-spacing:.06em;vertical-align:middle}
 #home .sub{margin-bottom:14px}
 #home .daily{border-radius:var(--r-card)}
 .steps{padding:18px;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface)}

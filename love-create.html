@@ -98,7 +98,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,.btn:focus-visib
 body{max-width:none;padding:18px 22px calc(28px + env(safe-area-inset-bottom));background:#f3f1ec}
 #app{max-width:1320px;margin:0 auto}
 .studio-toolbar{display:flex;align-items:center;gap:16px;margin:0 auto 18px;padding:10px 0;max-width:1320px}
-.studio-brand{min-width:0;flex:1}.studio-brand .eyebrow{font-size:.7rem;font-weight:800;letter-spacing:.12em;color:var(--pink);text-transform:uppercase}.studio-brand h1{font-size:1.2rem;margin:2px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-brand{min-width:0;flex:1}.studio-brand .eyebrow{font-size:.7rem;font-weight:800;letter-spacing:.12em;color:var(--pink);text-transform:uppercase}.beta-badge{display:inline-block;margin-left:6px;padding:3px 7px;border-radius:999px;background:var(--pink);color:#fff;font-size:.62rem;letter-spacing:.08em;vertical-align:middle}.studio-brand h1{font-size:1.2rem;margin:2px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .studio-actions{display:flex;align-items:center;gap:7px}.studio-actions .btn{min-height:42px;padding:9px 13px;border-radius:12px;font-size:.82rem}.studio-actions .btn.icon{padding:9px 11px}
 .studio-intro{max-width:720px;margin:0 0 12px}.studio-intro .sub{margin-bottom:0}
 .studio-tools{display:flex;gap:7px;overflow-x:auto;padding:3px 2px 9px;margin:0 0 10px;scrollbar-width:thin}
@@ -217,7 +217,7 @@ body.sheet-open .studio-dock{z-index:10}
 <div id="app" class="studio">
  <header class="studio-toolbar">
   <a class="tb-btn" href="index.html" aria-label="Back to Anonymous">←</a>
-  <div class="studio-brand"><div class="eyebrow">Anonymous · Creative studio</div><h1 id="studioTitle">A letter for you</h1></div>
+  <div class="studio-brand"><div class="eyebrow">Anonymous · Creative studio <span class="beta-badge" id="betaBadge" hidden>BETA</span></div><h1 id="studioTitle">A letter for you</h1></div>
   <div class="studio-actions">
    <button class="tb-btn" id="undoBtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>↶</button>
    <button class="tb-btn" id="redoBtn" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
@@ -651,11 +651,17 @@ $('saveBtn').onclick=function(){
   }
   p.then(function(t){showMsg(t,true);$('saveBtn').disabled=false;$('saveBtn').textContent=saveLabel;if(documentFallback)setDraftStatus('Saved through legacy scalar RPCs. This page’s layout and extra pages remain on this device until the document persistence SQL migration is applied.');else if(editing)setDraftStatus('Changes saved to your account.');else setDraftStatus('Published to your account. New edits are saved locally until published.');loadSites();}).catch(function(e){showMsg(friendly(e));$('saveBtn').disabled=false;$('saveBtn').textContent=saveLabel;});
 };
-var s=sess();
-if(!s||!s.access_token){
-  document.getElementById('app').innerHTML='<div class="center"><h1>Love Letter Creator 💌</h1><p class="sub">Mag-login ka muna sa Anonymous app, tapos balik ka dito.</p><button class="btn" onclick="location.href=\'index.html\'">Open Anonymous</button></div>';
-}else{
-  renderChips('themes',THEMES,function(){return curTheme;},function(v){curTheme=v;});
+  var s=sess(),storedUsername='';
+  try{storedUsername=localStorage.getItem('anon-user')||sessionStorage.getItem('anon-user')||'';}catch(e){}
+  var betaUsername=storedUsername||(s&&s.user&&s.user.user_metadata&&s.user.user_metadata.username)||'';
+  var isBetaOwner=String(betaUsername).toLowerCase()==='dreamy';
+  if(!s||!s.access_token){
+    document.getElementById('app').innerHTML='<div class="center"><h1>Love Letter Creator 💌</h1><p class="sub">Mag-login ka muna sa Anonymous app, tapos balik ka dito.</p><button class="btn" onclick="location.href=\'index.html\'">Open Anonymous</button></div>';
+  }else if(!isBetaOwner){
+    document.getElementById('app').innerHTML='<div class="center"><h1>Love Letter Creator <span class="beta-badge">BETA</span></h1><p class="sub">Private beta ito at kasalukuyang available lang sa beta owner.</p><button class="btn" onclick="location.href=\'index.html\'">Back to Anonymous</button></div>';
+  }else{
+    document.getElementById('betaBadge').hidden=false;
+    renderChips('themes',THEMES,function(){return curTheme;},function(v){curTheme=v;});
   renderChips('anims',ANIMS,function(){return curAnim;},function(v){curAnim=v;});
   renderPresets();renderPick();drawPreview();resetHistory();checkDraft();loadSites();
 }
