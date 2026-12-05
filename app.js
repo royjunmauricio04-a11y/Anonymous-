@@ -1855,6 +1855,14 @@
     if ($('shareBtn')) {
       $('shareBtn').onclick = function () {
         var l = myLink; if (!l) return;
+        /* On Android/iOS, open the system share sheet directly. The old in-page
+           menu was easy to cover with the fixed bottom navigation. */
+        if (navigator.share) {
+          navigator.share({ title: 'Send me a song', text: 'Send me a song anonymously', url: l }).then(function () {
+            lset('anon-shared', true); refreshProfile();
+          }).catch(function () {});
+          return;
+        }
         var popup = $('sharePopup');
         if (!popup) {
           popup = document.createElement('div');

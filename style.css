@@ -566,30 +566,30 @@ body.lp .lp-lock{margin-top:14px}
   font-weight: 600;
 }
 
-/* Share popup */
+/* Share popup: only used as a fallback when the device has no native share sheet. */
 .share-popup{
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
+  position: fixed;
+  left: 50%;
+  right: auto;
+  bottom: calc(var(--navh) + 18px + env(safe-area-inset-bottom,0px));
+  width: min(480px,calc(100% - 24px));
+  max-height: min(60vh,420px);
+  overflow-y: auto;
+  transform: translateX(-50%);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px;
-  margin-top: 8px;
+  border-radius: 22px;
+  padding: 14px;
+  margin: 0;
   z-index: 100;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 14px 40px rgba(0,0,0,.28);
   display: none;
 }
 
-.share-popup.show{
-  display: block;
-}
+.share-popup.show{display: block}
 
-.share-popup .share{
-  margin: 0;
-  padding: 0;
-}
+.share-popup .share{display: grid;gap: 9px;margin: 0;padding: 0}
+.share-popup .share a,.share-popup .share button{display:block;width:100%;text-align:center;padding:12px 14px}
 
 .share-popup::before{
   content: '';
@@ -602,6 +602,10 @@ body.lp .lp-lock{margin-top:14px}
   border-right: 8px solid transparent;
   border-bottom: 8px solid var(--border);
 }
+@media (max-width:559px){
+  .share-popup{bottom:calc(var(--navh) + 12px + env(safe-area-inset-bottom,0px))}
+}
+body:has(#tabs[hidden]) .share-popup{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 .pf-stats{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 0 0}
 .pf-stats b{display:block;font-size:1.7rem;font-weight:800;line-height:1.1}
 .pf-stats span{color:var(--muted);font-size:.85rem;font-weight:600}
