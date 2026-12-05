@@ -543,7 +543,7 @@ body.lp .lp-lock{margin-top:14px}
 .pf-av{position:relative;width:96px;height:96px;border-radius:50%;border:0;padding:0;cursor:pointer;background:var(--grad) center/cover;color:#fff;font:800 2.4rem 'Plus Jakarta Sans',sans-serif;display:grid;place-items:center}
 .pf-av i{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;border-radius:50%;background:var(--bg);color:var(--text);border:1px solid var(--border);font-style:normal;font-size:.95rem;display:grid;place-items:center}
 .pf-name{margin:14px 0 8px;font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
-.pf-link{border:0;background:var(--surface);color:var(--muted);font:600 .88rem 'Plus Jakarta Sans',sans-serif;padding:9px 18px;border-radius:999px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-link{display:block;width:100%;border:0;background:var(--surface);color:var(--muted);font:600 .88rem 'Plus Jakarta Sans',sans-serif;padding:9px 18px;border-radius:999px;cursor:pointer;max-width:100%;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.35}
 
 /* Profile info with link and share buttons */
 .pf-info{

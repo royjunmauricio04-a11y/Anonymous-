@@ -1727,6 +1727,8 @@
     var u = profile.username;
     $('pfName').textContent = '@' + u;
     $('pfLink').textContent = (myLink || '').replace(/^https?:\/\//, '');
+    $('pfLink').title = myLink || '';
+    $('pfLink').setAttribute('aria-label', myLink ? 'Share your full link: ' + myLink : 'Share your link');
     var av = $('pfAv'); $('pfInit').textContent = profile.avatar ? '' : u.charAt(0).toUpperCase();
     av.style.backgroundImage = profile.avatar ? 'url(' + profile.avatar + ')' : '';
     if ($('stView')) $('stView').textContent = (profile.views != null ? profile.views : 0);
