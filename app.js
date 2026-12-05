@@ -681,8 +681,11 @@
     g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(x0 + cw - 40, y0 + 20, 180, 0, 7); g.fill(); g.beginPath(); g.arc(x0 + 30, y0 + hh, 110, 0, 7); g.fill();
     g.restore();
     drawMask(g, x0 + 44, y0 + 40, 70, '#fff', '#E5334B');
-    g.fillStyle = 'rgba(0,0,0,.22)'; rrect(g, x0 + cw - 44 - 190, y0 + 40, 190, 58, 29); g.fill();
-    g.fillStyle = '#fff'; g.font = '700 30px ' + SANS; g.textAlign = 'center'; g.fillText('From: ???', x0 + cw - 44 - 95, y0 + 79);
+    var fromLabel = m.type === 'public' && m.fromName ? 'From: ' + String(m.fromName) : 'From: ???';
+    g.fillStyle = 'rgba(0,0,0,.22)'; rrect(g, x0 + cw - 44 - 230, y0 + 40, 230, 58, 29); g.fill();
+    g.fillStyle = '#fff'; g.font = '700 30px ' + SANS; g.textAlign = 'center';
+    while (g.measureText(fromLabel).width > 190 && fromLabel.length > 8) fromLabel = fromLabel.slice(0, -2) + '\u2026';
+    g.fillText(fromLabel, x0 + cw - 44 - 115, y0 + 79);
     g.save(); g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowBlur = 12; g.shadowOffsetY = 4; g.fillStyle = '#fff';
     g.font = '700 84px ' + HAND; g.fillText('a song for', W / 2, y0 + 175);
     var to = String(m.to || 'you'), ts = 112; g.font = '700 ' + ts + 'px ' + HAND;
@@ -722,19 +725,30 @@
     g.fillStyle = 'rgba(255,255,255,.9)'; g.font = '800 44px ' + SANS; g.fillText('Anonymous', W / 2 - 84, 1469); g.textAlign = 'center';
     return new Promise(function (res) { cv.toBlob(res, 'image/png'); });
   }
+  function saveShareBlob(blob, filename) {
+    var u = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = u; a.download = filename; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+    toast('Image saved. You can post it on your story or send it privately.');
+  }
+  function sharePostBlob(blob, filename) {
+    var file = null; try { file = new File([blob], filename, { type: 'image/png' }); } catch (e) {}
+    var fileShare = file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }));
+    if (!fileShare) { saveShareBlob(blob, filename); return Promise.resolve(); }
+    return navigator.share({ files: [file], title: 'Anonymous', text: 'Say it with a song' }).then(function () {
+      toast('Shared successfully.');
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') return;
+      saveShareBlob(blob, filename);
+    });
+  }
   function shareCard(m, btn) {
     if (!m) return;
     var old = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = 'Making your image...'; }
     var fonts = (document.fonts && document.fonts.load) ? Promise.all([document.fonts.load('700 80px Caveat'), document.fonts.load('800 40px "Plus Jakarta Sans"')]).catch(function () {}) : Promise.resolve();
     fonts.then(function () { return loadArt(m); }).then(function (art) { return cardBlob(m, art); }).then(function (blob) {
       if (!blob) throw 0;
-      var file; try { file = new File([blob], 'anonymous-note.png', { type: 'image/png' }); } catch (e) {}
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        return navigator.share({ files: [file], title: 'Anonymous', text: 'Say it with a song' }).catch(function () {});
-      }
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'anonymous-note.png';
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-      toast('Image saved. Post it on your story.');
+      return sharePostBlob(blob, 'anonymous-note.png');
     }).catch(function () { toast('Could not make the image. Try again.', true); })
       .then(function () { if (btn) { btn.disabled = false; btn.textContent = old; } });
   }
