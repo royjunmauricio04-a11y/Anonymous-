@@ -2193,8 +2193,6 @@
     if (b) { b.textContent = n; b.hidden = !n; }
     var t = $('viewsTop');
     if (t) t.hidden = !(profile && profile.username);
-    var settingsTop = $('settingsTop');
-    if (settingsTop) settingsTop.hidden = !(profile && profile.username);
     /* bug fix: refresh the open page ONLY while it is visible — the old check found a leftover
        vBack inside the hidden #detail section and re-opened the page, hijacking the Back button */
     if ($('vBack') && !$('detail').hidden) openViews();
@@ -2252,7 +2250,6 @@
     };
   }
   if ($('viewsTop')) $('viewsTop').onclick = openViews;
-  if ($('settingsTop')) $('settingsTop').onclick = function () { tab('settings'); };
 
   /* ---------- customize page: both editors live on one page, off the profile ---------- */
   function custHome() {
@@ -2835,7 +2832,6 @@
 
   /* ---------- Settings tab ---------- */
   function openSettings() {
-    if ($('stUser') && profile) $('stUser').textContent = '@' + profile.username;
     var seg = $('stTheme');
     if (seg) {
       var mode = lget(THEME_KEY, 'system');
@@ -2859,13 +2855,6 @@
     if ($('stSupport')) $('stSupport').onclick = openSupport;
     var fba = $('fb'), stF = $('stFeedback');
     if (stF) { stF.hidden = !fba || fba.hidden; if (fba) stF.onclick = function () { fba.click(); }; }
-    if ($('stCopy')) $('stCopy').onclick = function () {
-      if (!profile) return;
-      var base = C.SITE_URL ? C.SITE_URL.replace(/\/+$/, '') + '/' : location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
-      var l = C.SHORT_LINKS ? base + encodeURIComponent(profile.username) : base + 'send.html?to=' + encodeURIComponent(profile.username);
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(function () { toast('Your link is copied. Share it!'); }, function () { toast('Copy did not work on this browser.'); });
-      else toast('Copy did not work on this browser.');
-    };
     if ($('stLogout')) $('stLogout').onclick = function () {
       if (!window.confirm('Log out on this device? You will need your PIN or email login to come back. Your Inbox stays safe on your username.')) return;
       sessionSet(null); currentUser = null; profile = null;
