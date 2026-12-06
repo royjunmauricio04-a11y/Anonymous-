@@ -889,8 +889,12 @@ body.adm{
   background-attachment:fixed
 }
 body:not(.lp):not(.adm) main{position:relative;z-index:1}
-/* Main Anonymous app: clean white canvas, no ambient dots/orbs. */
-body:has(#home){background:#fff!important;color:#111113}
+/* Main Anonymous app: clean white canvas, no ambient dots/orbs, regardless of device dark mode. */
+body:has(#home){
+  --bg:#fff;--surface:#f6f6f7;--border:#e4e4e7;--text:#111113;--muted:#66666f;
+  --info:#eef3ff;--info-b:#c9d8ff;--info-t:#1e3a8a;--dcard:#111113;
+  background:#fff!important;color:#111113!important
+}
 body:has(#home)::before,body:has(#home)::after{display:none!important;background:none!important;content:none!important}
 body:has(#home) main{background:#fff}
 @media (prefers-color-scheme:dark){
