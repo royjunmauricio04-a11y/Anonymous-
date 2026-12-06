@@ -4,7 +4,11 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ok:#3FB97C;--warn:#E3B341;--info:#6CA6FF;--danger:#FF6B75;--ok-bg:#12281D;--warn-bg:#2B2410;--danger-bg:#2E1517}}
 :root[data-theme="dark"]{--ok:#3FB97C;--warn:#E3B341;--info:#6CA6FF;--danger:#FF6B75;--ok-bg:#12281D;--warn-bg:#2B2410;--danger-bg:#2E1517}
 
-body.adm{background:var(--bg)}
+body.adm{background:
+  radial-gradient(760px 520px at 8% -10%,rgba(255,92,138,.16),transparent 70%),
+  radial-gradient(720px 560px at 98% 12%,rgba(79,124,255,.14),transparent 72%),
+  linear-gradient(180deg,color-mix(in srgb,var(--bg) 90%,#fff 10%),var(--bg));
+  background-attachment:fixed}
 .a-login{max-width:420px;margin:0 auto;padding:36px 20px}
 .a-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;letter-spacing:-.01em}
 .a-brand svg{width:34px;height:21px;flex:none}

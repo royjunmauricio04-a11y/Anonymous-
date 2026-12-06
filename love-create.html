@@ -213,6 +213,40 @@ body.sheet-open .studio-dock{z-index:10}
 @media(min-width:900px){.canvas-frame{width:min(calc(100cqw - 24px),calc((100cqh - 34px) * .5625))}.studio .studio-brand h1{font-size:1.05rem}}
 @media(max-width:420px){.studio .studio-brand{display:none}.studio .studio-actions{flex:1;justify-content:flex-end}}
 </style>
+<style id="editor-redesign">
+/* Real editor treatment: the canvas is the stage, controls are the inspector. */
+body.studio-body{background:#15131a;color:#f7f2f3}
+.studio .studio-toolbar{background:rgba(24,21,29,.92);border-bottom-color:rgba(255,255,255,.10);color:#f7f2f3;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.studio .studio-brand h1,.studio .tb-btn{color:#f7f2f3}.studio .tb-btn:active{background:rgba(255,255,255,.10)}
+.studio .studio-stage{background:radial-gradient(600px 360px at 50% 42%,rgba(124,92,255,.13),transparent 72%)}
+.studio .canvas-frame{box-shadow:0 24px 70px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.13);border-radius:10px}
+.studio .canvas-status{color:#b8adb5}
+.studio .studio-dock{background:rgba(24,21,29,.96);border-top-color:rgba(255,255,255,.10);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.studio .dock-context{border-bottom-color:rgba(255,255,255,.08)}
+.studio .dock-row button,.studio .studio-tools button{color:#d7cfd4}.studio .dock-row button:active,.studio .studio-tools button:active{background:rgba(255,255,255,.10)}
+.studio .page-tab{border-color:rgba(255,255,255,.16);background:var(--pg,#ffeef1)}.studio .page-tab.active{border-color:#a995ff;box-shadow:0 0 0 2px rgba(169,149,255,.32)}
+.studio .page-add{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#ff8aa2}
+.studio .sheet{background:#211d26;color:#f7f2f3}.studio .sheet-head{border-bottom:1px solid rgba(255,255,255,.08)}
+.studio .sheet .sub,.studio .sheet label,.studio .draft-status{color:#b8adb5}
+.studio .sheet input,.studio .sheet textarea,.studio .sheet select{background:#17151b;color:#f7f2f3;border-color:rgba(255,255,255,.14)}
+.studio .sheet input:focus,.studio .sheet textarea:focus,.studio .sheet select:focus{border-color:#a995ff;box-shadow:0 0 0 3px rgba(169,149,255,.18)}
+.studio .template-card,.studio .template-undo,.studio .page-actions button,.studio .timeline button{background:#17151b;color:#f7f2f3;border-color:rgba(255,255,255,.14)}
+@media(min-width:960px){
+  html,body.studio-body{overflow:auto}
+  #app.studio{height:100vh;min-height:720px;display:grid;grid-template-columns:360px minmax(0,1fr);grid-template-rows:56px minmax(0,1fr) auto;overflow:hidden}
+  .studio .studio-toolbar{grid-column:1/-1;grid-row:1}
+  .studio .studio-stage{grid-column:2;grid-row:2;min-width:0}
+  .studio .studio-dock{grid-column:2;grid-row:3}
+  .studio .sheet{position:relative;grid-column:1;grid-row:2/4;z-index:25;width:auto;height:auto;max-height:none;border-right:1px solid rgba(255,255,255,.10);border-radius:0;box-shadow:18px 0 50px rgba(0,0,0,.18);transform:none;visibility:visible;overflow:hidden}
+  .studio .sheet-head{padding:18px 20px 12px}.studio .sheet-grab,.studio #sheetClose{display:none}
+  .studio .sheet-body{padding:8px 18px 28px;overflow-y:auto}
+  .studio .sheet-pane[data-sheet=editor]{display:block!important}
+  .studio .sheet-pane[data-sheet=page],.studio .sheet-pane[data-sheet=letters]{display:none!important}
+  .studio .studio-stage{padding:24px}.studio .canvas-frame{width:min(calc(100cqw - 48px),calc((100cqh - 92px) * .5625));}
+  .studio .studio-tools{display:none}
+}
+@media(max-width:959px){body.studio-body{background:#e9e6e1;color:var(--ink)}}
+</style>
 </head><body class="studio-body">
 <div id="app" class="studio">
  <header class="studio-toolbar">

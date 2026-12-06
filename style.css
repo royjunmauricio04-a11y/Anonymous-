@@ -867,6 +867,28 @@ body::after{
   background:radial-gradient(55% 60% at 60% 30%,var(--glow-violet),transparent 70%);
   opacity:.55;filter:blur(6px)
 }
+/* --- reliable page backgrounds: keep the ambience on top of the body paint --- */
+body:not(.lp):not(.adm){
+  background:
+    radial-gradient(900px 520px at 8% -8%,rgba(255,92,138,.14),transparent 68%),
+    radial-gradient(760px 520px at 98% 18%,rgba(168,85,247,.12),transparent 70%),
+    linear-gradient(180deg,color-mix(in srgb,var(--bg) 92%,#fff 8%),var(--bg));
+  background-attachment:fixed
+}
+body.lp{
+  background:
+    radial-gradient(700px 460px at 12% -8%,rgba(255,255,255,.20),transparent 68%),
+    radial-gradient(680px 520px at 100% 24%,rgba(168,85,247,.22),transparent 72%),
+    linear-gradient(155deg,#c92746 0%,#e5334b 45%,#8f315f 100%)
+}
+body.adm{
+  background:
+    radial-gradient(760px 520px at 8% -10%,rgba(255,92,138,.16),transparent 70%),
+    radial-gradient(720px 560px at 98% 12%,rgba(79,124,255,.14),transparent 72%),
+    linear-gradient(180deg,color-mix(in srgb,var(--bg) 90%,#fff 10%),var(--bg));
+  background-attachment:fixed
+}
+body:not(.lp):not(.adm) main{position:relative;z-index:1}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){--glow-pink:rgba(255,92,138,.22);--glow-violet:rgba(168,85,247,.2)}
 }
