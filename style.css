@@ -889,6 +889,10 @@ body.adm{
   background-attachment:fixed
 }
 body:not(.lp):not(.adm) main{position:relative;z-index:1}
+/* Main Anonymous app: clean white canvas, no ambient dots/orbs. */
+body:has(#home){background:#fff!important;color:#111113}
+body:has(#home)::before,body:has(#home)::after{display:none!important;background:none!important;content:none!important}
+body:has(#home) main{background:#fff}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){--glow-pink:rgba(255,92,138,.22);--glow-violet:rgba(168,85,247,.2)}
 }
