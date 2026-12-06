@@ -27,10 +27,13 @@
     $('audioUrl').value = p.audio && p.audio.url || ''; $('audioTitle').value = p.audio && p.audio.title || ''; $('audioVolume').value = p.audio && p.audio.volume != null ? p.audio.volume : 65; $('qualityMode').value = state.quality || 'balanced'; renderTabs(); renderTemplates(); setMessage('Page ' + (active + 1) + ' of ' + state.pages.length + ' · changes save on this device');
   }
   function renderTemplates() {
-    var box = $('templatePicker'); if (!box || !templates) return; box.textContent = '';
-    templates.templates.forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.className = 'template-card'; b.dataset.templateId = t.id; b.setAttribute('aria-pressed', String(page().template === t.id));
-      var swatch = document.createElement('span'); swatch.className = 'template-swatch'; swatch.style.background = t.background; swatch.style.color = t.ink; swatch.textContent = 'Aa';
-      var label = document.createElement('span'); label.className = 'template-name'; label.textContent = t.name; b.appendChild(swatch); b.appendChild(label); box.appendChild(b);
+    if (!templates) return;
+    ['templatePicker', 'quickTemplates'].forEach(function (id) {
+      var box = $(id); if (!box) return; box.textContent = '';
+      templates.templates.forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.className = 'template-card'; b.dataset.templateId = t.id; b.setAttribute('aria-pressed', String(page().template === t.id));
+        var swatch = document.createElement('span'); swatch.className = 'template-swatch'; swatch.style.background = t.background; swatch.style.color = t.ink; swatch.textContent = 'Aa';
+        var label = document.createElement('span'); label.className = 'template-name'; label.textContent = t.name; b.appendChild(swatch); b.appendChild(label); box.appendChild(b);
+      });
     });
     var undo = $('undoTemplate'); if (undo) undo.disabled = !templateUndoStack.length;
   }
@@ -61,7 +64,7 @@
   function action(e) { var templateButton = e.target.closest('[data-template-id]'); if (templateButton) { applyTemplate(templateButton.dataset.templateId); return; } if (e.target.closest('[data-template-action="undo"]')) { undoTemplate(); return; } var b = e.target.closest('[data-page-action]'); if (b) { var a = b.dataset.pageAction; if (a === 'add') addPage(false); else if (a === 'duplicate') addPage(true); else if (a === 'delete') deletePage(); else if (a === 'left') movePage(-1); else if (a === 'right') movePage(1); else if (a === 'play') { if (playing) stopPlayback(); else playPage(); } else if (a === 'stop') stopPlayback(); return; } var tab = e.target.closest('[data-page-index]'); if (tab) switchPage(+tab.dataset.pageIndex); }
   function init() {
     state = read() || cleanState(); var current = canvas.getDocument(); if (!state.pages[0].objects.length) state.pages[0].objects = current.objects; renderPage();
-    if ($('pageTabs')) $('pageTabs').addEventListener('click', action); if ($('pageActions')) $('pageActions').addEventListener('click', action); if ($('templatePicker')) $('templatePicker').addEventListener('click', action); if ($('undoTemplate')) $('undoTemplate').addEventListener('click', action);
+    if ($('pageTabs')) $('pageTabs').addEventListener('click', action); if ($('pageActions')) $('pageActions').addEventListener('click', action); if ($('templatePicker')) $('templatePicker').addEventListener('click', action); if ($('quickTemplates')) $('quickTemplates').addEventListener('click', action); if ($('undoTemplate')) $('undoTemplate').addEventListener('click', action);
     ['pageName', 'pageDuration', 'pageTransition', 'pageBackground', 'audioUrl', 'audioTitle', 'audioVolume'].forEach(function (id) { var f = $(id); if (f) f.addEventListener('input', updatePage); f && f.addEventListener('change', updatePage); });
     if ($('qualityMode')) $('qualityMode').addEventListener('change', function () { state.quality = this.value; save(); setMessage('Quality mode: ' + this.value); });
     document.addEventListener('click', function (e) { if (e.target.closest('#pageTabs,#pageActions')) return; var b = e.target.closest('[data-page-action]'); if (b) action(e); });

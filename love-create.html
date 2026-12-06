@@ -138,10 +138,16 @@ body.studio-body input,body.studio-body textarea,body.studio-body select{user-se
 .studio .studio-workspace{display:contents}
 .studio-stage{position:relative;flex:1 1 auto;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center;padding:12px 12px 4px;transition:padding .25s ease}
 .studio-canvas-panel{position:static;order:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;height:100%;padding:0;border:0;background:none;box-shadow:none;border-radius:0}
-.canvas-frame{width:min(calc(100cqw - 24px),calc((100cqh - 34px) * .5625));aspect-ratio:9/16;box-shadow:0 14px 40px rgba(40,25,30,.22),0 0 0 1px rgba(0,0,0,.05);border-radius:14px;background:#fff;flex:0 0 auto}
+ .canvas-frame{width:min(calc(100cqw - 24px),calc((100cqh - 34px) * 1.7777778));aspect-ratio:16/9;box-shadow:0 24px 70px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.16);border-radius:14px;background:#fff;flex:0 0 auto}
 .studio .canvas-frame .studio-canvas-surface{width:100%;height:100%;min-height:0!important;border-radius:14px;container-type:size;margin:0;max-width:none;overflow:hidden}
 .studio .canvas-frame .preview::before{display:none}
 .studio .canvas-status{margin:0;min-height:1.1em;font-size:.7rem;text-align:center;color:#7d7176;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quick-template-bar{width:min(100%,860px);margin:0 auto 8px;flex:0 0 auto;overflow:hidden}
+.quick-template-head{display:flex;align-items:baseline;gap:8px;padding:0 2px 6px;color:#d7cfd4}.quick-template-head strong{font-size:.76rem}.quick-template-head span{font-size:.66rem;color:#938995}
+.quick-template-list{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 5px;scrollbar-width:none}.quick-template-list::-webkit-scrollbar{display:none}
+.quick-template-list .template-card{flex:0 0 84px;padding:4px;border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#f7f2f3;border-radius:10px}
+.quick-template-list .template-card[aria-pressed=true]{border-color:#a995ff;box-shadow:0 0 0 2px rgba(169,149,255,.25)}
+.quick-template-list .template-swatch{aspect-ratio:16/9;font-size:.76rem}.quick-template-list .template-name{font-size:.58rem;color:#d7cfd4;padding:4px 1px 1px}
 .studio-canvas-surface .ptitle{font-size:3.6cqw;margin:0}.studio-canvas-surface .pto{font-size:8.5cqw;line-height:1.1}.studio-canvas-surface .pmsg{font-size:6.6cqw;line-height:1.25;margin:0;min-height:0;max-height:none;overflow:visible}.studio-canvas-surface .pfrom{font-size:5.6cqw;margin:0}.studio-canvas-surface .pmeta{font-size:3cqw;margin:0}
 .studio-canvas-surface .pto,.studio-canvas-surface .pmsg,.studio-canvas-surface .pfrom,.studio-canvas-surface .ptitle,.studio-canvas-surface .pmeta{text-align:center}
 .studio-canvas-surface .canvas-object{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -210,7 +216,7 @@ body.studio-body input,body.studio-body textarea,body.studio-body select{user-se
 .sheet .letters-pane h2{font-size:1.05rem;margin-bottom:4px}
 body.sheet-open .studio-stage{padding-bottom:max(4px,calc(46dvh - var(--dock-h,210px) + 4px))}
 body.sheet-open .studio-dock{z-index:10}
-@media(min-width:900px){.canvas-frame{width:min(calc(100cqw - 24px),calc((100cqh - 34px) * .5625))}.studio .studio-brand h1{font-size:1.05rem}}
+@media(min-width:900px){.canvas-frame{width:min(calc(100cqw - 24px),calc((100cqh - 34px) * 1.7777778))}.studio .studio-brand h1{font-size:1.05rem}}
 @media(max-width:420px){.studio .studio-brand{display:none}.studio .studio-actions{flex:1;justify-content:flex-end}}
 </style>
 <style id="editor-redesign">
@@ -242,7 +248,7 @@ body.studio-body{background:#15131a;color:#f7f2f3}
   .studio .sheet-body{padding:8px 18px 28px;overflow-y:auto}
   .studio .sheet-pane[data-sheet=editor]{display:block!important}
   .studio .sheet-pane[data-sheet=page],.studio .sheet-pane[data-sheet=letters]{display:none!important}
-  .studio .studio-stage{padding:24px}.studio .canvas-frame{width:min(calc(100cqw - 48px),calc((100cqh - 92px) * .5625));}
+  .studio .studio-stage{padding:24px}.studio .canvas-frame{width:min(calc(100cqw - 48px),calc((100cqh - 92px) * 1.7777778));}
   .studio .studio-tools{display:none}
 }
 @media(max-width:959px){body.studio-body{background:#e9e6e1;color:var(--ink)}}
@@ -268,7 +274,11 @@ body.studio-body{background:#15131a;color:#f7f2f3}
    <p id="draftRestoreText">A draft from this device is available.</p>
    <div class="row"><button class="btn small" id="restoreDraft" type="button">Restore draft</button><button class="btn small ghost" id="discardDraft" type="button">Discard</button></div>
   </div>
-  <aside class="studio-canvas-panel" aria-label="Live letter canvas">
+  <aside class="studio-canvas-panel" aria-label="Live animated letter canvas">
+   <div class="quick-template-bar" aria-label="Ready-made letter designs">
+    <div class="quick-template-head"><strong>Ready-made letters</strong><span>Choose a complete design, then edit it</span></div>
+    <div class="quick-template-list" id="quickTemplates"></div>
+   </div>
    <div class="canvas-frame">
     <div class="preview" id="preview">
      <div id="pvFrame" class="canvas-object canvas-shape canvas-decor" aria-label="Editable decorative frame"></div>
