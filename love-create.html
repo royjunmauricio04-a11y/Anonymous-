@@ -246,14 +246,6 @@ body.studio-body{background:#15131a;color:#f7f2f3}
   .studio .studio-tools{display:none}
 }
 @media(max-width:959px){body.studio-body{background:#e9e6e1;color:var(--ink)}}
-.composer-note{margin:0 0 12px;color:var(--sub);font-size:.86rem;line-height:1.5}
-.composer-starters{display:flex;gap:7px;overflow-x:auto;flex-wrap:nowrap;padding:2px 0 4px;scrollbar-width:none}
-.composer-starters::-webkit-scrollbar{display:none}
-.composer-starters .chip{flex:0 0 auto;white-space:nowrap}
-.composer-count{min-height:1.1em;margin:4px 2px 0;text-align:right;color:var(--sub);font-size:.72rem}
-.step[data-s="1"] textarea{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:1rem;min-height:150px}
-.step[data-s="1"] .nav .btn{width:100%}
-@media(max-width:959px){.studio .sheet{height:78dvh}.studio .sheet-body{padding-bottom:34px}body.sheet-open .studio-stage{padding-bottom:max(4px,calc(78dvh - var(--dock-h,210px) + 4px))}}
 </style>
 </head><body class="studio-body">
 <div id="app" class="studio">
@@ -345,19 +337,15 @@ body.studio-body{background:#15131a;color:#f7f2f3}
   <div class="dots" id="dots" role="progressbar" aria-label="Love letter setup progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i class="on"></i><i></i><i></i><i></i><i></i></div>
 
   <div class="step on" data-s="1" role="group" aria-label="Your letter">
-   <p class="composer-note">Write the message first, just like sending a note on Anonymous. You can add the look, song, and extras after.</p>
-   <label for="fTo">To / Para kanino?</label>
-   <input id="fTo" maxlength="40" placeholder="Name or nickname" autocomplete="off">
-   <label for="fFrom">From name <span class="optional">(optional)</span></label>
-   <input id="fFrom" maxlength="40" placeholder="Give them a hint, or leave blank" autocomplete="off">
-   <label id="loveStarterLabel">Need a starter?</label>
-   <div class="chips composer-starters" id="loveStarterChips" role="group" aria-labelledby="loveStarterLabel"></div>
-   <label for="fMsg">Message</label>
-   <textarea id="fMsg" maxlength="5000" placeholder="Write it here. Your name stays hidden."></textarea>
-   <div class="composer-count" id="loveMsgCount" aria-live="off"></div>
-   <label for="fTitle">Page title <span class="optional">(optional)</span></label>
+   <label for="fTitle">Page title</label>
    <input id="fTitle" maxlength="80" placeholder="A letter for you" autocomplete="off">
-   <div class="nav"><button class="btn" data-go="2" type="button">Continue to design &rarr;</button></div>
+   <label for="fTo">Para kanino? (recipient)</label>
+   <input id="fTo" maxlength="40" placeholder="Sarah, Mahal, Bhe...">
+   <label for="fFrom">Your name (pipirma sa letter)</label>
+   <input id="fFrom" maxlength="40" placeholder="Alex, your secret admirer...">
+   <label for="fMsg">Message</label>
+   <textarea id="fMsg" maxlength="5000" placeholder="I-type ang love letter mo dito..."></textarea>
+   <div class="nav"><button class="btn ghost" data-go="2" type="button">Choose a look &rarr;</button></div>
   </div>
 
   <div class="step" data-s="2" role="group" aria-label="Choose a design">
@@ -609,12 +597,6 @@ function renderPresets(){
     box.appendChild(b);
   });
 }
-var LOVE_STARTERS=[['I miss you','I miss you because '],['Thank you','Thank you for '],['I love you','I love you because '],['Sorry','I am sorry for '],['Proud of you','I am proud of you because '],['Stay safe','Please remember that ']];
-function updateLoveMessageCount(){var n=$('fMsg').value.length;$('loveMsgCount').textContent=n>200?n+' / 5000':'';}
-function renderLoveStarters(){
-  var box=$('loveStarterChips');if(!box)return;box.innerHTML='';
-  LOVE_STARTERS.forEach(function(item){var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=item[0];b.onclick=function(){var t=$('fMsg'),v=t.value.trim();t.value=v?(v.replace(/\s*$/,'')+' '+item[1]):item[1];t.focus();try{t.setSelectionRange(t.value.length,t.value.length);}catch(e){}updateLoveMessageCount();onStudioEdit();};box.appendChild(b);});
-}
 function loadSites(){
   api('get_my_love_sites').then(function(d){sites=d||[];renderList();}).catch(function(e){showMsg(friendly(e));});
 }
@@ -685,8 +667,7 @@ function renderList(){
  $('songResults').onclick=function(e){var b=e.target.closest('button');if(!b)return;var raw=$('songSearch').value.trim(),s=b.dataset.free?{title:(raw.split(' - ')[0]||raw),artist:raw.split(' - ')[1]||'Unknown artist',art:'',preview:''}:songLast[+b.dataset.i];if(!s)return;song={title:s.title,artist:s.artist,url:s.preview||'',art:s.art||'',preview:s.preview||''};$('songResults').hidden=true;$('songSearch').value='';renderPick();onStudioEdit();};
  document.addEventListener('click',function(e){if($('songResults').hidden)return;if(e.target.closest('#songSearch')||e.target.closest('#songResults')||e.target.closest('#songPick'))return;$('songResults').hidden=true;});
  $('fSongUrl').addEventListener('change',function(){var v=$('fSongUrl').value.trim();if(v){song={title:'Custom song',artist:'',url:v,art:'',preview:v};renderPick();}else if(song.title==='Custom song'){song={title:'',artist:'',url:'',art:'',preview:''};renderPick();}onStudioEdit();});
-renderLoveStarters();
-['fTitle','fTo','fFrom','fMsg','fQuizQ','fQuizA','fDays'].forEach(function(id){$(id).addEventListener('input',function(){if(id==='fMsg')updateLoveMessageCount();onStudioEdit();});$(id).addEventListener('change',onStudioEdit);});
+['fTitle','fTo','fFrom','fMsg','fQuizQ','fQuizA','fDays'].forEach(function(id){$(id).addEventListener('input',onStudioEdit);$(id).addEventListener('change',onStudioEdit);});
 if($('restoreDraft'))$('restoreDraft').onclick=restoreDraft;
 if($('discardDraft'))$('discardDraft').onclick=function(){clearSavedDraft();if($('draftRestore'))$('draftRestore').hidden=true;setDraftStatus('Draft discarded from this device.');};
 if($('clearDraft'))$('clearDraft').onclick=function(){clearSavedDraft();if($('draftRestore'))$('draftRestore').hidden=true;setDraftStatus('Saved draft cleared from this device.');};
@@ -729,8 +710,7 @@ $('saveBtn').onclick=function(){
     document.getElementById('betaBadge').hidden=false;
     renderChips('themes',THEMES,function(){return curTheme;},function(v){curTheme=v;});
     renderChips('anims',ANIMS,function(){return curAnim;},function(v){curAnim=v;});
-    renderPresets();renderLoveStarters();renderPick();drawPreview();resetHistory();checkDraft();loadSites();
-    window.addEventListener('load',function(){if(window.matchMedia&&window.matchMedia('(max-width:959px)').matches&&window.studioOpenSheet){go(1);window.studioOpenSheet('editor');}});
+    renderPresets();renderPick();drawPreview();resetHistory();checkDraft();loadSites();
   });}
 })();
 </script>
