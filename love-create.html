@@ -454,6 +454,13 @@ var curTheme='rose',curAnim='heart',editing=null,editingActive=false,editingHasQ
 var historyStack=[],historyIndex=-1,historyTimer=null,draftTimer=null,draftKey='',draftData=null,restoringState=false,documentFallback=false;
 function $(i){return document.getElementById(i)}
 function sess(){try{return JSON.parse(localStorage.getItem(AUTH))||JSON.parse(sessionStorage.getItem(AUTH))||null}catch(e){return null}}
+function saveSess(v){try{localStorage.setItem(AUTH,JSON.stringify(v));}catch(e){try{sessionStorage.setItem(AUTH,JSON.stringify(v));}catch(x){}}}
+function freshSession(s){
+  if(!s||!s.refresh_token||!s.exp||s.exp-60>Date.now()/1000)return Promise.resolve(s);
+  return fetch(C.SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})})
+    .then(function(r){if(!r.ok)throw 0;return r.json();})
+    .then(function(d){var n=Object.assign({},s,{access_token:d.access_token,refresh_token:d.refresh_token||s.refresh_token,exp:Math.floor(Date.now()/1000)+(d.expires_in||3600),user:d.user||s.user});saveSess(n);return n;});
+}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function showMsg(t,ok){var m=$('msg');m.textContent=t;m.className='msg '+(ok?'ok':'err');clearTimeout(showMsg.t);showMsg.t=setTimeout(function(){m.className='msg';},ok?9000:7000);m.onclick=function(){m.className='msg';};}
 function studioState(){return{title:$('fTitle').value,recipient:$('fTo').value,sender:$('fFrom').value,message:$('fMsg').value,theme:curTheme,animation:curAnim,song:{title:song.title||'',artist:song.artist||'',url:song.url||'',art:song.art||'',preview:song.preview||''},quizQuestion:$('fQuizQ').value,quizAnswer:$('fQuizA').value,days:$('fDays').value};}
@@ -685,20 +692,26 @@ $('saveBtn').onclick=function(){
   }
   p.then(function(t){showMsg(t,true);$('saveBtn').disabled=false;$('saveBtn').textContent=saveLabel;if(documentFallback)setDraftStatus('Saved through legacy scalar RPCs. This page’s layout and extra pages remain on this device until the document persistence SQL migration is applied.');else if(editing)setDraftStatus('Changes saved to your account.');else setDraftStatus('Published to your account. New edits are saved locally until published.');loadSites();}).catch(function(e){showMsg(friendly(e));$('saveBtn').disabled=false;$('saveBtn').textContent=saveLabel;});
 };
-  var s=sess(),storedUsername='';
-  try{storedUsername=localStorage.getItem('anon-user')||sessionStorage.getItem('anon-user')||'';}catch(e){}
-  var betaUsername=storedUsername||(s&&s.user&&s.user.user_metadata&&s.user.user_metadata.username)||'';
-  var isBetaOwner=String(betaUsername).toLowerCase()==='dreamy';
-  if(!s||!s.access_token){
-    document.getElementById('app').innerHTML='<div class="center"><h1>Love Letter Creator 💌</h1><p class="sub">Mag-login ka muna sa Anonymous app, tapos balik ka dito.</p><button class="btn" onclick="location.href=\'index.html\'">Open Anonymous</button></div>';
-  }else if(!isBetaOwner){
-    document.getElementById('app').innerHTML='<div class="center"><h1>Love Letter Creator <span class="beta-badge">BETA</span></h1><p class="sub">Private beta ito at kasalukuyang available lang sa beta owner.</p><button class="btn" onclick="location.href=\'index.html\'">Back to Anonymous</button></div>';
-  }else{
+  var appRoot=document.getElementById('app'),s=sess();
+  appRoot.style.visibility='hidden';
+  function gate(title,body,button){appRoot.style.visibility='visible';appRoot.innerHTML='<div class="center"><h1>'+title+'</h1><p class="sub">'+body+'</p><button class="btn" onclick="location.href=\'index.html\'">'+button+'</button></div>';}
+  function verifiedOwnerName(){
+    var fallback='';try{fallback=localStorage.getItem('anon-user')||sessionStorage.getItem('anon-user')||'';}catch(e){}
+    return freshSession(s).then(function(){return api('my_profile',{});}).then(function(p){
+      var name=p&&p.username?String(p.username):'';if(name){try{localStorage.setItem('anon-user',name);}catch(e){}}return name;
+    }).catch(function(){return '';});
+  }
+  if(!s||!s.access_token){gate('Love Letter Creator 💌','Mag-login ka muna sa Anonymous app, tapos balik ka dito.','Open Anonymous');}
+  else{verifiedOwnerName().then(function(betaUsername){
+    appRoot.style.visibility='visible';
+    if(String(betaUsername).toLowerCase()!=='dreamy'){
+      gate('Love Letter Creator <span class="beta-badge">BETA</span>','Private beta ito at kasalukuyang available lang sa beta owner.','Back to Anonymous');return;
+    }
     document.getElementById('betaBadge').hidden=false;
     renderChips('themes',THEMES,function(){return curTheme;},function(v){curTheme=v;});
-  renderChips('anims',ANIMS,function(){return curAnim;},function(v){curAnim=v;});
-  renderPresets();renderPick();drawPreview();resetHistory();checkDraft();loadSites();
-}
+    renderChips('anims',ANIMS,function(){return curAnim;},function(v){curAnim=v;});
+    renderPresets();renderPick();drawPreview();resetHistory();checkDraft();loadSites();
+  });}
 })();
 </script>
 <script>
