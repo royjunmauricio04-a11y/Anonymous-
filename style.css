@@ -289,6 +289,18 @@ body.lp #sText::placeholder{color:#6b6b74!important;-webkit-text-fill-color:#6b6
   color:var(--muted);font-size:1.5rem;line-height:1;cursor:pointer
 }
 .support-body{padding:14px 18px calc(24px + env(safe-area-inset-bottom,0px));overflow-y:auto;flex:1}
+.tour-overlay{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;padding:18px;background:rgba(16,12,20,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.tour-overlay[hidden]{display:none!important}
+.tour-card{width:min(100%,460px);padding:24px 20px calc(20px + env(safe-area-inset-bottom,0px));border:1px solid var(--border);border-radius:24px;background:var(--bg);box-shadow:0 20px 60px rgba(0,0,0,.28);animation:tourUp .28s ease}
+@keyframes tourUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.tour-kicker{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}.tour-kicker b{color:var(--accent)}
+.tour-skip{border:0;background:none;color:var(--muted);font:600 .84rem inherit;text-decoration:underline;cursor:pointer;padding:6px}
+.tour-icon{width:58px;height:58px;display:grid;place-items:center;margin:18px 0 12px;border-radius:18px;background:var(--grad);color:#fff;font-size:2rem;box-shadow:0 10px 24px -10px var(--glow-pink)}
+.tour-card h2{margin:0;font-size:1.5rem;line-height:1.15}.tour-card p{min-height:4.5em;margin:10px 0 16px;color:var(--muted);font-size:.96rem;line-height:1.55}
+.tour-progress{display:flex;gap:6px;margin:0 0 18px}.tour-progress i{height:5px;flex:1;border-radius:99px;background:var(--border)}.tour-progress i.on{background:var(--accent)}
+.tour-actions{display:flex;gap:10px}.tour-actions button{flex:1;min-height:48px;margin:0}.tour-actions .ghost{color:var(--text)}
+body.tour-open{overflow:hidden}.tour-focus{position:relative;z-index:71!important;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 34%,transparent),0 12px 28px rgba(229,51,75,.22)!important;border-radius:16px}
+@media (prefers-reduced-motion:reduce){.tour-card{animation:none}}
 
 /* nicer picked song card (matches screenshot style) */
 .pick{

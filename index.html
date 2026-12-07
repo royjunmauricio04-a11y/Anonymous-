@@ -256,6 +256,17 @@
  <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12c0 1.54.36 3 .97 4.29L2 22l5.71-.97C9 21.64 10.46 22 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2zm0 18c-1.38 0-2.68-.29-3.86-.81l-.28-.14-2.9.49.5-2.85-.16-.29A7.93 7.93 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8zm-1-5h2v2h-2v-2zm0-8h2v6h-2V7z"/></svg>
 </button>
 
+<div id="tourOverlay" class="tour-overlay" hidden>
+ <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourBody" tabindex="-1">
+  <div class="tour-kicker"><span><b id="tourStep">1</b> / 6</span><button type="button" id="tourSkip" class="tour-skip">Skip</button></div>
+  <div class="tour-icon" id="tourIcon" aria-hidden="true">♪</div>
+  <h2 id="tourTitle">Welcome to Anonymous</h2>
+  <p id="tourBody"></p>
+  <div class="tour-progress" id="tourProgress" aria-hidden="true"></div>
+  <div class="tour-actions"><button type="button" id="tourBack" class="btn ghost">Back</button><button type="button" id="tourNext" class="btn">Next</button></div>
+ </div>
+</div>
+
 <section id="maint" hidden>
  <h2 class="headline">back soon.</h2>
  <p class="sub" id="maintNote"></p>

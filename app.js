@@ -2756,6 +2756,47 @@
   newChat();
 
 
+  /* ---------- first-time guide ---------- */
+  var TOUR_KEY = 'anon-tour-v1', tourIndex = 0, tourTarget = null;
+  var TOUR_STEPS = [
+    { icon: '♪', title: 'Welcome to Anonymous', body: 'Send a song and a message without revealing who you are. This quick guide shows you what each part of the app does.', target: '#home' },
+    { icon: '✎', title: 'Send a song', body: 'Tap Send a song to write a note. Use a nickname for a public Browse post, or use your personal link for a private Inbox message.', target: '#home [data-go="submit"]' },
+    { icon: '♫', title: 'Choose the perfect part', body: 'Search for a song, then drag the two handles on the waveform to choose the exact part your recipient will hear. Tap Play to preview it.', target: '#home [data-go="submit"]' },
+    { icon: '◉', title: 'Explore Browse', body: 'Browse shows public anonymous notes. Search a nickname to find posts made for someone, then open a card to read and play its song.', target: '#home .home-tile[data-go="browse"]' },
+    { icon: '▣', title: 'Your Inbox and Profile', body: 'Claim a username to get your own personal link. Songs sent through that link arrive in your private Inbox. Profile is where you share and customize your link.', target: '#home .home-tile[data-go="mybox"]' },
+    { icon: '✓', title: 'You are ready to explore', body: 'Create your username when you are ready, then send your first anonymous song. You can always use Support & FAQ if you need help.', target: '#home' }
+  ];
+  function tourSeen() { try { return localStorage.getItem(TOUR_KEY) === 'done'; } catch (e) { return false; } }
+  function closeTour(markSeen) {
+    if (markSeen) { try { localStorage.setItem(TOUR_KEY, 'done'); } catch (e) {} }
+    if (tourTarget) { tourTarget.classList.remove('tour-focus'); tourTarget = null; }
+    if ($('tourOverlay')) $('tourOverlay').hidden = true;
+    document.body.classList.remove('tour-open');
+  }
+  function renderTour() {
+    var step = TOUR_STEPS[tourIndex]; if (!step) return;
+    if (tourTarget) tourTarget.classList.remove('tour-focus');
+    tourTarget = document.querySelector(step.target);
+    if (tourTarget && step.target !== '#home') { tourTarget.classList.add('tour-focus'); try { tourTarget.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+    $('tourStep').textContent = String(tourIndex + 1);
+    $('tourIcon').textContent = step.icon;
+    $('tourTitle').textContent = step.title;
+    $('tourBody').textContent = step.body;
+    $('tourBack').disabled = tourIndex === 0;
+    $('tourNext').textContent = tourIndex === TOUR_STEPS.length - 1 ? 'Finish' : 'Next';
+    $('tourProgress').innerHTML = TOUR_STEPS.map(function (_, i) { return '<i class="' + (i <= tourIndex ? 'on' : '') + '"></i>'; }).join('');
+  }
+  function openTour() {
+    if (tourSeen() || !$('tourOverlay') || $('home').hidden) return;
+    tourIndex = 0; document.body.classList.add('tour-open'); $('tourOverlay').hidden = false; renderTour(); $('tourOverlay').querySelector('.tour-card').focus();
+  }
+  function maybeStartTour() { setTimeout(openTour, 450); }
+  $('tourSkip').onclick = function () { closeTour(true); };
+  $('tourBack').onclick = function () { if (tourIndex > 0) { tourIndex--; renderTour(); } };
+  $('tourNext').onclick = function () { if (tourIndex >= TOUR_STEPS.length - 1) closeTour(true); else { tourIndex++; renderTour(); } };
+  $('tourOverlay').onclick = function (e) { if (e.target === $('tourOverlay')) closeTour(true); };
+  $('tourOverlay').addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closeTour(true); } });
+
   /* ---------- boot ---------- */
   var h = location.hash.match(/(?:^#|&)to=([^&]+)/), redirecting = false;
   if (h) { redirecting = true; location.replace('send.html?to=' + h[1]); }      /* old personal links open the new link page */
@@ -2768,11 +2809,11 @@
     if (redirecting) return;
     if (!REMOTE) {
       profile = lget(US, '') ? { username: lget(US, '') } : null;
-      setGateMode('name'); tab('home');
+      setGateMode('name'); tab('home'); maybeStartTour();
       return;
     }
     var sess = sessionGet();
-    if (!sess || !sess.access_token) { setGateMode('name'); tab('home'); return; }
+    if (!sess || !sess.access_token) { setGateMode('name'); tab('home'); maybeStartTour(); return; }
     fresh().then(authUser).then(function (u) {
       currentUser = u;
       return loadProfile();
@@ -2783,7 +2824,7 @@
         $('gateSub').textContent = 'You are signed in. Choose a username to finish.';
         return;
       }
-      tab('home'); checkInbox(false); loadPremium();
+      tab('home'); checkInbox(false); loadPremium(); maybeStartTour();
     }).catch(function (e) {
       if (!(e && e.status && e.status >= 400 && e.status < 500)) { profile = null; setGateMode('name'); showGate(); $('cmsg').className = 'msg err'; $('cmsg').textContent = 'Could not reach the server. Check your connection and reload. You are not signed out.'; return; }
       sessionSet(null); currentUser = null; profile = null; setGateMode('name'); showGate();
