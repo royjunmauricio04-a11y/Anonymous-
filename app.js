@@ -1109,9 +1109,9 @@
       '<div class="pt"><b>' + esc(pick[0]) + '</b><span>' + esc(pick[1]) + '</span></div>' +
       '<button type="button" class="play-pick" id="pickPlay" aria-label="Play selected song segment">' + I_PLAY + '</button>' +
       '<button type="button" class="x" id="x" aria-label="Remove song">' + I_X + '</button></div>' +
-      '<div class="segment-picker" aria-label="Choose the song segment"><div class="segment-head"><b>Choose a part to play</b><span id="pickDuration"></span></div>' +
-      '<div class="segment-track" id="pickTrack"><div class="segment-wave" aria-hidden="true">' + segWave + '</div><div class="segment-selected"></div>' +
-      '<input id="pickStart" class="segment-range segment-range-start" type="range" min="0" max="29.5" step="0.1" value="0" aria-label="Segment start"><input id="pickEnd" class="segment-range segment-range-end" type="range" min="0.5" max="30" step="0.1" value="30" aria-label="Segment end"></div>' +
+      '<div class="segment-picker fixed-preview" aria-label="30-second song preview"><div class="segment-head"><b>30-second preview</b><span id="pickDuration">0:30</span></div>' +
+      '<div class="segment-track" id="pickTrack"><div class="segment-wave" aria-hidden="true">' + segWave + '</div><div class="segment-selected"></div><div class="segment-playhead" aria-hidden="true"></div>' +
+      '<input id="pickStart" class="segment-range segment-range-start" type="range" min="0" max="29.5" step="0.1" value="0" tabindex="-1" aria-hidden="true"><input id="pickEnd" class="segment-range segment-range-end" type="range" min="0.5" max="30" step="0.1" value="30" tabindex="-1" aria-hidden="true"></div>' +
       '<div class="segment-times"><span id="pickStartLabel">0:00</span><span id="pickEndLabel">0:30</span></div></div>';
     bindSegmentUI();
     $('x').onclick = function () {
