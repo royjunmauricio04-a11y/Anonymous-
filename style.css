@@ -59,6 +59,18 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible,sum
 .pick .play-pick{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--text);color:var(--bg);cursor:pointer;font-size:1rem;display:grid;place-items:center;padding:0;line-height:1;margin-left:auto}
 .pick .play-pick:disabled{opacity:.45}
 .pick .play-pick:active{transform:scale(.94)}
+.segment-picker{margin:10px 0 0;padding:12px 12px 10px;border:1px solid var(--border);border-radius:14px;background:var(--bg)}
+.segment-head,.segment-times{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.78rem;color:var(--muted)}
+.segment-head b{color:var(--text);font-size:.82rem}.segment-times{margin-top:5px;font-variant-numeric:tabular-nums}
+.segment-track{position:relative;height:54px;margin:10px 2px 0;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--surface) 78%,var(--bg))}
+.segment-wave{position:absolute;inset:8px 8px;display:flex;align-items:center;justify-content:space-between;gap:2px;pointer-events:none;opacity:.5}
+.segment-wave i{display:block;width:3px;height:var(--h);min-height:6px;border-radius:3px;background:var(--muted)}
+.segment-selected{position:absolute;inset:0 var(--seg-right,0%) 0 var(--seg-left,0%);background:color-mix(in srgb,var(--accent) 26%,transparent);border-left:2px solid var(--accent);border-right:2px solid var(--accent);pointer-events:none}
+.segment-range{position:absolute;left:0;top:0;width:100%;height:54px;margin:0;padding:0;background:transparent;border:0;appearance:none;-webkit-appearance:none;pointer-events:none}
+.segment-range::-webkit-slider-runnable-track{height:54px;background:transparent}.segment-range::-moz-range-track{height:54px;background:transparent}
+.segment-range::-webkit-slider-thumb{width:18px;height:54px;border:0;border-radius:6px;background:var(--text);box-shadow:0 0 0 2px var(--bg);appearance:none;-webkit-appearance:none;pointer-events:auto;cursor:ew-resize}
+.segment-range::-moz-range-thumb{width:18px;height:54px;border:0;border-radius:6px;background:var(--text);box-shadow:0 0 0 2px var(--bg);pointer-events:auto;cursor:ew-resize}
+.segment-range:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .msg{min-height:1.4em;margin:12px 0 0;font-weight:600;font-size:.92rem;text-align:center}.err{color:var(--accent)}
 .warn{background:var(--info);color:var(--info-t);border:1px solid var(--info-b);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:.9rem}
 /* message card */

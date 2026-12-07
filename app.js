@@ -13,6 +13,8 @@
   var LS = 'anon-msgs', US = 'anon-user', SENT = 'anon-sent';
   var SECS = ['gate', 'maint', 'home', 'submit', 'browse', 'mybox', 'profile', 'history', 'settings', 'detail'];
   var cache = {}, cur = 'submit', pick = null, last = [], tmr, seen = {}, feedReady = false;
+  var SEGMENTMODE = 'on';
+  var SEGMENT_MAX = 300;
   var CAT = [
     ["Tingin", "Cup of Joe, Janine", "#3F6B55"],
     ["Sana", "I Belong to the Zoo", "#2C3E75"],
@@ -199,7 +201,7 @@
   var VOICEMODE = 'on';
   var FROMNAMEMODE = 'on';
   function fromRow(r) {
-    return { id: r.id, to: r.to_name, key: r.to_key, type: r.delivery_type || 'direct', text: r.body, song: r.song, artist: r.artist, fromName: r.from_name || '', color: r.art || '', prev: r.preview || '', bot: !!r.is_bot, card: r.card || null, cardId: r.card_id || null, parent: r.parent_id || null, open_style: r.open_style || '', image: r.image_url || '', voice: r.voice_url || '', opened: r.opened_at || '', t: Date.parse(r.created_at) || 0, ts: r.created_at || '' };
+    return { id: r.id, to: r.to_name, key: r.to_key, type: r.delivery_type || 'direct', text: r.body, song: r.song, artist: r.artist, fromName: r.from_name || '', color: r.art || '', prev: r.preview || '', songStart: Number.isFinite(Number(r.song_start)) ? Number(r.song_start) : null, songEnd: Number.isFinite(Number(r.song_end)) ? Number(r.song_end) : null, bot: !!r.is_bot, card: r.card || null, cardId: r.card_id || null, parent: r.parent_id || null, open_style: r.open_style || '', image: r.image_url || '', voice: r.voice_url || '', opened: r.opened_at || '', t: Date.parse(r.created_at) || 0, ts: r.created_at || '' };
   }
   function matchQ(m, q, field) {
     q = String(q || '').toLowerCase(); if (!q) return true;
@@ -211,7 +213,7 @@
     if (!REMOTE) {
       return Promise.resolve(lget(LS, []).filter(function (m) { return key ? (m.type !== 'public' && String(m.key).toLowerCase() === key) : m.type === 'public'; }).filter(function (m) { return matchQ(m, search, searchField); }));
     }
-    var q = 'messages?select=id,to_name,to_key,delivery_type,body,song,artist,art,preview,is_bot,parent_id,created_at' + (FROMNAMEMODE === 'on' ? ',from_name' : '') + (CARDMODE === 'id' ? ',card_id' : CARDMODE === 'inline' ? ',card' : '') + (STYLEMODE === 'on' ? ',open_style,image_url' : '') + (VOICEMODE === 'on' ? ',voice_url,opened_at' : '') + '&order=created_at.desc&limit=' + (key ? 100 : 50);
+    var q = 'messages?select=id,to_name,to_key,delivery_type,body,song,artist,art,preview' + (SEGMENTMODE === 'on' ? ',song_start,song_end' : '') + ',is_bot,parent_id,created_at' + (FROMNAMEMODE === 'on' ? ',from_name' : '') + (CARDMODE === 'id' ? ',card_id' : CARDMODE === 'inline' ? ',card' : '') + (STYLEMODE === 'on' ? ',open_style,image_url' : '') + (VOICEMODE === 'on' ? ',voice_url,opened_at' : '') + '&order=created_at.desc&limit=' + (key ? 100 : 50);
     /* Inbox: the database only ever returns direct messages addressed to the signed-in account */
     q += key ? '&delivery_type=eq.direct' : '&delivery_type=eq.public';
     if (before) q += '&created_at=lt.' + encodeURIComponent(before);
@@ -223,6 +225,7 @@
       if (CARDMODE === 'inline' && /card/.test(t) && /column|42703|PGRST204/.test(t)) { CARDMODE = 'none'; try { console.warn('[anonymous] messages.card is missing: run profile-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search, searchField); }
       if (STYLEMODE === 'on' && /open_style|image_url/.test(t)) { STYLEMODE = 'off'; try { console.warn('[anonymous] messages.open_style is missing: run open-style-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search, searchField); }
       if (VOICEMODE === 'on' && /voice_url|opened_at/.test(t)) { VOICEMODE = 'off'; try { console.warn('[anonymous] messages.voice_url is missing: run deep-features.sql'); } catch (x) {} return fetchMsgs(key, before, search, searchField); }
+      if (SEGMENTMODE === 'on' && /song_start|song_end/.test(t)) { SEGMENTMODE = 'off'; try { console.warn('[anonymous] messages song segment columns are missing: run sql/song-segment-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search, searchField); }
       if (FROMNAMEMODE === 'on' && /from_name/.test(t)) { FROMNAMEMODE = 'off'; try { console.warn('[anonymous] messages.from_name is missing: run from-name-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search, searchField); }
       throw e;
     });
@@ -239,18 +242,23 @@
       p_art: m.color,
       p_preview: m.prev
     };
+    if (m.songStart != null && m.songEnd != null) { payload.p_song_start = m.songStart; payload.p_song_end = m.songEnd; }
     if (m.image) payload.p_image = m.image;
     if (FROMNAMEMODE === 'on') payload.p_from_name = m.type === 'public' ? (m.fromName || null) : null;
     if (m.cardPreset && !NOCARDPRESET) payload.p_card_preset = m.cardPreset;
     /* always send p_parent_id: only the 9-argument send_message can match, so PostgREST never answers HTTP 300 */
     payload.p_parent_id = m.parent || null;
     var requestedPreset = m.cardPreset || null;
+    var requestedSegment = m.songStart != null && m.songEnd != null;
+    var NOSEGMENTRPC = false;
     var useCard = typeof m.useCard === 'boolean' ? m.useCard : lget('anon-card-send', true) !== false;
     var call = function () {
       var p = Object.assign({}, payload);
       if (!NOUSECARD) p.p_use_card = useCard;
       if (!NOCARDPRESET && m.cardPreset) p.p_card_preset = m.cardPreset;
+      if (NOSEGMENTRPC) { delete p.p_song_start; delete p.p_song_end; }
       return rpc('send_message', p).catch(function (e) {
+        if (requestedSegment && !NOSEGMENTRPC && e && (e.status === 300 || e.status === 404 || /PGRST20[23]|function|song_start|song_end/i.test(String((e.text || '') + (e.msg || '') + (e.message || ''))))) { NOSEGMENTRPC = true; delete payload.p_song_start; delete payload.p_song_end; return call(); }
         if (m.fromName && FROMNAMEMODE === 'on' && e && (e.status === 404 || e.status === 300 || /PGRST20|function|from_name/i.test(String((e.text || '') + (e.msg || '') + (e.message || ''))))) { FROMNAMEMODE = 'off'; delete payload.p_from_name; return call(); }
         if (!NOCARDPRESET && m.cardPreset && e && (e.status === 404 || e.status === 300 || /PGRST202|function/i.test(String((e.text || '') + (e.msg || ''))))) {
           NOCARDPRESET = true; m.cardPreset = null; delete payload.p_card_preset; return call();
@@ -264,6 +272,7 @@
       if (NOUSECARD && useCard && profile && profile.card) setTimeout(function () { toast('Posted, but your card design could not be attached. Ask the site owner to run profile-upgrade.sql.', true); }, 1400);
       /* server returns the real UUID — keep it so reactions work later */
       if (id && (typeof id === 'string' || typeof id === 'number')) m.id = String(id).replace(/^"|"$/g, '');
+      if (NOSEGMENTRPC && requestedSegment) setTimeout(function () { toast('Sent, but this database does not support song segments yet.', true); }, 1400);
       if (NOCARDPRESET && requestedPreset) setTimeout(function () { toast('The selected post style needs the latest database update. Your post was still sent.', true); }, 1400);
       return m;
     });
@@ -592,7 +601,7 @@
   };
   $('surprise').onclick = function () {
     var pool = CAT.filter(function (x) { return !pick || x[0] !== pick[0]; }), x = pool[Math.floor(Math.random() * pool.length)];
-    pick = [x[0], x[1], x[2], '']; $('res').hidden = true; $('q').value = ''; $('q').hidden = true; renderPicked();
+    pick = initPick(x[0], x[1], x[2], ''); $('res').hidden = true; $('q').value = ''; $('q').hidden = true; renderPicked();
     try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
   };
 
@@ -950,6 +959,58 @@
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
 
+  function segmentNumber(v, fallback) {
+    var n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  }
+  function initPick(title, artist, artwork, preview) {
+    return [title, artist, artwork, preview || '', 0, 30, 30];
+  }
+  function normalizePickSegment() {
+    if (!pick) return { start: 0, end: 30, duration: 30 };
+    var duration = Math.max(.5, Math.min(SEGMENT_MAX, segmentNumber(pick[6], 30)));
+    var start = Math.max(0, Math.min(duration - .5, segmentNumber(pick[4], 0)));
+    var end = Math.max(start + .5, Math.min(duration, segmentNumber(pick[5], duration)));
+    pick[4] = Math.round(start * 10) / 10;
+    pick[5] = Math.round(end * 10) / 10;
+    pick[6] = Math.round(duration * 10) / 10;
+    return { start: pick[4], end: pick[5], duration: pick[6] };
+  }
+  function fmtSec(n) {
+    n = Math.max(0, Number(n) || 0);
+    return Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+  }
+  function paintSegmentUI() {
+    var seg = normalizePickSegment(), a = $('pickStart'), b = $('pickEnd');
+    if (!a || !b) return;
+    a.max = String(Math.max(.5, seg.duration - .5)); a.value = String(seg.start);
+    b.min = String(seg.start + .5); b.max = String(seg.duration); b.value = String(seg.end);
+    var st = $('pickStartLabel'), en = $('pickEndLabel'), dur = $('pickDuration');
+    if (st) st.textContent = fmtSec(seg.start);
+    if (en) en.textContent = fmtSec(seg.end);
+    if (dur) dur.textContent = fmtSec(seg.end - seg.start) + ' selected';
+    var track = $('pickTrack');
+    if (track) { track.style.setProperty('--seg-left', (seg.start / seg.duration * 100) + '%'); track.style.setProperty('--seg-right', (100 - seg.end / seg.duration * 100) + '%'); }
+  }
+  function bindSegmentUI() {
+    var a = $('pickStart'), b = $('pickEnd');
+    if (!a || !b) return;
+    var update = function (which) {
+      var seg = normalizePickSegment();
+      if (which === 'start') pick[4] = Math.min(Number(a.value), seg.end - .5);
+      else pick[5] = Math.max(Number(b.value), seg.start + .5);
+      normalizePickSegment(); paintSegmentUI();
+      if (au && !au.paused) au._segmentEnd = pick[5];
+    };
+    a.oninput = function () { update('start'); };
+    b.oninput = function () { update('end'); };
+    paintSegmentUI();
+  }
+  function selectedSegmentForMessage() {
+    var seg = normalizePickSegment();
+    return { start: seg.start, end: seg.end };
+  }
+
   /* ---------- song search ---------- */
   /* iTunes search: normal request first, JSONP as a backup if the browser blocks it */
   function itunes(term, limit, country) {
@@ -1034,18 +1095,25 @@
   });
   $('res').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.free) { var t = $('q').value.trim().split(' - '); pick = [t[0], t[1] || 'Unknown artist', '#999', '']; }
-    else { var o = last[+b.dataset.i]; pick = [o.t, o.a, o.c, o.p || '']; }
+    if (b.dataset.free) { var t = $('q').value.trim().split(' - '); pick = initPick(t[0], t[1] || 'Unknown artist', '#999', ''); }
+    else { var o = last[+b.dataset.i]; pick = initPick(o.t, o.a, o.c, o.p || ''); }
     $('res').hidden = true; $('q').value = ''; $('q').hidden = true;
     renderPicked();
   };
   function renderPicked() {
     if (!pick) { $('picked').innerHTML = ''; $('q').hidden = false; return; }
     /* Same circular play button as send.html (personal link page) */
+    normalizePickSegment();
+    var segWave = Array(28).fill(0).map(function (_, i) { return '<i style="--h:' + (25 + ((i * 17) % 65)) + '%"></i>'; }).join('');
     $('picked').innerHTML = '<div class="pick song-pick">' + art(pick[2], pick[0] + ' ' + pick[1]) +
       '<div class="pt"><b>' + esc(pick[0]) + '</b><span>' + esc(pick[1]) + '</span></div>' +
-      '<button type="button" class="play-pick" id="pickPlay" aria-label="Play 30s preview">' + I_PLAY + '</button>' +
-      '<button type="button" class="x" id="x" aria-label="Remove song">' + I_X + '</button></div>';
+      '<button type="button" class="play-pick" id="pickPlay" aria-label="Play selected song segment">' + I_PLAY + '</button>' +
+      '<button type="button" class="x" id="x" aria-label="Remove song">' + I_X + '</button></div>' +
+      '<div class="segment-picker" aria-label="Choose the song segment"><div class="segment-head"><b>Choose a part to play</b><span id="pickDuration"></span></div>' +
+      '<div class="segment-track" id="pickTrack"><div class="segment-wave" aria-hidden="true">' + segWave + '</div><div class="segment-selected"></div>' +
+      '<input id="pickStart" class="segment-range segment-range-start" type="range" min="0" max="29.5" step="0.1" value="0" aria-label="Segment start"><input id="pickEnd" class="segment-range segment-range-end" type="range" min="0.5" max="30" step="0.1" value="30" aria-label="Segment end"></div>' +
+      '<div class="segment-times"><span id="pickStartLabel">0:00</span><span id="pickEndLabel">0:30</span></div></div>';
+    bindSegmentUI();
     $('x').onclick = function () {
       if (typeof au !== 'undefined') { au.pause(); rst(); }
       pick = null; $('picked').innerHTML = ''; $('q').hidden = false;
@@ -1057,9 +1125,11 @@
       function playUrl(u) {
         if (!u) { toast('No 30s preview for this song.', true); b.innerHTML = I_PLAY; return; }
         pick[3] = u;
+        normalizePickSegment();
         pb = b; b.innerHTML = I_PAUSE;
         au.src = u;
-        au.play().catch(function () { rst(); toast('Could not play preview.', true); });
+        au._segmentEnd = pick[5];
+        au.play().then(function () { paintSegmentUI(); }).catch(function () { rst(); toast('Could not play preview.', true); });
       }
       if (pick[3] && /^https:\/\//.test(pick[3])) {
         playUrl(pick[3]);
@@ -1069,7 +1139,7 @@
       b.disabled = true; b.innerHTML = I_SPIN;
       itunes(pick[0] + ' ' + pick[1], 1).then(function (d) {
         var u = d.results && d.results[0] && d.results[0].previewUrl;
-        if (u) pick[3] = u;
+        if (u) { pick[3] = u; }
         playUrl(u || '');
       }).catch(function () { playUrl(''); }).then(function () { b.disabled = false; });
     };
@@ -1142,14 +1212,14 @@
     var to = $('to').value.trim(), tx = $('text').value.trim(), fromName = $('from').value.trim(), m = $('msg');
     var direct = !!(location.hash.match(/(?:^#|&)to=/));
     if (!profile) { showGate(); return; }
-    if (!pick && $('q').value.trim()) { var t = $('q').value.trim().split(' - '); pick = [t[0], t[1] || 'Unknown artist', '#999', '']; }
+    if (!pick && $('q').value.trim()) { var t = $('q').value.trim().split(' - '); pick = initPick(t[0], t[1] || 'Unknown artist', '#999', ''); }
     /* anonymous reply to an Inbox sender: delivered by the server, the sender never sees a name */
     if (replyPrivate && replyParent) {
       if (!tx) { m.className = 'msg err'; m.textContent = 'Write a message.'; return; }
       if (!pick) { m.className = 'msg err'; m.textContent = 'Pick a song from the list, or type one and press Send.'; return; }
       $('send').disabled = true;
-      rpc('send_reply', { p_parent_id: replyParent, p_body: tx, p_song: pick[0], p_artist: pick[1], p_art: pick[2], p_preview: pick[3] || '' }).then(function (id) {
-        var o2 = { id: id || ('l' + Date.now()), to: 'reply', key: 'reply', type: 'direct', text: tx, song: pick[0], artist: pick[1], color: pick[2], prev: pick[3] || '', t: Date.now(), parent: replyParent };
+      rpc('send_reply', { p_parent_id: replyParent, p_body: tx, p_song: pick[0], p_artist: pick[1], p_art: pick[2], p_preview: pick[3] || '', p_song_start: selectedSegmentForMessage().start, p_song_end: selectedSegmentForMessage().end }).then(function (id) {
+        var o2 = { id: id || ('l' + Date.now()), to: 'reply', key: 'reply', type: 'direct', text: tx, song: pick[0], artist: pick[1], color: pick[2], prev: pick[3] || '', songStart: selectedSegmentForMessage().start, songEnd: selectedSegmentForMessage().end, t: Date.now(), parent: replyParent };
         var sent = pruneHistory(); sent.unshift(o2); lset(SENT, sent.slice(0, 100));
         m.className = 'msg ok-pop';
         m.textContent = 'Reply sent anonymously. It will appear in their Inbox.';
@@ -1169,7 +1239,7 @@
     var miss = !to ? (direct ? 'The personal link is missing its recipient.' : 'Add a name or nickname for the public post.') : !tx ? 'Write a message.' : !pick ? 'Pick a song from the list, or type one and press Send.' : '';
     if (miss) { m.className = 'msg err'; m.textContent = miss; return; }
     if (postPhotoData && direct) { m.className = 'msg err'; m.textContent = 'Photo attachments are only available on public Browse posts.'; return; }
-    var o = { id: 'l' + Date.now(), to: to, key: direct ? norm(to) : 'public', type: direct ? 'direct' : 'public', text: tx, song: pick[0], artist: pick[1], fromName: direct ? '' : fromName, color: pick[2], prev: pick[3] || '', t: Date.now() };
+    var o = { id: 'l' + Date.now(), to: to, key: direct ? norm(to) : 'public', type: direct ? 'direct' : 'public', text: tx, song: pick[0], artist: pick[1], fromName: direct ? '' : fromName, color: pick[2], prev: pick[3] || '', songStart: selectedSegmentForMessage().start, songEnd: selectedSegmentForMessage().end, t: Date.now() };
     if (!direct) { o.cardPreset = postStyleChoice === 'mine' || postStyleChoice === 'recipient' ? null : postStyleChoice; o.useCard = postStyleChoice === 'mine'; }
     if (replyParent) o.parent = replyParent;
     $('send').disabled = true;
@@ -1216,7 +1286,7 @@
 
   /* ---------- cards, feed, inbox search ---------- */
   function pbtn(m, cls) {
-    return '<button class="play' + cls + '" aria-label="Play preview" data-src="' + esc(/^https:\/\//.test(m.prev) ? m.prev : '') + '" data-q="' + esc(m.song + ' ' + m.artist) + '">' + (cls ? I_PLAY : I_PLAY + 'Play') + '</button>';
+    return '<button class="play' + cls + '" aria-label="Play preview" data-src="' + esc(/^https:\/\//.test(m.prev) ? m.prev : '') + '" data-start="' + esc(m.songStart == null ? '' : m.songStart) + '" data-end="' + esc(m.songEnd == null ? '' : m.songEnd) + '" data-q="' + esc(m.song + ' ' + m.artist) + '">' + (cls ? I_PLAY : I_PLAY + 'Play') + '</button>';
   }
   var REACT_EMOJIS = ['❤️', '🔥', '🥺', '✨', '👏'];
   var reactCache = {}; /* id -> { counts: {emoji:n}, mine: emoji|null } */
@@ -2479,7 +2549,16 @@
       pb = null;
     }
   }
-  au.onended = rst;
+  au.onloadedmetadata = function () {
+    if (pick && pb && pb.classList.contains('play-pick') && Number.isFinite(au.duration) && au.duration > 0) {
+      pick[6] = Math.min(SEGMENT_MAX, au.duration);
+      normalizePickSegment();
+      au._segmentEnd = pick[5];
+      paintSegmentUI();
+    }
+  };
+  au.onended = function () { au._segmentEnd = null; rst(); };
+  au.ontimeupdate = function () { if (au._segmentEnd != null && au.currentTime >= au._segmentEnd - .03) { au.pause(); au.currentTime = au._segmentEnd; au._segmentEnd = null; rst(); } };
   au.onerror = function () { if (pb && pb.dataset) { delete pb.dataset.src; } rst(); };
   /* iOS Safari: the first play() must happen inside a real tap or it is blocked.
      One silent blip on the very first touch unlocks audio for all previews. */
@@ -2490,6 +2569,13 @@
       au.play().then(function () { if (String(au.src).indexOf('data:audio') === 0) { au.pause(); au.currentTime = 0; } }).catch(function () {});
     } catch (e) {}
   }, { once: true, passive: true });
+  function playAudioSegment(u, start, end, b, circle) {
+    start = Math.max(0, Number(start) || 0); end = Math.min(SEGMENT_MAX, Number(end) || 30);
+    if (end <= start) { start = 0; end = 30; }
+    au.src = u; au._segmentEnd = end;
+    try { au.currentTime = start; } catch (e) {}
+    return au.play().then(function () { if (b) b.innerHTML = circle ? I_PAUSE : I_PAUSE + 'Pause'; });
+  }
   function getSrc(b) {
     if (b.dataset.src) return Promise.resolve(b.dataset.src);
     var pv = function (d) { return d && d.results && d.results[0] && d.results[0].previewUrl; };
@@ -2504,8 +2590,7 @@
     if (b.dataset.fail) { window.open('https://open.spotify.com/search/' + encodeURIComponent(b.dataset.q), '_blank', 'noopener'); return; }
     if (pb === b) { au.pause(); rst(); return; }
     rst(); pb = b; b.innerHTML = c ? I_SPIN : I_SPIN + 'Loading...';
-    getSrc(b).then(function (u) { au.src = u; return au.play(); })
-      .then(function () { b.innerHTML = c ? I_PAUSE : I_PAUSE + 'Pause'; })
+    getSrc(b).then(function (u) { return playAudioSegment(u, b.dataset.start, b.dataset.end, b, c); })
       .catch(function (err) {
         if (err && err.name === 'NotAllowedError') { rst(); if (c && $('pnote')) $('pnote').textContent = 'Tap Play again to start the preview.'; return; }
         b.dataset.fail = '1'; b.innerHTML = c ? I_OPEN : 'Open in Spotify'; pb = null;
