@@ -311,10 +311,10 @@
       return profile;
     });
   }
-  
+
   /* ---------- Animated Messages System ---------- */
   var userAnimations = null, animBusy = false, activeAnimation = null;
-  
+
   // Animation templates
   var ANIMATION_TEMPLATES = [
     { id: 'fade', name: 'Fade In', description: 'Gently fades in', type: 'fade', color: '#9C8F7A', isPremium: false, icon: '🌫️' },
@@ -330,15 +330,15 @@
     { id: 'golden', name: 'Golden Letter', description: 'Gold foil effect', type: 'golden', color: '#FFD700', isPremium: true, icon: '🏆' },
     { id: 'scroll', name: 'Vintage Scroll', description: 'Unfurls like scroll', type: 'scroll', color: '#8B4513', isPremium: true, icon: '📜' }
   ];
-  
+
   // Load user's animations
   function loadAnimations() {
     if (!REMOTE || !sessionGet() || !profile || animBusy) return Promise.resolve(null);
-    
+
     animBusy = true;
     var s = sessionGet();
     if (!s || !s.user || !s.user.id) { animBusy = false; return Promise.resolve(null); }
-    
+
     return rpc('get_user_animations', { p_user_id: s.user.id })
       .then(function (data) {
         userAnimations = data;
@@ -351,14 +351,14 @@
       })
       .then(function () { animBusy = false; });
   }
-  
+
   // Initialize animations for user
   function initAnimations() {
     if (!REMOTE || !sessionGet() || !profile) return Promise.resolve();
-    
+
     var s = sessionGet();
     if (!s || !s.user || !s.user.id) return Promise.resolve();
-    
+
     // For demo mode, just load animations without RPC
     if (!REMOTE) {
       userAnimations = {
@@ -379,12 +379,12 @@
       updateAnimationsDisplay();
       return Promise.resolve();
     }
-    
+
     return rpc('init_animated_templates', {})
       .then(function () { return loadAnimations(); })
       .catch(function () { return loadAnimations(); });
   }
-  
+
   // Activate an animation template
   function activateAnimation(templateId, isActive) {
     if (!REMOTE || !sessionGet() || !profile || animBusy) {
@@ -404,11 +404,11 @@
       }
       return Promise.resolve();
     }
-    
+
     animBusy = true;
     var s = sessionGet();
     if (!s || !s.user || !s.user.id) { animBusy = false; return Promise.resolve(); }
-    
+
     return rpc('activate_animation_template', {
       p_user_id: s.user.id,
       p_template_id: templateId,
@@ -431,55 +431,55 @@
       .catch(function () { return false; })
       .then(function () { animBusy = false; });
   }
-  
+
   // Update animations display
   function updateAnimationsDisplay() {
     var gridEl = $('animTemplatesGrid');
     var countEl = $('animUnlockedCount');
-    
+
     if (!gridEl) return;
-    
+
     if (!userAnimations) {
       userAnimations = { templates: [], active_template: null };
     }
-    
+
     var templates = userAnimations.templates || [];
     var html = '';
     var unlockedCount = 0;
-    
+
     ANIMATION_TEMPLATES.forEach(function (template) {
       var userTemplate = templates.find(function (t) { return t.id === template.id; });
       var isUnlocked = userTemplate ? userTemplate.is_unlocked : !template.isPremium;
       var isActive = userTemplate && userTemplate.is_active;
       var isPremium = template.isPremium;
-      
+
       if (isUnlocked) unlockedCount++;
-      
+
       var lockedClass = isUnlocked ? '' : 'locked';
       var selectedClass = isActive ? 'selected' : '';
       var premiumBadge = isPremium ? '<span class="anim-premium-badge">★</span>' : '';
       var lockIcon = isUnlocked ? '' : '<span class="anim-lock-icon">🔒</span>';
-      
+
       html += '<div class="anim-template ' + lockedClass + ' ' + selectedClass + ' ' + template.id + '-template" ';
       html += 'data-template="' + template.id + '" data-unlocked="' + isUnlocked + '" data-premium="' + isPremium + '" title="' + esc(template.description) + '">';
       html += '<div class="anim-icon">' + template.icon + '</div>';
       html += '<div class="anim-name">' + esc(template.name) + '</div>';
       html += premiumBadge + lockIcon + '</div>';
     });
-    
+
     gridEl.innerHTML = html;
-    
+
     if (countEl) {
       countEl.textContent = unlockedCount;
     }
-    
+
     // Add click handlers
     gridEl.querySelectorAll('.anim-template').forEach(function (el) {
       el.addEventListener('click', function () {
         var templateId = this.dataset.template;
         var isUnlocked = this.dataset.unlocked === 'true';
         var isPremium = this.dataset.premium === 'true';
-        
+
         if (!isUnlocked) {
           if (isPremium) {
             toast('Premium animation! Unlock with premium subscription.', true);
@@ -488,23 +488,23 @@
           }
           return;
         }
-        
+
         // Toggle activation
         var isActive = this.classList.contains('selected');
         activateAnimation(templateId, !isActive);
       });
     });
   }
-  
+
   // Get active animation for current user
   function getActiveAnimation() {
     if (!userAnimations || !userAnimations.active_template) return null;
     return userAnimations.active_template.animation_type || activeAnimation;
   }
-  
+
   /* Love Letter templates are managed inside love-create.html. */
   function getActiveLoveLetter() { return null; }
-  
+
   function claim(u, pin) {
     u = u.trim();
     if (!/^[A-Za-z0-9._]{3,15}$/.test(u)) return Promise.reject({ msg: 'Use 3 to 15 letters, numbers, dot or underscore. We add the number for you.' });
@@ -1297,7 +1297,7 @@
       celebrateSend();
       streakMilestone();
       if (!direct) loadFeed();
-      
+
       // Save animation and love letter with message
       var activeAnim = getActiveAnimation();
       var activeLL = getActiveLoveLetter();
@@ -1809,6 +1809,7 @@
   var cardDraft = null;
   function refreshProfile() { profileUI(lastInbox); }
   function loveBetaOwner() { return !!(profile && profile.username && String(profile.username).toLowerCase() === 'dreamy'); }
+  function ownerBetaVisible() { return loveBetaOwner(); }
   function syncLoveBetaVisibility() {
     var tile = $('loveBetaTile'); if (tile) tile.hidden = !loveBetaOwner();
     var section = $('loveCreatorSection'); if (section) section.hidden = !loveBetaOwner();
@@ -1926,13 +1927,13 @@
     if (!$('pf') || $('pf').dataset.on) return; $('pf').dataset.on = 1;
     $('pfAv').onclick = function () { $('pfFile').click(); };
     if ($('custBtn')) $('custBtn').onclick = openCustom;
-    
+
     // Initialize profile animations only. Love Letter templates live in the Creator.
     if ($('animTemplatesGrid')) {
       loadAnimations();
       initAnimations();
     }
-    
+
     // Show all buttons
     if ($('showAllAnimationsBtn')) {
       $('showAllAnimationsBtn').onclick = function () {
@@ -1949,7 +1950,7 @@
     $('pfLink').onclick = function () {
       if (myLink && navigator.share) navigator.share({ title: 'Send me a song', text: 'Send me a song anonymously', url: myLink }).catch(function () {});
     };
-    
+
     // New copy button in profile head
     if ($('copyBtn')) {
       $('copyBtn').onclick = function () {
@@ -1962,7 +1963,7 @@
         });
       };
     }
-    
+
     // New share button in profile head
     if ($('shareBtn')) {
       $('shareBtn').onclick = function () {
@@ -1981,22 +1982,22 @@
           popup.id = 'sharePopup';
           popup.className = 'share-popup';
           document.querySelector('.pf-head').appendChild(popup);
-          
+
           // Move share content to popup
           var shareContent = document.createElement('div');
           shareContent.className = 'share';
           shareContent.id = 'share';
           popup.appendChild(shareContent);
-          
+
           // Generate share buttons
           shareContent.innerHTML = '<a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(l) + '">Facebook</a><button id="nat">Share to IG, Messenger, more</button><button id="storyBtn">Share link as story</button>';
           var sb2 = shareContent.querySelector('#storyBtn'); if (sb2) sb2.onclick = function () { shareStory(profile.username, l, profile && profile.avatar, sb2); };
           var nb2 = shareContent.querySelector('#nat'); if (nb2) nb2.onclick = function () { if (navigator.share) navigator.share({ title: 'Send me a song', text: 'Send me a song anonymously', url: l }).catch(function () {}); };
         }
-        
+
         // Toggle popup
         popup.classList.toggle('show');
-        
+
         // Close popup when clicking outside
         setTimeout(function () {
           document.addEventListener('click', function closePopup(e) {
@@ -2191,16 +2192,18 @@
   }
   function paintPremium() {
     var c = $('premCard'); if (!c) return;
+    /* Premium is paused for public launch: keep the controls visible only to the owner beta account. */
+    if (!ownerBetaVisible()) { c.hidden = true; return; }
     if (!prem) { c.hidden = true; return; }
     c.hidden = false;
     var price = prem.price ? '&#8369;' + esc(prem.price) + ' / ' + esc(prem.period_days) + ' days' : '';
     if (prem.active) {
-      c.innerHTML = '<div class="prem-h"><b>Premium</b><span class="prem-tag">' + (prem.source === 'trial' ? 'Free trial' : 'Active') + '</span></div>' +
+      c.innerHTML = '<div class="prem-h"><b>Premium</b><span class="prem-tag">BETA · ' + (prem.source === 'trial' ? 'Free trial' : 'Active') + '</span></div>' +
         '<p class="sub" style="margin:6px 0 0">' + (prem.source === 'trial' ? 'Your trial ends ' : 'Active until ') + esc(untilTxt(prem.until)) + '. Sender hints and your full Recent views are unlocked.</p>' +
         (prem.source === 'trial' ? '<p class="sub" style="margin:8px 0 0">To keep Premium after the trial: ' + esc(prem.pay_note || '') + (price ? ' (' + price + ')' : '') + '</p>' : '');
       return;
     }
-    c.innerHTML = '<div class="prem-h"><b>Premium</b>' + (price ? '<span class="prem-tag">' + price + '</span>' : '') + '</div>' +
+    c.innerHTML = '<div class="prem-h"><b>Premium</b><span class="prem-tag">BETA</span>' + (price ? '<span class="prem-tag">' + price + '</span>' : '') + '</div>' +
       '<p class="sub" style="margin:6px 0 10px">No ads anywhere, extra sender hints on private messages (how many came from the same sender, when they were sent) and your full Recent views. You still never see who it is.</p>' +
       (prem.trial_available ? '<button type="button" class="btn full" id="premTrial">Try free for ' + esc(prem.trial_days) + (prem.trial_days === 1 ? ' day' : ' days') + '</button>'
         : '<p class="sub" style="margin:0">' + (prem.trial_used ? 'Your free trial has ended. ' : '') + esc(prem.pay_note || '') + '</p>');
@@ -2213,11 +2216,10 @@
   }
   /* ---------- house ads: free users see fun promos; Premium removes every ad ---------- */
   var AD_POOL = [
-    { ic: '&#128250;', t: 'Tired of ads already?', d: 'Premium removes every ad on Anonymous and unlocks sender hints.', cta: 'Remove ads', act: 'prem' },
-    { ic: '&#128065;', t: 'Someone keeps opening your link', d: 'Premium unlocks your full view history — every visit, every day.', cta: 'Unlock views', act: 'prem' },
+
     { ic: '&#10024;', t: 'Your page could look this fun', d: 'Card styles, link backgrounds, your own photos — one Customize page.', cta: 'Customize', act: 'cust' },
     { ic: '&#128279;', t: 'Your link is your secret mailbox', d: 'Share it anywhere. Songs arrive anonymously.', cta: 'Copy my link', act: 'link' },
-    { ic: '&#9889;', t: 'Keep the party running', d: 'Premium keeps Anonymous alive and gives you no ads + extra sender hints.', cta: 'See Premium', act: 'prem' }
+    { ic: '&#9889;', t: 'Keep the party running', d: 'Help keep Anonymous welcoming and safe.', cta: 'Learn more', act: 'support' }
   ];
   var adTick = 0;
   function adsOn() { return !(prem && prem.active); }
@@ -2243,10 +2245,12 @@
       b.onclick = function () {
         var a = b.dataset.ad;
         if (a === 'prem') {
+          if (!ownerBetaVisible()) return;
           if (!profile) { tab('profile'); return; }
           tab('mybox');
           setTimeout(function () { var c = $('premCard'); if (c) { c.hidden = false; paintPremium(); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('prem-flash'); setTimeout(function () { c.classList.remove('prem-flash'); }, 1600); } }, 200);
         } else if (a === 'cust') { openCustom(); }
+        else if (a === 'support') { openSupport(); }
         else if (a === 'link') {
           if (!profile) { tab('profile'); return; }
           var base = C.SITE_URL ? C.SITE_URL.replace(/\/+$/, '') + '/' : location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');

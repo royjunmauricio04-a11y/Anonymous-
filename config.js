@@ -8,5 +8,5 @@ window.APP_CONFIG = {
   VAPID_PUBLIC_KEY: "BBiHXOs4F81yU0BHhID8Uzgk6HW65TuIWM6OqtTuzF6JqDnvbApYZcyFXK6C1OvrGklGcXqMq7FFV2kWvp-0Z_o", // Web Push public key from npx web-push generate-vapid-keys. Leave empty and push stays off (old in-app notifications keep working).
   SUPPORT_EMAIL: "royjunmauricio04@gmail.com", // optional: shows a Send feedback link
   ADSENSE_ID: "pub-5406214154079167",
-  OWNER_USERNAMES: ["Carlisle090117"] // BETA features (like the Love Letter Creator) are visible only to these usernames // your Google AdSense publisher ID, format "pub-XXXXXXXXXXXXXXXX" (the app adds the ca- prefix). Real ads replace the house promos in the Browse feed. Premium users never see ads.
+  OWNER_USERNAMES: ["Dreamy"] // BETA features (like the Love Letter Creator) are visible only to these usernames // your Google AdSense publisher ID, format "pub-XXXXXXXXXXXXXXXX" (the app adds the ca- prefix). Real ads replace the house promos in the Browse feed. Premium users never see ads.
 };
