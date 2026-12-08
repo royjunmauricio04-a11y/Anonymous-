@@ -264,11 +264,11 @@
 
 <div id="tourOverlay" class="tour-overlay" hidden>
  <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourBody" tabindex="-1">
-  <div class="tour-kicker"><span><b id="tourStep">1</b> / 6</span><button type="button" id="tourSkip" class="tour-skip">Skip</button></div>
+  <div class="tour-kicker"><span>QUICK START <span class="tour-step-label">· Step <b id="tourStep" aria-live="polite">1</b> of 6</span></span><button type="button" id="tourSkip" class="tour-skip">Skip tour</button></div>
   <div class="tour-icon" id="tourIcon" aria-hidden="true">♪</div>
   <h2 id="tourTitle">Welcome to Anonymous</h2>
   <p id="tourBody"></p>
-  <div class="tour-progress" id="tourProgress" aria-hidden="true"></div>
+  <div class="tour-progress" id="tourProgress" role="progressbar" aria-label="Tutorial progress" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1"></div>
   <div class="tour-actions"><button type="button" id="tourBack" class="btn ghost">Back</button><button type="button" id="tourNext" class="btn">Next</button></div>
  </div>
 </div>

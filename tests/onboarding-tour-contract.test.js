@@ -15,6 +15,9 @@ test('onboarding dialog is accessible and has all navigation controls', () => {
   assert.match(html, /aria-modal="true"/);
   assert.match(html, /aria-labelledby="tourTitle"/);
   assert.match(html, /aria-describedby="tourBody"/);
+  assert.match(html, /role="progressbar"[^>]*aria-valuemin="1"[^>]*aria-valuemax="6"/);
+  assert.match(html, /QUICK START/);
+  assert.match(html, /Skip tour/);
   for (const id of ['tourTitle', 'tourBody', 'tourStep', 'tourProgress', 'tourSkip', 'tourBack', 'tourNext']) assert.match(html, new RegExp(`id="${id}"`));
 });
 
@@ -33,8 +36,13 @@ test('tour supports next, back, skip, finish, escape, focus cleanup, and respons
   assert.match(app, /closeTour\(true\)/);
   assert.match(app, /e\.key === 'Escape'/);
   assert.match(app, /tour-focus/);
+  assert.match(app, /tourReturnFocus = document\.activeElement/);
+  assert.match(app, /e\.key !== 'Tab'/);
+  assert.match(app, /aria-valuenow/);
+  assert.match(app, /private Inbox goes|private Inbox/i);
   assert.match(css, /\.tour-overlay/);
   assert.match(css, /\.tour-card/);
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)/);
-  assert.match(sw, /anon-shell-v20-6/);
+  assert.match(css, /@media \(max-width:380px\)/);
+  assert.match(sw, /anon-shell-v20-22/);
 });

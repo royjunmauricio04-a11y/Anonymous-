@@ -2802,14 +2802,14 @@
 
 
   /* ---------- first-time guide ---------- */
-  var TOUR_KEY = 'anon-tour-v1', tourIndex = 0, tourTarget = null;
+  var TOUR_KEY = 'anon-tour-v1', tourIndex = 0, tourTarget = null, tourReturnFocus = null;
   var TOUR_STEPS = [
-    { icon: '♪', title: 'Welcome to Anonymous', body: 'Send a song and a message without revealing who you are. This quick guide shows you what each part of the app does.', target: '#home' },
-    { icon: '✎', title: 'Send a song', body: 'Tap Send a song to write a note. Use a nickname for a public Browse post, or use your personal link for a private Inbox message.', target: '#home [data-go="submit"]' },
-    { icon: '♫', title: 'Listen to the song', body: 'Search for a song and tap Play to hear its automatic 30-second preview. There is no need to choose a separate part.', target: '#home [data-go="submit"]' },
-    { icon: '◉', title: 'Explore Browse', body: 'Browse shows public anonymous notes. Search a nickname to find posts made for someone, then open a card to read and play its song.', target: '#home .home-tile[data-go="browse"]' },
-    { icon: '▣', title: 'Your Inbox and Profile', body: 'Claim a username to get your own personal link. Songs sent through that link arrive in your private Inbox. Profile is where you share and customize your link.', target: '#home .home-tile[data-go="mybox"]' },
-    { icon: '✓', title: 'You are ready to explore', body: 'Create your username when you are ready, then send your first anonymous song. You can always use Support & FAQ if you need help.', target: '#home' }
+    { icon: '♪', title: 'A song can say it for you', body: 'Share a note with a song, without showing recipients who sent it. This quick tour covers the essentials; you can explore everything else at your own pace.', target: '#home' },
+    { icon: '✎', title: 'Choose where your note goes', body: 'Tap Send a song. A public post appears on Browse; a message sent through someone’s personal link goes only to their private Inbox. Check the destination before sending.', target: '#home [data-go="submit"]' },
+    { icon: '♫', title: 'Find the right song', body: 'Search by song or artist, choose a result, then play its 30-second preview. Add your note and review it before you send.', target: '#home [data-go="submit"]' },
+    { icon: '◉', title: 'Browse public notes', body: 'Browse is the public feed. Open a post to read it, play the song preview, or leave a reaction. Keep personal details out of anything you post publicly.', target: '#home .home-tile[data-go="browse"]' },
+    { icon: '▣', title: 'Create your own private inbox', body: 'Claim a username when you’re ready. Your personal link lets friends send songs straight to your Inbox; Profile is where you can find and share that link.', target: '#home .home-tile[data-go="mybox"]' },
+    { icon: '✓', title: 'You’re ready to begin', body: 'Start with a public note or open a personal link to send privately. Posts can’t be deleted after sending, so take a moment to review your message first.', target: '#home' }
   ];
   function tourSeen() { try { return localStorage.getItem(TOUR_KEY) === 'done'; } catch (e) { return false; } }
   function closeTour(markSeen) {
@@ -2817,6 +2817,8 @@
     if (tourTarget) { tourTarget.classList.remove('tour-focus'); tourTarget = null; }
     if ($('tourOverlay')) $('tourOverlay').hidden = true;
     document.body.classList.remove('tour-open');
+    if (tourReturnFocus && typeof tourReturnFocus.focus === 'function') tourReturnFocus.focus();
+    tourReturnFocus = null;
   }
   function renderTour() {
     var step = TOUR_STEPS[tourIndex]; if (!step) return;
@@ -2829,10 +2831,12 @@
     $('tourBody').textContent = step.body;
     $('tourBack').disabled = tourIndex === 0;
     $('tourNext').textContent = tourIndex === TOUR_STEPS.length - 1 ? 'Finish' : 'Next';
+    $('tourProgress').setAttribute('aria-valuenow', String(tourIndex + 1));
     $('tourProgress').innerHTML = TOUR_STEPS.map(function (_, i) { return '<i class="' + (i <= tourIndex ? 'on' : '') + '"></i>'; }).join('');
   }
   function openTour() {
     if (tourSeen() || !$('tourOverlay') || $('home').hidden) return;
+    tourReturnFocus = document.activeElement;
     tourIndex = 0; document.body.classList.add('tour-open'); $('tourOverlay').hidden = false; renderTour(); $('tourOverlay').querySelector('.tour-card').focus();
   }
   function maybeStartTour() { setTimeout(openTour, 450); }
@@ -2840,7 +2844,15 @@
   $('tourBack').onclick = function () { if (tourIndex > 0) { tourIndex--; renderTour(); } };
   $('tourNext').onclick = function () { if (tourIndex >= TOUR_STEPS.length - 1) closeTour(true); else { tourIndex++; renderTour(); } };
   $('tourOverlay').onclick = function (e) { if (e.target === $('tourOverlay')) closeTour(true); };
-  $('tourOverlay').addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closeTour(true); } });
+  $('tourOverlay').addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); closeTour(true); return; }
+    if (e.key !== 'Tab') return;
+    var focusable = Array.prototype.slice.call($('tourOverlay').querySelectorAll('button:not([disabled])'));
+    if (!focusable.length) return;
+    var first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
 
   /* ---------- boot ---------- */
   var h = location.hash.match(/(?:^#|&)to=([^&]+)/), redirecting = false;
