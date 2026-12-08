@@ -100,7 +100,7 @@
     return token().then(function (t) { opt = opt || {}; opt.headers = Object.assign({ Authorization: 'Bearer ' + t }, opt.headers); return api(path, opt); });
   }
   function auditAdmin(fn, args) {
-    if (!/^admin_(set|delete|resolve|word_add|word_del|pool_add|pool_del|premium_set|grant_premium|revoke_premium|post_now)/.test(fn)) return;
+    if (!/^admin_(set|delete|resolve|word_add|word_del|pool_add|pool_del|premium_set|grant_premium|revoke_premium|post_now|save_donation_links)/.test(fn)) return;
     var a = args || {}, meta = {};
     if (a.k) meta.setting = String(a.k).slice(0, 60);
     if (a.p_id || a.mid) meta.target_id = String(a.p_id || a.mid).slice(0, 80);
@@ -157,13 +157,14 @@
     people: ic('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.5c2 .7 3 2.7 3 5.5"/>'),
     controls: ic('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
     security: ic('<path d="M12 3l7 3v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
+    supabase: ic('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
     theme: ic('<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'),
     out: ic('<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>')
   };
   var LOGO = '<svg class="logo" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 8c6-4 12-4 18-1 6-3 12-3 18 1 0 8-5 13-10 13-4 0-6-3-8-3s-4 3-8 3C7 21 2 16 2 8z" fill="var(--pink)"/><ellipse cx="12.5" cy="12" rx="4.2" ry="2.6" fill="var(--bg)"/><ellipse cx="27.5" cy="12" rx="4.2" ry="2.6" fill="var(--bg)"/></svg>';
 
   /* ---------- shell ---------- */
-  var TABS = [['overview', 'Overview'], ['posts', 'Posts'], ['support', 'Support'], ['people', 'People'], ['controls', 'Controls'], ['security', 'Security']];
+  var TABS = [['overview', 'Overview'], ['posts', 'Posts'], ['support', 'Support'], ['people', 'People'], ['controls', 'Controls'], ['security', 'Security'], ['supabase', 'Supabase']];
   var ATAB = 'overview', gen = 0, TK = {}, KB = {}, UPGRADE_SEEN = false;
   function pane() { return $('apane'); }
   function adminShell() {
@@ -206,7 +207,7 @@
     var p = pane(); p.innerHTML = skel(3);
     if (animate) { p.className = 'a-main'; void p.offsetWidth; p.className = 'a-main a-pane'; }
     window.scrollTo(0, 0);
-    ({ overview: vOverview, posts: vPosts, support: vSupport, people: vPeople, controls: vControls, security: vSecurity })[t]();
+    ({ overview: vOverview, posts: vPosts, support: vSupport, people: vPeople, controls: vControls, security: vSecurity, supabase: vSupabase })[t]();
   }
   function skel(n) { var s = ''; for (var i = 0; i < n; i++) s += '<div class="a-skel"></div>'; return s; }
   function keepScroll(fn) { var y = window.scrollY; var r = fn(); Promise.resolve(r).then(function () { window.scrollTo(0, y); }); }
@@ -513,6 +514,12 @@
         '<div class="a-field"><input id="ann" maxlength="200" placeholder="For example: New feature this weekend" value="' + esc(s.announcement || '') + '"' + (upgraded ? '' : ' disabled') + '></div>' +
         '<div class="a-acts"><button class="a-btn pri" id="annSave"' + (upgraded ? '' : ' disabled') + '>Save announcement</button><button class="a-btn" id="annClear"' + (upgraded ? '' : ' disabled') + '>Remove</button></div></div>';
 
+      html += '<div class="a-block"><h3>Donation links</h3><p class="sub">Add the payment links you want to show in Settings. Use secure HTTPS share links, ideally ones that let supporters choose an amount. Leave a provider blank to hide it. Payments happen on the provider’s site or app, not inside Anonymous.</p>' +
+        '<div class="a-grid2"><div><label for="donGcash">GCash link</label><input id="donGcash" type="url" maxlength="500" placeholder="https://" value="' + esc(s.donate_gcash_url || '') + '"></div><div><label for="donMaya">Maya link</label><input id="donMaya" type="url" maxlength="500" placeholder="https://" value="' + esc(s.donate_maya_url || '') + '"></div></div>' +
+        '<div class="a-grid2"><div><label for="donPaypal">PayPal link</label><input id="donPaypal" type="url" maxlength="500" placeholder="https://" value="' + esc(s.donate_paypal_url || '') + '"></div><div><label for="donCustomLabel">Other provider name</label><input id="donCustomLabel" maxlength="40" placeholder="For example, bank transfer" value="' + esc(s.donate_custom_label || '') + '"></div></div>' +
+        '<label for="donCustomUrl">Other provider link</label><input id="donCustomUrl" type="url" maxlength="500" placeholder="https://" value="' + esc(s.donate_custom_url || '') + '">' +
+        '<div class="a-acts"><button class="a-btn pri" id="donSave">Save donation links</button></div></div>';
+
       html += '<div class="a-block"><div class="a-switch-row"><div><h3>Maintenance mode</h3><p class="sub" style="margin:0">' + (mt ? 'On: visitors see the maintenance screen.' : 'Off: the app is open to everyone.') + '</p></div>' +
         '<button class="a-switch warn" role="switch" aria-checked="' + mt + '" aria-label="Maintenance mode" id="mtSw"></button></div>' +
         '<label for="anote">Message for visitors</label><div class="a-field" style="margin-top:0"><input id="anote" maxlength="200" value="' + esc(s.maintenance_note || '') + '"><button class="a-btn" id="anoteSave">Save</button></div></div>';
@@ -548,6 +555,21 @@
 
       var again = function () { keepScroll(function () { return refreshCurrent(); }); };
       loadPremiumAdmin(g);
+      $('donSave').onclick = function () {
+        var links = {
+          p_gcash_url: $('donGcash').value.trim(), p_maya_url: $('donMaya').value.trim(),
+          p_paypal_url: $('donPaypal').value.trim(), p_custom_label: $('donCustomLabel').value.trim(),
+          p_custom_url: $('donCustomUrl').value.trim()
+        };
+        function validHttps(value) {
+          if (!value) return true;
+          try { var u = new URL(value); return u.protocol === 'https:' && !!u.hostname && !u.username && !u.password; } catch (e) { return false; }
+        }
+        if (![links.p_gcash_url, links.p_maya_url, links.p_paypal_url, links.p_custom_url].every(validHttps)) { toast('Enter a valid HTTPS payment link, or leave it blank.', true); return; }
+        if (links.p_custom_url && !links.p_custom_label) { toast('Add a name for the custom provider.', true); return; }
+        var saveButton = $('donSave'); saveButton.disabled = true;
+        rpcA('admin_save_donation_links', links).then(function () { toast('Donation links saved.'); }).catch(aErr).then(function () { saveButton.disabled = false; });
+      };
       $('mtSw').onclick = function () { rpcA('admin_set', { k: 'maintenance', v: mt ? 'false' : 'true' }).then(function () { toast(mt ? 'Maintenance is off.' : 'Maintenance is on.'); again(); }).catch(aErr); };
       $('anoteSave').onclick = function () { rpcA('admin_set', { k: 'maintenance_note', v: $('anote').value }).then(function () { toast('Message saved.'); }).catch(aErr); };
       $('cpSw').onclick = function () { rpcA('admin_set', { k: 'chat_paused', v: cp ? 'false' : 'true' }).then(function () { toast(cp ? 'Support Buddy is back on.' : 'Support Buddy is paused.'); again(); }).catch(aErr); };
@@ -650,6 +672,7 @@
       { icon: IC.support, label: 'Go to Support', hint: 'tab', run: function () { go('support', true); } },
       { icon: IC.people, label: 'Go to People', hint: 'tab', run: function () { go('people', true); } },
       { icon: IC.controls, label: 'Go to Controls', hint: 'tab', run: function () { go('controls', true); } },
+      { icon: IC.supabase, label: 'Go to Supabase', hint: 'tab', run: function () { go('supabase', true); } },
       { icon: AIC.bolt, label: 'Toggle maintenance mode', hint: 'action', run: function () { toggleSetting('maintenance'); } },
       { icon: AIC.bolt, label: 'Toggle feed bot', hint: 'action', run: function () { toggleSetting('bot_enabled'); } },
       { icon: AIC.csv, label: 'Export posts (CSV, newest 200)', hint: 'export', run: exportPostsCsv },
@@ -840,6 +863,45 @@
       };
       bindGo();
     }).catch(function (e) { if (g === gen) { pane().innerHTML = '<div class="a-empty"><b>Could not load</b>' + esc(dbHint(e)) + '</div>'; aErr(e); } });
+  }
+
+  function vSupabase() {
+    var g = gen;
+    pane().innerHTML = '<h2 class="a-h">Supabase status <small>Live project and repository inventory</small></h2>' +
+      '<div class="a-block"><h3>Storage status</h3><p class="sub">Checking the live project…</p></div>';
+    rpcA('admin_storage_status').then(function (data) {
+      if (g !== gen) return;
+      var buckets = data && Array.isArray(data.buckets) ? data.buckets : [];
+      var totalObjects = buckets.reduce(function (sum, b) { return sum + Number(b.object_count || 0); }, 0);
+      var privateBuckets = buckets.filter(function (b) { return !b.public; }).length;
+      var rows = buckets.length ? buckets.map(function (b) {
+        var max = b.file_size_limit == null ? 'No file-size limit' : (Math.round(Number(b.file_size_limit) / 1048576 * 10) / 10) + ' MB maximum';
+        var types = Array.isArray(b.allowed_mime_types) && b.allowed_mime_types.length ? b.allowed_mime_types.join(', ') : 'Any file type';
+        return '<div class="a-row"><div class="a-row-h"><b>' + esc(b.name) + '</b><span class="a-tag ' + (b.public ? 'warn' : 'ok') + '">' + (b.public ? 'Public' : 'Private') + '</span><span class="a-tag info">' + Number(b.object_count || 0) + ' files</span></div>' +
+          '<div class="a-meta">' + esc(max) + ' · ' + esc(types) + '</div></div>';
+      }).join('') : '<div class="a-empty"><b>No Storage buckets found</b>The live project returned an empty bucket list.</div>';
+      pane().innerHTML = '<h2 class="a-h">Supabase status <small>Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</small></h2>' +
+        '<div class="a-bento a-bento-2">' +
+        kpiTile({ n: 'Connected', label: 'Database', sub: 'Admin-only status request succeeded', grad: 'grad-a' }) +
+        kpiTile({ n: buckets.length, label: 'Storage buckets', sub: totalObjects + ' stored files in total', grad: 'grad-b' }) +
+        '</div>' +
+        '<h3 class="a-sec">Storage buckets</h3><div class="a-list">' + rows + '</div>' +
+        '<h3 class="a-sec">Supabase folder in this repository</h3>' +
+        '<div class="a-block"><p class="sub">The repository contains Edge Function source code. Storage bucket settings and uploaded files live in the Supabase project, not in this folder. This page shows bucket settings and aggregate file counts only; it never lists file names or paths.</p>' +
+        '<div class="a-list">' +
+        '<div class="a-row"><div class="a-row-h"><b>send-push</b><span class="a-tag ok">Source present</span></div><div class="a-meta">supabase/functions/send-push/index.ts</div></div>' +
+        '<div class="a-row"><div class="a-row-h"><b>support-chat</b><span class="a-tag ok">Source present</span></div><div class="a-meta">supabase/functions/support-chat/index.ts</div></div>' +
+        '</div></div>' +
+        '<p class="sub">' + privateBuckets + ' of ' + buckets.length + ' buckets are marked private in Supabase. A private bucket may still serve approved content through access policies or signed URLs.</p>';
+    }).catch(function (e) {
+      if (g !== gen) return;
+      pane().innerHTML = '<h2 class="a-h">Supabase status</h2>' +
+        '<div class="a-empty"><b>Live Storage status unavailable</b>' + esc(dbHint(e)) + '</div>' +
+        '<h3 class="a-sec">Supabase folder in this repository</h3>' +
+        '<div class="a-list">' +
+        '<div class="a-row"><div class="a-row-h"><b>send-push</b><span class="a-tag ok">Source present</span></div><div class="a-meta">supabase/functions/send-push/index.ts</div></div>' +
+        '<div class="a-row"><div class="a-row-h"><b>support-chat</b><span class="a-tag ok">Source present</span></div><div class="a-meta">supabase/functions/support-chat/index.ts</div></div></div>';
+    });
   }
 
   /* global events: palette, drawer backdrop, exports, chart tooltips */

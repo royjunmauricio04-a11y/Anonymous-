@@ -1494,6 +1494,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .st-row:last-child{border-bottom:0}
 .st-row i{color:var(--muted);font-style:normal}
 .st-row:active{background:var(--surface)}
+.st-donate-options{margin-top:4px}
+.st-donate-options .st-row{padding:12px 0}
+.st-donate-options .st-row:last-child{border-bottom:0}
+.st-donate-action{color:var(--muted);font-size:.85rem;font-weight:500}
 .st-note{color:var(--muted);font-size:.82rem;margin:8px 0 0}
 .st-danger .btn{color:var(--accent);border-color:var(--accent)}
 .st-about{text-align:center;color:var(--muted);font-size:.8rem;margin:18px 0 6px}

@@ -25,6 +25,8 @@ Patakbuhin sa **Supabase > SQL Editor**, isang beses lang, sunod-sunod:
 18. `reaction-privacy-hardening.sql` — alisin ang direct SELECT sa raw reaction rows (may auth ID, emoji, at timestamp); public feed counts ay patuloy na dumadaan sa `reaction_counts` RPC. Safe i-run ulit; walang data na binubura.
 19. `public-card-media.sql` — hiwalay na private bucket para sa photos na sadyang ikinakabit sa public Browse cards, may public-read check lang pagkatapos mailathala ang post, at per-post gradient presets. Patakbuhin lamang pagkatapos ng steps 6, 15, at 16; hindi nito binabago ang private `msg-pics` access.
 20. `push-notifications.sql` — **v20: Web Push notifications**: `push_subscriptions` table na may per-account RLS. I-run kasama ng bagong `send-push` Edge Function deploy at VAPID secrets (tingnan ang README). Safe i-run ulit.
+21. `admin-storage-status.sql` — admin-only, read-only RPC para makita sa Maintenance Center ang Storage buckets, access level, file limits at bilang ng files. Kailangan ang `setup.sql` at `admin-user.sql`; hindi ito naglilista ng file names o paths. Safe i-run ulit.
+22. `admin-donation-links.sql` — admin-only save function para sa donation links, at public read-only list para maipakita sa Settings ang mga link na na-configure ng admin. Tumatanggap lamang ng HTTPS URLs. Safe i-run ulit.
 
 > **v17.4:** i-run ulit din ang `love-sites.sql`, `setup.sql`, at `safety-upgrade.sql` — may bagong server-side field validation, https-only song URLs, reply caps, per-device ticket limits, at server-side view dedupe.
 

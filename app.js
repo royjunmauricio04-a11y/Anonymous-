@@ -156,7 +156,7 @@
   }
   /* Public things (Browse, search, link page, counts) must load even when the saved login is refused or stale.
      Private things (Inbox) never fall back, so you can never be shown "no messages" by mistake. */
-  var GUEST_RPC = { reaction_counts: 1, get_cards: 1, public_cards: 1, username_exists: 1 };
+  var GUEST_RPC = { reaction_counts: 1, get_cards: 1, public_cards: 1, username_exists: 1, donation_links: 1 };
   function api0(path, opt, retried) {
     opt = opt || {};
     var hd = { apikey: C.SUPABASE_KEY, 'Content-Type': 'application/json' };
@@ -3037,6 +3037,42 @@
       else { nb.hidden = false; nt.textContent = 'Get a heads-up when a new anonymous song lands in your Inbox.'; }
     }
     notifState();
+    var donateChannels = $('stDonateChannels');
+    if (donateChannels) {
+      donateChannels.textContent = '';
+      var loadingDonations = document.createElement('p'); loadingDonations.className = 'st-note'; loadingDonations.textContent = 'Loading donation options…'; donateChannels.appendChild(loadingDonations);
+      rpc('donation_links', {}).then(function (data) {
+        if (!donateChannels.isConnected) return;
+        donateChannels.textContent = '';
+        var choices = [
+          { label: 'GCash', url: data && data.gcash_url },
+          { label: 'Maya', url: data && data.maya_url },
+          { label: 'PayPal', url: data && data.paypal_url },
+          { label: String(data && data.custom_label || '').trim(), url: data && data.custom_url }
+        ].map(function (c) {
+          try {
+            if (!c.url || !/^https:\/\//i.test(String(c.url))) return null;
+            var u = new URL(String(c.url));
+            return u.protocol === 'https:' && !u.username && !u.password && c.label ? { label: c.label, url: u.href } : null;
+          } catch (e) { return null; }
+        }).filter(Boolean);
+        if (!choices.length) {
+          var empty = document.createElement('p'); empty.className = 'st-note'; empty.textContent = 'Donation options will appear here once they are set up. Thank you for supporting Anonymous.'; donateChannels.appendChild(empty);
+          return;
+        }
+        choices.forEach(function (c) {
+          var a = document.createElement('a'); a.className = 'st-row'; a.href = c.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.setAttribute('aria-label', c.label + ' donation link (opens the payment provider)');
+          var name = document.createElement('span'); name.textContent = c.label;
+          var action = document.createElement('span'); action.className = 'st-donate-action'; action.textContent = 'Open payment page';
+          a.appendChild(name); a.appendChild(action); donateChannels.appendChild(a);
+        });
+      }).catch(function () {
+        if (!donateChannels.isConnected) return;
+        donateChannels.textContent = '';
+        var unavailable = document.createElement('p'); unavailable.className = 'st-note'; unavailable.textContent = 'Donation options could not be loaded. Please try again later.'; donateChannels.appendChild(unavailable);
+      });
+    }
     if (nb) nb.onclick = function () { try { Notification.requestPermission().then(function (p) { if (p === 'granted' && window.AnonPush && window.AnonPush.enabled) window.AnonPush.subscribe().catch(function () {}); }).catch(function () {}); } catch (e) {} setTimeout(notifState, 500); };
     if ($('stSupport')) $('stSupport').onclick = openSupport;
     var fba = $('fb'), stF = $('stFeedback');
