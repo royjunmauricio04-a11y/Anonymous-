@@ -101,14 +101,17 @@
 <section id="submit" hidden><div id="directHead" hidden class="box"><h2 class="headline" id="directTitle">Send an anonymous message</h2><p class="sub">Your identity will stay hidden from the recipient.</p><button class="link" id="backMain" type="button">Back to main page</button></div><div class="warn" id="warn">Messages cannot be deleted once posted. Check before you send.</div>
 <div class="box">
  <label for="to" id="toLabel">Name or nickname (public post)</label><input id="to" maxlength="40" placeholder="Who is this message about?" autocomplete="off"><p class="sub" id="sendHint">This appears anonymously in Browse. It will not go to anyone’s Inbox.</p>
- <div id="fromWrap"><label for="from">From name <span class="optional">(optional)</span></label><input id="from" maxlength="40" placeholder="Give them a hint, or leave blank" autocomplete="off"><p class="sub from-hint">Only shown on the public post as a clue. Leave blank to keep “From: ???”.</p></div>
  <label id="startLabel">Need a starter?</label><div class="chips scrollrow" id="promptChips" role="group" aria-labelledby="startLabel"></div>
  <label for="text">Message</label><textarea id="text" maxlength="5000" placeholder="Write it here. Your name stays hidden."></textarea><div class="count" id="count" aria-live="off"></div>
  <label for="q">Song</label>
  <p class="sub" style="margin:0 0 8px;font-size:.85rem">Tap the box to see recommended songs, or type to search.</p>
  <input id="q" placeholder="Tap for recommendations or search a song" autocomplete="off">
  <div class="res" id="res" hidden></div><div id="picked"></div><button type="button" class="link" id="surprise">Surprise me with a song</button>
- <div class="post-options" id="postOptions" role="group" aria-label="Optional public post card design and photo">
+ <details class="advanced-options" id="advancedOptions">
+  <summary>Customize public post <span>Optional</span></summary>
+  <div class="advanced-options-body">
+   <div id="fromWrap"><label for="from">From name <span class="optional">(optional)</span></label><input id="from" maxlength="40" placeholder="Give them a hint, or leave blank" autocomplete="off"><p class="sub from-hint">Only shown on the public post as a clue. Leave blank to keep “From: ???”.</p></div>
+  <div class="post-options" id="postOptions" role="group" aria-label="Optional public post card design and photo">
   <fieldset class="post-style-field">
    <legend>Card style for this post</legend>
    <p class="sub post-option-hint">Use your look, the recipient’s, or a preset. Choose if this note goes to Browse.</p>
@@ -126,7 +129,9 @@
     <span>Attached to this post</span>
    </div>
   </div>
- </div>
+  </div>
+  </div>
+ </details>
  <div class="sub-pv" id="subPvWrap"><label>Preview</label><div id="subPv"></div></div>
  <button class="btn full" id="send">Send anonymously</button><p class="msg" id="msg" role="status"></p>
  <div class="sent-actions" id="sentActions" hidden><button type="button" class="btn" id="shareSent">Share as image</button><button type="button" class="btn ghost" id="seeBrowse">See it on Browse</button><button type="button" class="link" id="writeMore">Write another</button></div>

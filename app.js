@@ -1718,10 +1718,11 @@
     return uploadPublicCardPhoto(postPhotoData).then(function (path) { postPhotoPath = path; message.image = path; });
   }
   function syncPostOptionsVisibility() {
-    var options = $('postOptions'); if (!options) return;
+    var options = $('postOptions'), advanced = $('advancedOptions'); if (!options) return;
     var hidden = !!location.hash.match(/(?:^#|&)to=/) || !!replyPrivate;
     if (hidden && postPhotoData) clearPostPhoto();
-    options.hidden = hidden;
+    if (advanced) { advanced.hidden = hidden; if (hidden) advanced.open = false; }
+    options.hidden = false;
     if ($('fromWrap')) $('fromWrap').hidden = hidden;
     if (hidden && $('from')) $('from').value = '';
   }
@@ -2398,7 +2399,8 @@
     var subTxt = m.bot ? 'A song picked by the Anonymous bot.' :
       (m.type === 'direct' ? 'Someone sent you a song. They want you to hear this one.' : 'An anonymous note on Browse.') + (m.t && !m.ex ? ' ' + ago(m.t) + '.' : '');
     custHome();
-    $('detail').innerHTML = '<button class="back" id="back">&larr; Back</button><h2 class="hi">Hello, ' + esc(m.to) + '</h2>' +
+    var detailTitle = isPublic ? 'A note for ' : 'A song for ';
+    $('detail').innerHTML = '<button class="back" id="back">&larr; Back</button><h2 class="hi">' + detailTitle + esc(m.to) + '</h2>' +
       '<p class="sub" style="text-align:center">' + subTxt + '</p>' +
       '<div class="dstage" id="dstage"><div class="dcard">' + big +
       '<div class="dinfo"><b>' + esc(m.song) + '</b><span>' + esc(m.artist) + '</span></div>' + pbtn(m, ' circle') + '</div>' +
