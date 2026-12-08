@@ -98,7 +98,7 @@
  <div id="mqs"></div>
 </section>
 
-<section id="submit" hidden><div id="directHead" hidden class="box"><h2 class="headline" id="directTitle">Send an anonymous message</h2><p class="sub">Your identity will stay hidden from the recipient.</p><button class="link" id="backMain" type="button">Back to main page</button></div><div class="warn" id="warn">Messages cannot be deleted once posted. Check before you send.</div>
+<section id="submit" hidden><div id="directHead" hidden class="box"><h2 class="headline" id="directTitle">Send an anonymous message</h2><p class="sub">Your identity will stay hidden from the recipient.</p><button class="link" id="backMain" type="button">Back to main page</button></div><div class="warn" id="warn">Messages cannot be deleted once posted. Check before you send.</div><div class="privacy-note" id="privacyNote" role="note">Privacy check: public posts appear on Browse; personal-link messages go only to that person’s private Inbox. Your identity stays hidden.</div>
 <div class="box">
  <label for="to" id="toLabel">Name or nickname (public post)</label><input id="to" maxlength="40" placeholder="Who is this message about?" autocomplete="off"><p class="sub" id="sendHint">This appears anonymously in Browse. It will not go to anyone’s Inbox.</p>
  <label id="startLabel">Need a starter?</label><div class="chips scrollrow" id="promptChips" role="group" aria-labelledby="startLabel"></div>
@@ -141,6 +141,7 @@
  <div class="bsearch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="bq" type="search" enterkeyhint="search" placeholder="Search a nickname to find posts" autocomplete="off" aria-label="Search a nickname to find posts"></div>
  <div class="bsort" id="bsort" role="group" aria-label="Order"><button type="button" data-s="new" aria-pressed="true">Latest</button><button type="button" data-s="hot" aria-pressed="false">Most loved</button><button type="button" class="rf" id="bRefresh" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
  <button type="button" class="new-pill" id="newPill" hidden></button>
+ <div id="browseGuide" class="browse-guide">Search a nickname to find public posts. Posts stay hidden until you search.</div>
  <div id="feed"></div>
 </section>
 
@@ -216,7 +217,7 @@
 <section id="mybox" hidden>
  <h2 class="sec">Your messages</h2>
  <p class="sub">Only messages sent through your personal link appear here. Public Browse posts are separate and are not delivered to your Inbox.</p>
- <div id="mine" style="margin-top:14px"><div class="empty">Your private messages will appear here.</div></div>
+ <div class="inbox-tools" role="toolbar" aria-label="Inbox filters"><div class="inbox-filters" id="inboxFilters"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="unread" aria-pressed="false">Unread</button><button type="button" data-filter="replied" aria-pressed="false">Replied</button></div><button type="button" class="btn ghost" id="archiveInbox" hidden>Archive selected view</button></div><div id="mine" style="margin-top:14px"><div class="empty">Your private messages will appear here.</div></div>
 </section>
 
 <section id="history" hidden>
@@ -316,6 +317,11 @@
   <h3>Appearance</h3>
   <p class="sub" style="margin:0 0 10px">How Anonymous looks on this phone.</p>
   <div class="st-seg" id="stTheme"><button type="button" data-th="system">System</button><button type="button" data-th="light">Light</button><button type="button" data-th="dark">Dark</button></div>
+ </div>
+ <div class="box st-box">
+  <h3>Language</h3>
+  <p class="sub" style="margin:0 0 10px">Translate Anonymous interface labels only. Posts, messages, names, and songs stay in their original language.</p>
+  <label for="stLanguage">Interface language</label><select id="stLanguage"><option value="en">English</option><option value="fil">Filipino</option></select>
  </div>
  <div class="box st-box">
   <h3>Notifications</h3>

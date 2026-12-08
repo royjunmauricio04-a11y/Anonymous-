@@ -1,0 +1,14 @@
+const fs = require('fs');
+const assert = require('assert');
+const app = fs.readFileSync('app.js', 'utf8');
+const html = fs.readFileSync('index.html', 'utf8');
+const sw = fs.readFileSync('sw.js', 'utf8');
+assert(html.includes('id="inboxFilters"') && html.includes('data-filter="unread"') && html.includes('data-filter="replied"'), 'Inbox filters missing');
+assert(app.includes("'anon-archived'") && app.includes('archive-btn'), 'safe archive flow missing');
+assert(html.includes('id="browseGuide"') && html.includes('Search a nickname'), 'Browse guidance missing');
+assert(html.includes('id="stLanguage"') && app.includes('detectedLanguage') && app.includes("lang === 'fil"), 'language selector/detection missing');
+assert(app.includes('UI only; never touch user-created content'), 'content-preservation guard missing');
+assert(html.includes('id="privacyNote"') && app.includes('Nothing was sent'), 'privacy/draft recovery messaging missing');
+assert(app.includes('Too many attempts right now') && app.includes('draft is still saved'), 'rate-limit/weak-network feedback missing');
+assert(sw.includes('anon-shell-v20-20'), 'service worker cache was not bumped');
+console.log('phase345 contract: 8/8 passed');

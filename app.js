@@ -569,6 +569,19 @@
     setTimeout(function () { if (!isField(document.activeElement)) document.body.classList.remove('kb-open'); }, 80);
   });
 
+  /* ---------- interface language: UI only; never touch user-created content ---------- */
+  var UI_LANG = 'anon-ui-language';
+  var UI_TEXT = { en: { all:'All', unread:'Unread', replied:'Replied', archive:'Archive selected view', searchGuide:'Search a nickname to find public posts. Posts stay hidden until you search.', language:'Interface language' }, fil: { all:'Lahat', unread:'Hindi pa nababasa', replied:'May reply', archive:'I-archive ang view', searchGuide:'Maghanap ng nickname para makita ang public posts. Nakatago ang posts hanggang mag-search ka.', language:'Wika ng interface' } };
+  function applyLanguage(lang) {
+    lang = lang === 'fil' ? 'fil' : 'en'; lset(UI_LANG, lang); document.documentElement.lang = lang === 'fil' ? 'fil' : 'en';
+    var t = UI_TEXT[lang];
+    var fs = $('inboxFilters'); if (fs) [].forEach.call(fs.querySelectorAll('button[data-filter]'), function (b) { b.textContent = t[b.dataset.filter]; });
+    if ($('archiveInbox')) $('archiveInbox').textContent = t.archive;
+    if ($('browseGuide')) $('browseGuide').textContent = t.searchGuide;
+  }
+  function detectedLanguage() { var n = (navigator.language || '').toLowerCase(); return n.indexOf('fil') === 0 || n.indexOf('tl') === 0 ? 'fil' : 'en'; }
+  applyLanguage(lget(UI_LANG, detectedLanguage()));
+
   /* ---------- writing helpers: draft, counter, starters, surprise, daily prompt ---------- */
   var TEXT_PH = 'Write it here. Your name stays hidden.', DRAFT = 'anon-draft', draftT, lastSent = null;
   function clearDraft() { clearTimeout(draftT); try { localStorage.removeItem(DRAFT); } catch (e) {} }
@@ -585,7 +598,7 @@
     if (/(?:^#|&)to=/.test(location.hash)) return;
     var d = lget(DRAFT, null);
     if (!d || !d.t || Date.now() - d.t > 3 * 86400000) return;
-    if (!$('to').value && !$('text').value) { $('to').value = d.to || ''; $('text').value = d.text || ''; }
+    if (!$('to').value && !$('text').value) { $('to').value = d.to || ''; $('text').value = d.text || ''; var n = $('privacyNote'); if (n) { n.hidden = false; n.textContent = 'Recovered your unfinished draft from this device. Nothing was sent.'; } }
   }
   function updCount() {
     var c = $('count'); if (!c) return;
@@ -1295,7 +1308,7 @@
           color: profile && profile.card && profile.card.v || '#E5334B'
         });
       }
-    }).catch(function (e) { m.className = 'msg err'; m.textContent = (e && e.msg) || dbHint(e); })
+    }).catch(function (e) { m.className = 'msg err'; var code=''; try { code=JSON.parse(e.text||'{}').code||''; } catch(x){} m.textContent = e && e.status === 429 ? 'Too many attempts right now. Please wait a few minutes, then try again.' : ((e && e.msg) || dbHint(e)); if (e && (e.status >= 500 || e.status === 0)) { m.textContent += ' Your draft is still saved on this device; check your connection and retry.'; } })
       .then(function () { $('send').disabled = false; });
   };
 
@@ -1438,10 +1451,10 @@
         ? '<div class="card-photo-wrap"><img class="card-photo" alt="Photo attached to this public post" loading="lazy" referrerpolicy="no-referrer" src="' + esc(m.image) + '"></div>'
         : '<div class="card-photo-wrap"><img class="card-photo" alt="Photo attached to this public post" loading="lazy" style="display:none" data-mediabucket="public-card-pics" data-mediapath="' + esc(m.image) + '"></div>';
     }
-    return '<div class="card' + (isNew ? ' new' : '') + animClass + llClass + '" data-id="' + esc(m.id) + '" role="button" tabindex="0" aria-label="Open message to ' + esc(m.to) + '">' +
+    return '<div class="card' + (isNew ? ' new' : '') + (m._inbox ? ' inbox-card' : '') + animClass + llClass + '" data-id="' + esc(m.id) + '" role="button" tabindex="0" aria-label="Open message to ' + esc(m.to) + '">' +
       '<div class="top"><div class="thead"><span class="to">To: ' + esc(m.to) + '</span><span class="stamp' + (m.bot ? ' bot' : '') + '">' + (m.ex ? 'Sample' : m.bot ? '&#129302; Bot' : m.parent ? 'Reply' : 'From: ' + (m.fromName ? esc(m.fromName) : '???')) + '</span>' + (m.open_style ? '<span class="osbadge" title="Special open style">💌</span>' : '') + postTimeMarkup(m) + '</div><p class="hand clip">' + esc(m.text) + '</p></div>' +
       photo + '<div class="song">' + art(m.color, m.song + ' ' + m.artist) + '<span><b>' + esc(m.song) + '</b><span>' + esc(m.artist) + '</span></span>' + pbtn(m, '') + '</div>' +
-      reactBar(m) + '</div>';
+      reactBar(m) + (m._inbox ? '<button type="button" class="archive-btn" data-archive="' + esc(m.id) + '">Archive</button>' : '') + '</div>';
   }
 
   /* ---------- designs that travel with a post ----------
@@ -1674,20 +1687,19 @@
     return u;
   }
   /* Inbox tab: only the messages, drawn in your own card design */
-  function openInbox() {
-    var u = profile && profile.username;
-    if (!u) return;
-    $('mine').innerHTML = skel(2);
-    fetchMsgs(u).then(function (a) {
-      show($('mine'), a, 'Your inbox is quiet... for now &#127769; Share your link — someone out there has a song for you.', false);
-      lset(SEEN, a.map(function (m) { return m.id; }).slice(0, 200)); setInboxBadge(0);
-      lastInbox = a;
-      styleCards($('mine'), profile && profile.card);
-      injectInboxAds();
-    }).catch(function (e) {
-      $('mine').innerHTML = '<div class="empty">' + esc(dbHint(e)) + '</div>';
-    });
+  var inboxFilter = 'all', lastInbox = [];
+  function renderInbox() {
+    var seenIds = lget(SEEN, []), archived = lget('anon-archived', []), f = lastInbox.filter(function (m) { return archived.indexOf(m.id) < 0; }).map(function (m) { m._inbox = true; return m; }).filter(function (m) { return inboxFilter === 'all' || (inboxFilter === 'unread' ? seenIds.indexOf(m.id) < 0 : !!m.parent); });
+    show($('mine'), f, inboxFilter === 'unread' ? 'You are all caught up.' : 'Your inbox is quiet... for now. Share your link — someone out there has a song for you.', false); setTimeout(function () { [].forEach.call(document.querySelectorAll('#mine .card'), function (c) { if (seenIds.indexOf(c.dataset.id) < 0) c.classList.add('inbox-unread'); }); }, 0);
+    styleCards($('mine'), profile && profile.card); injectInboxAds();
   }
+  function openInbox() {
+    var u = profile && profile.username; if (!u) return; $('mine').innerHTML = skel(2);
+    fetchMsgs(u).then(function (a) { lastInbox = a; renderInbox(); setInboxBadge(a.filter(function(m){ return lget(SEEN,[]).indexOf(m.id)<0; }).length); }).catch(function (e) { $('mine').innerHTML = '<div class="empty">' + esc(dbHint(e)) + '</div>'; });
+  }
+  if ($('inboxFilters')) $('inboxFilters').onclick = function (e) { var b=e.target.closest('button[data-filter]'); if(!b)return; inboxFilter=b.dataset.filter; [].forEach.call($('inboxFilters').children,function(x){x.setAttribute('aria-pressed',x===b)}); renderInbox(); };
+  if ($('archiveInbox')) $('archiveInbox').onclick = function () { var ids=lastInbox.map(function(m){return m.id}); lset('anon-archived', lget('anon-archived',[]).concat(ids).slice(-200)); renderInbox(); };
+
   /* Profile tab: photo, stats, checklist, card style, link */
   function openProfile() {
     var u = fillLinkBox();
@@ -1794,7 +1806,7 @@
     forest: 'linear-gradient(135deg,#2E5A4C,#8BC48A)', grape: 'linear-gradient(135deg,#5B3A8C,#D4547A)',
     night: 'linear-gradient(135deg,#0C0C0E,#2A2A52)', gold: 'linear-gradient(135deg,#C9822B,#F2D06B)'
   };
-  var cardDraft = null, lastInbox = [];
+  var cardDraft = null;
   function refreshProfile() { profileUI(lastInbox); }
   function loveBetaOwner() { return !!(profile && profile.username && String(profile.username).toLowerCase() === 'dreamy'); }
   function syncLoveBetaVisibility() {
@@ -2554,7 +2566,8 @@
     }
     if (e.target.closest('.react-picker')) return;
     if (!e.target.closest('.react-main')) closeReactPicker();
-    if (e.target.closest('.play,a,.react-btn,.reacts,.react-picker,.reply-btn,.share-btn,.play-pick')) return;
+    if (e.target.closest('.archive-btn')) { e.preventDefault(); e.stopPropagation(); var aid=e.target.closest('.archive-btn').dataset.archive; lset('anon-archived', lget('anon-archived',[]).concat([aid]).slice(-200)); lastInbox=lastInbox.filter(function(m){return m.id!==aid}); renderInbox(); return; }
+    if (e.target.closest('.play,a,.react-btn,.reacts,.react-picker,.reply-btn,.share-btn,.play-pick,.archive-btn')) return;
     var c = e.target.closest('.card[data-id]'); if (c) openD(c.dataset.id);
   });
   document.addEventListener('keydown', function (e) {
@@ -2988,6 +3001,7 @@
 
   /* ---------- Settings tab ---------- */
   function openSettings() {
+    var ls=$('stLanguage'); if(ls){ ls.value=lget(UI_LANG,detectedLanguage()); ls.onchange=function(){applyLanguage(ls.value);}; }
     var seg = $('stTheme');
     if (seg) {
       var mode = lget(THEME_KEY, 'system');
