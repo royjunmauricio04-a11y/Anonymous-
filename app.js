@@ -1262,7 +1262,7 @@
         var o2 = { id: id || ('l' + Date.now()), to: 'reply', key: 'reply', type: 'direct', text: tx, song: pick[0], artist: pick[1], color: pick[2], prev: pick[3] || '', songStart: selectedSegmentForMessage().start, songEnd: selectedSegmentForMessage().end, t: Date.now(), parent: replyParent };
         var sent = pruneHistory(); sent.unshift(o2); lset(SENT, sent.slice(0, 100));
         m.className = 'msg ok-pop';
-        m.textContent = 'Reply sent anonymously. It will appear in their Inbox.';
+        m.textContent = 'Reply sent anonymously. They will find it in their Inbox under Replies — no nickname search needed.';
         $('text').value = ''; pick = null; $('picked').innerHTML = ''; $('q').hidden = false;
         replyParent = null; replyPrivate = false; syncPostOptionsVisibility(); lastSent = o2; clearDraft(); updCount(); $('text').placeholder = TEXT_PH;
         $('sentActions').hidden = false; $('seeBrowse').hidden = true;
@@ -1288,7 +1288,7 @@
       if (saved && saved.id) o.id = saved.id;
       var sent = pruneHistory(); sent.unshift(o); lset(SENT, sent.slice(0, 100));
       m.className = 'msg ok-pop';
-      m.textContent = direct ? 'Sent anonymously. Only the owner of that personal link can see it in their Inbox.' : 'Posted anonymously to Browse. The named person will not receive an Inbox message.';
+      m.textContent = direct ? 'Sent anonymously. Only the owner of that personal link can see it in their Inbox.' : replyParent ? 'Public reply posted to Browse, linked to the original post. It is not delivered to anyone’s Inbox.' : 'Posted anonymously to Browse. The named person will not receive an Inbox message.';
       if (postPhotoData) clearPostPhoto();
       $('to').value = direct ? $('to').value : ''; $('from').value = ''; $('text').value = ''; pick = null; $('picked').innerHTML = ''; $('q').hidden = false;
       drawSubPv();
@@ -1536,10 +1536,11 @@
     return fetchMsgs(profile.username).then(function (a) {
       var seen = lget(SEEN, []), ids = a.map(function (m) { return m.id; });
       if (markSeen) { lset(SEEN, ids.slice(0, 200)); setInboxBadge(0); return; }
+      if (cur === 'mybox') { lastInbox = a; renderInbox(); }
       setInboxBadge(ids.filter(function (id) { return seen.indexOf(id) < 0; }).length);
     }).catch(function () {});
   }
-  setInterval(function () { if (!document.hidden && cur !== 'mybox') checkInbox(false); }, 45000);
+  setInterval(function () { if (!document.hidden) checkInbox(false); }, 45000);
   var feedTop = null, feedAll = [], feedMore = false, feedExpanded = false, feedQ = '', feedSort = 'new', feedPending = null, feedGen = 0, bqT, feedObs = null;
   function sortedFeed(list) {
     if (feedSort !== 'hot') return list;
@@ -2452,7 +2453,7 @@
         ? '<div class="lwrap" data-os="' + esc(m.open_style) + '" id="lwrap" role="button" tabindex="0" aria-label="Open the message"><div class="lbody" id="lbody"><p class="hand">' + esc(m.text) + '</p>' + imageHtml + voiceHtml + '</div><div class="lhint" id="lhint">Tap to open &#128231;</div></div>'
         : '<p class="hand">' + esc(m.text) + '</p>' + imageHtml + voiceHtml) + '</div>' +
       (isPublic && !m.ex && isUuid(m.id) ? '<div class="react-bar">' + reactBar(m) + '</div>' : '') +
-      '<div class="recipient-actions"><button type="button" class="btn full reply-btn" id="replySong">Reply with a song</button>' +
+      '<div class="recipient-actions"><button type="button" class="btn full reply-btn" id="replySong">' + (isPublic ? 'Reply publicly with a song' : isPrivateIn ? 'Reply privately with a song' : 'Reply with a song') + '</button>' +
       '<button type="button" class="btn ghost full share-btn" id="shareCard">Share as image</button>' +
       (isPrivateIn ? '<button type="button" class="btn ghost full share-btn" id="wallBtn">Share to Wall of Fame</button>' : '') + '</div>' +
       (isPublic && !m.ex && !m.bot && isUuid(m.id) && REMOTE ? '<button type="button" class="link report-link" id="reportBtn">Report this post</button><div id="reportBox" class="report-box" hidden></div>' : '') +

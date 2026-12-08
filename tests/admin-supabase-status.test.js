@@ -34,5 +34,5 @@ test('Admin source inventory is explicit and no service-role credential is added
     assert.ok(admin.includes(file), `Admin inventory should list ${file}`);
   }
   assert.doesNotMatch(admin, /SUPABASE_SERVICE_ROLE|service_role/i);
-  assert.match(sw, /anon-shell-v20-24/);
+  assert.match(sw, /anon-shell-v20-25/);
 });
