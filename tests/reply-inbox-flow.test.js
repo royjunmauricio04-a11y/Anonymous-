@@ -35,7 +35,7 @@ test('public replies are explicitly public and remain linked to their original B
 });
 
 test('incoming private replies refresh an open Inbox and update its unread badge', () => {
-  assert.match(app, /if \(cur === 'mybox'\) \{ lastInbox = a; renderInbox\(\); \}/);
+  assert.match(app, /if \(cur === 'mybox'\)[\s\S]*if \(changed\) \{ lastInbox = a; renderInbox\(\); \}/);
   assert.match(app, /else \{ checkInbox\(false\); \}/);
   assert.match(app, /setInterval\(function \(\) \{ if \(!document\.hidden\) checkInbox\(false\); \}, 45000\);/);
 });

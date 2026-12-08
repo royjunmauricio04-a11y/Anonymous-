@@ -1536,7 +1536,11 @@
     return fetchMsgs(profile.username).then(function (a) {
       var seen = lget(SEEN, []), ids = a.map(function (m) { return m.id; });
       if (markSeen) { lset(SEEN, ids.slice(0, 200)); setInboxBadge(0); return; }
-      if (cur === 'mybox') { lastInbox = a; renderInbox(); }
+      if (cur === 'mybox') {
+        var changed = a.length !== lastInbox.length;
+        if (!changed) for (var i = 0; i < a.length; i++) if (a[i].id !== lastInbox[i].id) { changed = true; break; }
+        if (changed) { lastInbox = a; renderInbox(); }
+      }
       setInboxBadge(ids.filter(function (id) { return seen.indexOf(id) < 0; }).length);
     }).catch(function () {});
   }
