@@ -2401,16 +2401,15 @@
     $('detail').innerHTML = '<button class="back" id="back">&larr; Back</button><h2 class="hi">Hello, ' + esc(m.to) + '</h2>' +
       '<p class="sub" style="text-align:center">' + subTxt + '</p>' +
       '<div class="dstage" id="dstage"><div class="dcard">' + big +
-      '<div class="dinfo"><b>' + esc(m.song) + '</b><span>' + esc(m.artist) + '</span><em class="pv">30s preview</em></div>' + pbtn(m, ' circle') + '</div>' +
-      '<p id="pnote" class="sub" style="text-align:center;min-height:1.2em"></p>' +
+      '<div class="dinfo"><b>' + esc(m.song) + '</b><span>' + esc(m.artist) + '</span></div>' + pbtn(m, ' circle') + '</div>' +
       '<p class="sub" style="text-align:center;margin-top:22px">Also, here is a message from the sender:</p>' +
       (sealed
         ? '<div class="lwrap" data-os="' + esc(m.open_style) + '" id="lwrap" role="button" tabindex="0" aria-label="Open the message"><div class="lbody" id="lbody"><p class="hand">' + esc(m.text) + '</p>' + imageHtml + voiceHtml + '</div><div class="lhint" id="lhint">Tap to open &#128231;</div></div>'
         : '<p class="hand">' + esc(m.text) + '</p>' + imageHtml + voiceHtml) + '</div>' +
       (isPublic && !m.ex && isUuid(m.id) ? '<div class="react-bar">' + reactBar(m) + '</div>' : '') +
-      '<button type="button" class="btn ghost full reply-btn" id="replySong">Reply with a song</button>' +
+      '<div class="recipient-actions"><button type="button" class="btn full reply-btn" id="replySong">Reply with a song</button>' +
       '<button type="button" class="btn ghost full share-btn" id="shareCard">Share as image</button>' +
-      (isPrivateIn ? '<button type="button" class="btn ghost full share-btn" id="wallBtn">🌟 Share to Wall of Fame</button>' : '') +
+      (isPrivateIn ? '<button type="button" class="btn ghost full share-btn" id="wallBtn">Share to Wall of Fame</button>' : '') + '</div>' +
       (isPublic && !m.ex && !m.bot && isUuid(m.id) && REMOTE ? '<button type="button" class="link report-link" id="reportBtn">Report this post</button><div id="reportBox" class="report-box" hidden></div>' : '') +
       (isPrivateIn ? '<section class="hints" id="hintBox" hidden></section>' : '') +
       (isPrivateIn ? '<section class="safety"><h3>Safety</h3>' +
@@ -2592,9 +2591,9 @@
     rst(); pb = b; b.innerHTML = c ? I_SPIN : I_SPIN + 'Loading...';
     getSrc(b).then(function (u) { return playAudioSegment(u, b.dataset.start, b.dataset.end, b, c); })
       .catch(function (err) {
-        if (err && err.name === 'NotAllowedError') { rst(); if (c && $('pnote')) $('pnote').textContent = 'Tap Play again to start the preview.'; return; }
+        if (err && err.name === 'NotAllowedError') { rst(); if (c) toast('Tap Play to start the song.', true); return; }
         b.dataset.fail = '1'; b.innerHTML = c ? I_OPEN : 'Open in Spotify'; pb = null;
-        if (c && $('pnote')) $('pnote').textContent = 'No preview found. Tap the arrow to open in Spotify.';
+        if (c) toast('Song preview unavailable. Tap again to open it in Spotify.', true);
       });
   });
 
@@ -2761,7 +2760,7 @@
   var TOUR_STEPS = [
     { icon: '♪', title: 'Welcome to Anonymous', body: 'Send a song and a message without revealing who you are. This quick guide shows you what each part of the app does.', target: '#home' },
     { icon: '✎', title: 'Send a song', body: 'Tap Send a song to write a note. Use a nickname for a public Browse post, or use your personal link for a private Inbox message.', target: '#home [data-go="submit"]' },
-    { icon: '♫', title: 'Choose the perfect part', body: 'Search for a song, then drag the two handles on the waveform to choose the exact part your recipient will hear. Tap Play to preview it.', target: '#home [data-go="submit"]' },
+    { icon: '♫', title: 'Listen to the song', body: 'Search for a song and tap Play to hear its automatic 30-second preview. There is no need to choose a separate part.', target: '#home [data-go="submit"]' },
     { icon: '◉', title: 'Explore Browse', body: 'Browse shows public anonymous notes. Search a nickname to find posts made for someone, then open a card to read and play its song.', target: '#home .home-tile[data-go="browse"]' },
     { icon: '▣', title: 'Your Inbox and Profile', body: 'Claim a username to get your own personal link. Songs sent through that link arrive in your private Inbox. Profile is where you share and customize your link.', target: '#home .home-tile[data-go="mybox"]' },
     { icon: '✓', title: 'You are ready to explore', body: 'Create your username when you are ready, then send your first anonymous song. You can always use Support & FAQ if you need help.', target: '#home' }
