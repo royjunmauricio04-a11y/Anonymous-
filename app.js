@@ -205,6 +205,7 @@
   }
   function matchQ(m, q, field) {
     q = String(q || '').toLowerCase(); if (!q) return true;
+    if (field === 'id') return String(m.id || '').toLowerCase() === q;
     if (field === 'name') return String(m.to).toLowerCase().indexOf(q) > -1;
     return (String(m.to) + ' ' + m.text + ' ' + m.song + ' ' + m.artist).toLowerCase().indexOf(q) > -1;
   }
@@ -218,7 +219,11 @@
     q += key ? '&delivery_type=eq.direct' : '&delivery_type=eq.public';
     if (before) q += '&created_at=lt.' + encodeURIComponent(before);
     var sq = search ? String(search).replace(/[(),*%\\"]/g, ' ').replace(/\s+/g, ' ').trim() : '';
-    if (sq) { var pat = '*' + sq + '*'; q += searchField === 'name' ? '&to_name=ilike.' + encodeURIComponent(pat) : '&or=' + encodeURIComponent('(to_name.ilike.' + pat + ',body.ilike.' + pat + ',song.ilike.' + pat + ',artist.ilike.' + pat + ')'); }
+    if (sq) {
+      var pat = '*' + sq + '*';
+      if (searchField === 'id') q += '&id=eq.' + encodeURIComponent(String(search).trim());
+      else q += searchField === 'name' ? '&to_name=ilike.' + encodeURIComponent(pat) : '&or=' + encodeURIComponent('(to_name.ilike.' + pat + ',body.ilike.' + pat + ',song.ilike.' + pat + ',artist.ilike.' + pat + ')');
+    }
     return api(q).then(function (rows) { return rows.map(fromRow); }).catch(function (e) {
       var t = String((e && e.text) || '');
       if (CARDMODE === 'id' && /card_id/.test(t)) { CARDMODE = 'inline'; try { console.warn('[anonymous] messages.card_id is missing: run card-share-upgrade.sql'); } catch (x) {} return fetchMsgs(key, before, search, searchField); }
@@ -872,6 +877,28 @@
     tab(s, true);
   });
   function isDirectLink() { return /(?:^#|&)to=/.test(location.hash); }
+  function messageRouteId() {
+    var m = location.hash.match(/(?:^#|&)message=([^&]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function messageRouteHash(id) { return '#message=' + encodeURIComponent(String(id)); }
+  function restoreMessageRoute() {
+    var id = messageRouteId(); if (!id) return Promise.resolve(false);
+    var reads = [fetchMsgs('', null, id, 'id')];
+    if (profile) reads.push(fetchMsgs(profile.username, null, id, 'id'));
+    return Promise.all(reads).then(function (sets) {
+      var found = null;
+      sets.some(function (set) { if (set && set.length) { found = set[0]; return true; } return false; });
+      if (!found) return false;
+      history.replaceState({ t: 'home' }, '', location.pathname + location.search);
+      openD(found.id);
+      return true;
+    }).catch(function () { return false; });
+  }
+  function enterHome() {
+    tab('home');
+    return restoreMessageRoute().then(function (restored) { if (!restored) maybeStartTour(); return restored; });
+  }
   function tab(t, fromPop) {
     if (maint !== null && t !== 'admin') { showMaint(); return; }
     if (!profile && ['submit', 'mybox', 'profile', 'history', 'settings'].indexOf(t) > -1) { showGate(); return; }
@@ -2419,7 +2446,7 @@
         '<button type="button" class="srow bad" id="blockBtn"><span class="sic" aria-hidden="true">&#8856;</span><span>Block sender</span><i aria-hidden="true">&rsaquo;</i></button><div id="blockBox" class="report-box" hidden></div>' +
         '<p class="sub safety-note">Other users can never see who sent this, and the app does not show sender names. The sender tag is a random code, not a name. For safety, the service keeps a private record used only for blocking and abuse prevention, which only the site operator can access. If you report it, an admin can read this message.</p></section>' : '');
     SECS.forEach(function (x) { $(x).hidden = true; });
-    try { if (!(history.state && history.state.t === 'detail')) history.pushState({ t: 'detail' }, ''); } catch (e) {}
+    try { history.pushState({ t: 'detail', messageId: String(id) }, '', messageRouteHash(id)); } catch (e) {}
     $('tabs').hidden = true; $('detail').hidden = false; window.scrollTo(0, 0); hydrateArt();
     if (sealed) {
       var lw = $('lwrap');
@@ -2488,7 +2515,7 @@
     };
     $('back').onclick = function () {
       au.pause(); rst(); closeReactPicker();
-      if (history.state && history.state.t === 'detail') history.back(); else tab(cur, true);
+      if (history.state && history.state.t === 'detail') history.back(); else { history.replaceState({ t: 'home' }, '', location.pathname + location.search); tab(cur, true); }
     };
     $('replySong').onclick = function () {
       replyParent = (isPublic && !m.ex && isUuid(m.id)) ? m.id : null;
@@ -2810,11 +2837,11 @@
     if (redirecting) return;
     if (!REMOTE) {
       profile = lget(US, '') ? { username: lget(US, '') } : null;
-      setGateMode('name'); tab('home'); maybeStartTour();
+      setGateMode('name'); enterHome();
       return;
     }
     var sess = sessionGet();
-    if (!sess || !sess.access_token) { setGateMode('name'); tab('home'); maybeStartTour(); return; }
+    if (!sess || !sess.access_token) { setGateMode('name'); enterHome(); return; }
     fresh().then(authUser).then(function (u) {
       currentUser = u;
       return loadProfile();
@@ -2825,7 +2852,7 @@
         $('gateSub').textContent = 'You are signed in. Choose a username to finish.';
         return;
       }
-      tab('home'); checkInbox(false); loadPremium(); maybeStartTour();
+      enterHome().then(function () { checkInbox(false); loadPremium(); });
     }).catch(function (e) {
       if (!(e && e.status && e.status >= 400 && e.status < 500)) { profile = null; setGateMode('name'); showGate(); $('cmsg').className = 'msg err'; $('cmsg').textContent = 'Could not reach the server. Check your connection and reload. You are not signed out.'; return; }
       sessionSet(null); currentUser = null; profile = null; setGateMode('name'); showGate();
