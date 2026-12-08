@@ -14,6 +14,8 @@ test('recipient page uses a clean song card without visible preview badge or pro
   assert.doesNotMatch(app, /class="pv"/);
   assert.doesNotMatch(app, /id="pnote"/);
   assert.match(css, /grid-template-columns:minmax\(104px,128px\) 1fr 58px/);
+  assert.match(css, /#detail \.hand\{[^}]*padding:24px 20px 28px[^}]*line-height:1\.5/);
+  assert.match(css, /#detail \.dstage\.has-style \.hand\{[^}]*padding:26px 18px 30px[^}]*line-height:1\.5/);
 });
 
 test('recipient page keeps automatic 30-second playback and clear next actions', () => {

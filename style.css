@@ -112,7 +112,7 @@ h2.sec{margin:28px 0 8px;font-size:1.1rem}
 .dinfo{min-width:0;grid-column:2;grid-row:1}.dinfo b{display:block;font-size:clamp(1.05rem,4.8vw,1.45rem);line-height:1.15;font-weight:800;overflow-wrap:anywhere}.dinfo span{display:block;margin-top:7px;color:#B4B4BD;font-size:.98rem;line-height:1.25}
 .circle{width:58px;height:58px;border-radius:50%;background:#fff;color:#111113;border:0;font-size:1.2rem;cursor:pointer;display:grid;place-items:center;padding:0;justify-self:end;grid-column:3;grid-row:1;box-shadow:0 8px 18px rgba(0,0,0,.24)}
 .circle:active{transform:scale(.94)}.circle:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#detail .hand{border:1px solid var(--border);border-radius:16px;padding:18px;margin:12px 0 0}
+#detail .hand{border:1px solid var(--border);border-radius:16px;padding:24px 20px 28px;margin:16px 0 0;font-size:1.72rem;line-height:1.5;letter-spacing:.01em}
 /* support, footer */
 .faq details{border-bottom:1px solid var(--border);padding:12px 0}.faq details:last-child{border:0}
 .faq summary{font-weight:600;cursor:pointer}.faq p{margin:8px 0 0;color:var(--muted);font-size:.93rem}
@@ -858,7 +858,7 @@ body.lp main.lp-styled .res-head{opacity:.7}
 #detail .dstage.has-style .dcard{background:var(--card-glass,rgba(10,10,14,.46));color:var(--card-fg,#fff);border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #detail .dstage.has-style .dinfo b,#detail .dstage.has-style .dinfo span{color:var(--card-fg,#fff)}
 #detail .dstage.has-style .sub{color:var(--card-fg,#fff);text-shadow:var(--card-sh,none)}
-#detail .dstage.has-style .hand{border:0;background:transparent;color:var(--card-fg,#fff);text-shadow:var(--card-sh,none);padding:18px 8px 10px;font-size:1.9rem;line-height:1.35}
+#detail .dstage.has-style .hand{border:0;background:transparent;color:var(--card-fg,#fff);text-shadow:var(--card-sh,none);padding:26px 18px 30px;font-size:1.72rem;line-height:1.5;letter-spacing:.01em}
 
 /* Premium card, sender hints */
 .prem{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin:0 0 14px}
@@ -2204,7 +2204,7 @@ img.art,img.bigart{background:var(--surface)}
 
 /* ===== v16.2 + v16.4 fix: open-style sealed letter (Inbox detail) ===== */
 .lwrap{position:relative;margin:18px auto 0;max-width:420px;background:linear-gradient(160deg,#fff,#ffeef1);border:1px solid #f3dfe2;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.12);cursor:pointer;overflow:hidden;transform-origin:top center}
-.lwrap .lbody{display:none;padding:22px 20px}
+.lwrap .lbody{display:none;padding:26px 22px 30px}
 .lwrap.open .lbody{display:block;animation:osReveal .55s ease both}
 @keyframes osReveal{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 .lwrap .lhint{padding:38px 16px;text-align:center;color:#9a8489;font-weight:700;font-size:.95rem}
