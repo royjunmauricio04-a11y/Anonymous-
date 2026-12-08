@@ -36,5 +36,5 @@ test('header places Views on the left, Anonymous in the center, and Settings on 
 });
 
 test('mobile shell cache is bumped for the Browse timestamp and header UI change', () => {
-  assert.match(sw, /anon-shell-v20-2/);
+  assert.match(sw, /anon-shell-v20-26/);
 });

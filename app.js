@@ -2431,6 +2431,36 @@
     }).catch(function () {});
   }
 
+  /* ---------- public post comments ---------- */
+  function commentError(e) {
+    var code = '';
+    try { code = JSON.parse(e && e.text || '{}').code || ''; } catch (x) {}
+    if (e && (e.status === 404 || code === 'PGRST202')) return 'Comments need one database update. Run sql/public-comments-upgrade.sql in Supabase.';
+    return dbHint(e);
+  }
+  function paintPublicComments(rows, postId) {
+    var section = $('commentsSection'), list = $('commentList'), count = $('commentCount');
+    if (!section || section.dataset.postId !== postId || !list) return;
+    rows = Array.isArray(rows) ? rows : [];
+    if (count) count.textContent = rows.length === 1 ? '1 comment' : rows.length + ' comments';
+    list.innerHTML = rows.length ? rows.map(function (c) {
+      var created = c.created_at || '';
+      var stamp = Date.parse(created);
+      return '<article class="comment-item"><div class="comment-meta"><b>Anonymous</b><time' + (created ? ' datetime="' + esc(created) + '"' : '') + '>' + esc(stamp ? ago(stamp) : 'Just now') + '</time></div><p>' + esc(c.body || '') + '</p></article>';
+    }).join('') : '<p class="comments-empty">No comments yet. Start the conversation.</p>';
+  }
+  function loadPublicComments(postId) {
+    var list = $('commentList');
+    if (!list) return Promise.resolve();
+    list.innerHTML = '<p class="comments-empty">Loading comments…</p>';
+    return rpc('get_public_post_comments', { p_message_id: postId }).then(function (rows) {
+      paintPublicComments(rows, postId);
+    }).catch(function (e) {
+      var section = $('commentsSection');
+      if (section && section.dataset.postId === postId) list.innerHTML = '<p class="comments-error">' + esc(commentError(e)) + '</p>';
+    });
+  }
+
   /* ---------- detail view ---------- */
   function openD(id) {
     var m = cache[id]; if (!m) return;
@@ -2457,7 +2487,8 @@
         ? '<div class="lwrap" data-os="' + esc(m.open_style) + '" id="lwrap" role="button" tabindex="0" aria-label="Open the message"><div class="lbody" id="lbody"><p class="hand">' + esc(m.text) + '</p>' + imageHtml + voiceHtml + '</div><div class="lhint" id="lhint">Tap to open &#128231;</div></div>'
         : '<p class="hand">' + esc(m.text) + '</p>' + imageHtml + voiceHtml) + '</div>' +
       (isPublic && !m.ex && isUuid(m.id) ? '<div class="react-bar">' + reactBar(m) + '</div>' : '') +
-      '<div class="recipient-actions"><button type="button" class="btn full reply-btn" id="replySong">' + (isPublic ? 'Reply publicly with a song' : isPrivateIn ? 'Reply privately with a song' : 'Reply with a song') + '</button>' +
+      (isPublic && !m.ex && isUuid(m.id) && REMOTE ? '<section class="comments" id="commentsSection" data-post-id="' + esc(m.id) + '" aria-labelledby="commentsTitle"><div class="comments-head"><h3 id="commentsTitle">Comments</h3><span id="commentCount" class="comment-count">Comments</span></div><div class="comment-list" id="commentList" aria-live="polite"><p class="comments-empty">Loading comments…</p></div><form class="comment-form" id="commentForm"><label class="sr-only" for="commentText">Write a comment</label><textarea id="commentText" maxlength="1000" rows="3" placeholder="Write a comment…" required></textarea><div class="comment-form-row"><small>Posted anonymously</small><button class="btn small" type="submit">Post comment</button></div><p class="comment-status" id="commentStatus" role="status" aria-live="polite"></p></form></section>' : '') +
+      '<div class="recipient-actions"><button type="button" class="btn full reply-btn" id="replySong">' + (isPublic && !m.ex && isUuid(m.id) && REMOTE ? 'Reply in comments' : isPublic ? 'Reply publicly with a song' : isPrivateIn ? 'Reply privately with a song' : 'Reply with a song') + '</button>' +
       '<button type="button" class="btn ghost full share-btn" id="shareCard">Share as image</button>' +
       (isPrivateIn ? '<button type="button" class="btn ghost full share-btn" id="wallBtn">Share to Wall of Fame</button>' : '') + '</div>' +
       (isPublic && !m.ex && !m.bot && isUuid(m.id) && REMOTE ? '<button type="button" class="link report-link" id="reportBtn">Report this post</button><div id="reportBox" class="report-box" hidden></div>' : '') +
@@ -2538,7 +2569,35 @@
       au.pause(); rst(); closeReactPicker();
       if (history.state && history.state.t === 'detail') history.back(); else { history.replaceState({ t: 'home' }, '', location.pathname + location.search); tab(cur, true); }
     };
+    var commentForm = $('commentForm');
+    if (commentForm) commentForm.onsubmit = function (e) {
+      e.preventDefault();
+      var input = $('commentText'), status = $('commentStatus'), submit = commentForm.querySelector('button[type="submit"]');
+      var body = input && input.value.trim();
+      if (!body) { if (status) status.textContent = 'Write a comment first.'; return; }
+      if (!profile) { if (status) status.textContent = 'Sign in to post a comment.'; showGate(); return; }
+      if (submit) submit.disabled = true;
+      if (input) input.disabled = true;
+      if (status) status.textContent = 'Posting…';
+      rpc('add_public_post_comment', { p_message_id: m.id, p_body: body }).then(function () {
+        if (input) input.value = '';
+        if (status) status.textContent = 'Comment posted anonymously.';
+        return loadPublicComments(m.id);
+      }).catch(function (err) {
+        if (status) status.textContent = commentError(err);
+      }).then(function () {
+        if (submit) submit.disabled = false;
+        if (input) input.disabled = false;
+      });
+    };
+    if ($('commentsSection')) loadPublicComments(m.id);
     $('replySong').onclick = function () {
+      if (isPublic && !m.ex && isUuid(m.id) && REMOTE && $('commentText')) {
+        var commentSection = $('commentsSection');
+        if (commentSection) commentSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(function () { if ($('commentText')) $('commentText').focus(); }, 80);
+        return;
+      }
       replyParent = (isPublic && !m.ex && isUuid(m.id)) ? m.id : null;
       replyPrivate = !isPublic && isPrivateIn && !m.bot && !m.ex;
       syncPostOptionsVisibility();

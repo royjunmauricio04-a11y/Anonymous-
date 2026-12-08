@@ -8,6 +8,7 @@ Patakbuhin sa **Supabase > SQL Editor**, isang beses lang, sunod-sunod:
 3. `admin-user.sql` — idagdag ang sarili mong admin account
 4. `profile-upgrade.sql` — profile, stats, page designs
 5. `safety-upgrade.sql` — safety center, blocking, reports
+5a. `public-comments-upgrade.sql` — anonymous, text-only comments under public posts *(kailangan para sa bagong comments section; patakbuhin pagkatapos ng safety-upgrade.sql)*
 6. `card-share-upgrade.sql` — shared card designs (mabilis na Browse)
 7. `premium-upgrade.sql` — Premium + trial *(opsyonal, kung gagamitin)*
 8. `chat-pause.sql` — pause ng Support chat *(opsyonal)*

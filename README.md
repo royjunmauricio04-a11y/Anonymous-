@@ -14,7 +14,7 @@ Live site: https://anonymous-ztsp.onrender.com · Stack: static HTML/CSS/JS + Su
 7. Update workflow: bagong SQL → i-run sa Supabase; code changes → Manual Deploy sa Render; Edge Function changes → redeploy sa Supabase; tapos hard refresh.
 
 ## Features (v17.x)
-- Anonymous song messages: direct (personal link) + public Browse, replies, reactions
+- Anonymous song messages: direct (personal link) + public Browse, text-only post comments, private song replies, reactions
 - Per-post card looks and optional public Browse photos; direct-message photos and voice stay private with signed URLs
 - Opened receipts (Opened ✓ sa History), Wall of Fame (share/unshare, walang pangalan)
 - Love Letter Creator: sariling letter page, server-side quiz unlock, replies, expiry, premium themes
