@@ -42,7 +42,7 @@
 
 <section id="gate" hidden>
  <h2 class="headline">your username.</h2>
- <p class="sub" id="gateSub">Pick a username and a PIN. No email needed.</p>
+ <p class="sub" id="gateSub">Claim a username to unlock your private Inbox and comment. You can browse and post songs as a guest; comments appear as Anonymous.</p>
  <div class="gate-switch" role="tablist" aria-label="How to sign in">
   <button id="gateName" class="gate-tab" role="tab" aria-selected="true">New</button>
   <button id="gateBack" class="gate-tab" role="tab" aria-selected="false">Log in</button>
@@ -68,6 +68,7 @@
   <button class="btn full" id="claimBtn">Continue</button><p class="msg" id="cmsg" role="status"></p>
   <button class="link" id="reuse" hidden></button>
  </div>
+ <button type="button" class="link" id="gateContinueGuest">Continue as guest</button>
  <p class="fine">Your identity is hidden from the people you send to. Your username is only how friends find you.</p>
 </section>
 
@@ -216,7 +217,7 @@
 
 <section id="mybox" hidden>
  <h2 class="sec">Your messages</h2>
- <p class="sub">Messages sent to your personal link and private replies to those messages appear here automatically. No nickname search is needed. Public replies stay on Browse and are not delivered to anyone’s Inbox.</p>
+ <p class="sub">Messages sent to your personal link and private replies to those messages appear here automatically. No nickname search is needed. Public comments stay on Browse and are not delivered to anyone’s Inbox.</p>
  <div class="inbox-tools" role="toolbar" aria-label="Inbox filters"><div class="inbox-filters" id="inboxFilters"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="unread" aria-pressed="false">Unread</button><button type="button" data-filter="replied" aria-pressed="false">Replies</button></div><button type="button" class="btn ghost" id="archiveInbox" hidden>Archive selected view</button></div><div id="mine" style="margin-top:14px"><div class="empty">Your private messages will appear here.</div></div>
 </section>
 
@@ -341,8 +342,8 @@
  </div>
  <div class="box st-box st-danger">
   <h3>Account</h3>
-  <button type="button" class="btn ghost" id="stLogout">Log out</button>
-  <p class="st-note">You will need your PIN (or email login) to come back. Your Inbox stays safe on your username.</p>
+  <button type="button" class="btn ghost" id="stLogout">Log out / switch account</button>
+  <p class="st-note">Sign in with a different claimed username if you want. Public comments still appear as Anonymous, and your username is never shown there.</p>
  </div>
  <p class="st-about">Anonymous &middot; send a song, stay unknown</p>
 </section>

@@ -53,8 +53,10 @@ test('Love Letter setup has accessible progress and visible errors before moving
   assert.match(html, /maxlength="40" placeholder="Sarah, Mahal, Bhe/);
 });
 
-test('Love Letter Creator is shown when profile data arrives asynchronously', () => {
-  assert.match(app, /function profileUI\(msgs\)\s*\{[\s\S]*?loveCreatorSection'\)\)\s*\$\('loveCreatorSection'\)\.hidden = false/);
+test('Love Letter Creator remains limited to the beta owner after profile data loads', () => {
+  assert.match(app, /function loveBetaOwner\(\) \{ return !!\(profile && profile\.username[\s\S]*?=== 'dreamy'\); \}/);
+  assert.match(app, /function syncLoveBetaVisibility\(\)[\s\S]*?section\.hidden = !loveBetaOwner\(\)/);
+  assert.match(app, /function profileUI\(msgs\)\s*\{[\s\S]*?syncLoveBetaVisibility\(\);/);
 });
 
 test('Love Letter recipient supports keyboard opening and a bounded reduced-motion typewriter', () => {

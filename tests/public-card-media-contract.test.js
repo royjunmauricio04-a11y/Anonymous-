@@ -32,7 +32,8 @@ test('send_message accepts only whitelisted public card presets and uploader-own
 test('main composer makes public visibility explicit and keeps photo/style options out of direct flows', () => {
   assert.match(index, /id="postOptions"[\s\S]*?Card style for this post[\s\S]*?postStyles/);
   assert.match(index, /A photo is visible to everyone with this public post/i);
-  assert.match(app, /options\.hidden = hidden/);
+  assert.match(app, /if \(advanced\) \{ advanced\.hidden = hidden; if \(hidden\) advanced\.open = false; \}/);
+  assert.match(app, /options\.hidden = false/);
   assert.match(app, /!!location\.hash\.match\(\/\(\?:\^#\|&\)to=\/\) \|\| !!replyPrivate/);
   assert.match(index, /aria-label="Choose a card style"/);
   assert.match(app, /Recipient’s look/);
@@ -49,5 +50,5 @@ test('public photos render through signed media paths; direct-link media remains
 });
 
 test('service-worker shell cache version changes for the new mobile UI', () => {
-  assert.match(sw, /anon-shell-v20-2/);
+  assert.match(sw, /anon-shell-v20-26/);
 });

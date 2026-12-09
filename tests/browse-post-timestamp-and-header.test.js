@@ -22,19 +22,16 @@ test('Browse cards show the exact local posting date, time and year with a seman
   assert.equal(formatter({ t: 0, ex: true }), '');
 });
 
-test('header places Views on the left, Anonymous in the center, and Settings on the right; theme controls remain in Settings', () => {
+test('header keeps Views on the left and Anonymous centered; theme controls remain in Settings', () => {
   const header = index.slice(index.indexOf('<div class="topbar">'), index.indexOf('<nav class="tabs"'));
   assert.ok(header.indexOf('id="viewsTop"') < header.indexOf('id="homeLink"'));
-  assert.ok(header.indexOf('id="homeLink"') < header.indexOf('id="settingsTop"'));
   assert.doesNotMatch(header, /id="themeToggle"/);
   assert.match(index, /id="settings"[\s\S]*?id="stTheme"[\s\S]*?data-th="light"[\s\S]*?data-th="dark"/);
-  assert.match(app, /if \(\$\('settingsTop'\)\) \$\('settingsTop'\)\.onclick = function \(\) \{ tab\('settings'\); \}/);
   assert.match(css, /#viewsTop\{grid-column:1/);
   assert.match(css, /#homeLink\{grid-column:2/);
-  assert.match(css, /#settingsTop\{grid-column:3/);
   assert.match(css, /@media\(max-width:420px\)\{\.thead\{flex-wrap:wrap\}\.thead \.when\{flex-basis:100%/);
 });
 
-test('mobile shell cache is bumped for the Browse timestamp and header UI change', () => {
-  assert.match(sw, /anon-shell-v20-2/);
+test('mobile shell cache is bumped for the guest and anonymous-comments UI', () => {
+  assert.match(sw, /anon-shell-v20-26/);
 });

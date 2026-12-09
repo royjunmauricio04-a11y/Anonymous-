@@ -11,7 +11,7 @@ const sql = fs.readFileSync(path.join(root, 'sql', 'reply-upgrade.sql'), 'utf8')
 test('Inbox explains that private replies arrive there without a nickname search', () => {
   assert.match(html, /private replies to those messages appear here automatically/i);
   assert.match(html, /no nickname search is needed/i);
-  assert.match(html, /public replies stay on browse and are not delivered to anyone.s inbox/i);
+  assert.match(html, /public comments stay on browse and are not delivered to anyone.s inbox/i);
   assert.match(html, /data-filter="replied"[^>]*>Replies</i);
 });
 
@@ -28,10 +28,12 @@ test('private reply confirmation points the recipient to the sender’s Inbox Re
   assert.match(app, /function openInbox\(\)[\s\S]*fetchMsgs\(u\)/);
 });
 
-test('public replies are explicitly public and remain linked to their original Browse post', () => {
-  assert.match(app, /isPublic \? 'Reply publicly with a song' : isPrivateIn \? 'Reply privately with a song'/);
-  assert.match(app, /replyParent = \(isPublic && !m\.ex && isUuid\(m\.id\)\) \? m\.id : null/);
-  assert.match(app, /Public reply posted to Browse, linked to the original post\. It is not delivered to anyone’s Inbox\./);
+test('public replies use an anonymous comments section and require a claimed account', () => {
+  assert.match(app, /id="publicComments"[\s\S]*?id="commentList"/);
+  assert.match(app, /if \(canComment\) \{ openComments\(m\.id\); return; \}/);
+  assert.match(app, /if \(!profile\) \{ showCommentClaim\(parentId\); return; \}/);
+  assert.match(app, /<b>Anonymous<\/b>/);
+  assert.doesNotMatch(app, /Reply publicly with a song/);
 });
 
 test('incoming private replies refresh an open Inbox and update its unread badge', () => {

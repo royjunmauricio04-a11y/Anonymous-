@@ -1,0 +1,59 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const root = path.join(__dirname, '..');
+const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const sql = fs.readFileSync(path.join(root, 'sql', 'anonymous-comments.sql'), 'utf8');
+const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+
+test('guests can still create public song posts while account pages remain claim-gated', () => {
+  assert.match(app, /ensureGuestSession\(\)\.then\(function \(\) \{ return preparePostPhoto\(o\); \}\)\.then\(function \(\) \{ return saveMsg\(o\); \}\)/);
+  assert.match(app, /if \(!profile && \['mybox', 'profile', 'history', 'settings'\]\.indexOf\(t\) > -1\)/);
+  assert.match(index, /You can browse and post songs as a guest/);
+  assert.doesNotMatch(index, /reply anonymously without/);
+});
+
+test('public reply action opens a comment section rather than creating another song post', () => {
+  assert.match(app, /var canComment = isPublic && !m\.ex && !m\.bot/);
+  assert.match(app, /if \(canComment\) \{ openComments\(m\.id\); return; \}/);
+  assert.match(app, /id="publicComments"[\s\S]*?id="commentList"/);
+  assert.doesNotMatch(app, /Reply publicly with a song/);
+});
+
+test('comments require a claimed profile and render only as Anonymous', () => {
+  const submit = app.match(/function submitPublicComment\(parentId\) \{[\s\S]*?\n  \}/);
+  const renderer = app.match(/function renderPublicComments\(parentId, rows\) \{[\s\S]*?\n  \}/);
+  assert.ok(submit);
+  assert.ok(renderer);
+  assert.match(submit[0], /if \(!profile\) \{ showCommentClaim\(parentId\); return; \}/);
+  assert.match(renderer[0], /<b>Anonymous<\/b>/);
+  assert.doesNotMatch(renderer[0], /profile\.username|author_auth_id|auth_id/i);
+  assert.match(index, /Log out \/ switch account/);
+  assert.match(index, /Public comments still appear as Anonymous/);
+  assert.match(sql, /if not exists\s*\(\s*select 1 from public\.users u where u\.auth_id = auth\.uid\(\)\s*\) then\s+raise exception 'claim_required'/);
+  assert.match(sql, /insert into public\.public_post_comments \(post_id, author_auth_id, body\)/);
+  assert.match(app, /rpc\('add_public_post_comment', \{ p_message_id: parentId, p_body: body \}\)/);
+});
+
+test('comment reads expose no author identity and writes are authenticated-only', () => {
+  const readRpc = sql.match(/create or replace function public\.list_public_post_comments\([\s\S]*?\$\$;/i);
+  const writeRpc = sql.match(/create or replace function public\.add_public_post_comment\([\s\S]*?\$\$;/i);
+  assert.ok(readRpc);
+  assert.ok(writeRpc);
+  assert.match(readRpc[0], /returns table \(id uuid, parent_message_id uuid, body text, created_at timestamptz\)/i);
+  assert.doesNotMatch(readRpc[0], /author_auth_id|auth\.uid\(\)/i);
+  assert.match(readRpc[0], /c\.post_id/);
+  assert.match(writeRpc[0], /returns uuid/i);
+  assert.match(sql, /public\.blocked_words/);
+  assert.match(sql, /public\.send_log/);
+  assert.match(sql, /grant execute on function public\.list_public_post_comments\(uuid\) to anon, authenticated/i);
+  assert.match(sql, /grant execute on function public\.add_public_post_comment\(uuid, text\) to authenticated/i);
+  assert.doesNotMatch(sql, /grant execute on function public\.add_public_post_comment\(uuid, text\) to anon/i);
+});
+
+test('updated guest/comments UI invalidates the cached service-worker shell', () => {
+  assert.match(sw, /anon-shell-v20-26/);
+});

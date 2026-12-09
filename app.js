@@ -82,7 +82,7 @@
   var freshP = null, lostBusy = false;
   function sessionLost() {            /* the saved login can never work again: say so once and go to the login screen */
     if (lostBusy) return; lostBusy = true;
-    setTimeout(function () { try { profile = null; currentUser = null; toast('Your login ended. Please log in again.', true); tab(cur); } catch (e) {} lostBusy = false; }, 60);
+    setTimeout(function () { try { profile = null; currentUser = null; toast('Your session ended. Public browsing still works. Open your Inbox to sign in again.', true); tab(cur); } catch (e) {} lostBusy = false; }, 60);
   }
   function refreshSession(force) {
     var s = sessionGet();
@@ -156,7 +156,7 @@
   }
   /* Public things (Browse, search, link page, counts) must load even when the saved login is refused or stale.
      Private things (Inbox) never fall back, so you can never be shown "no messages" by mistake. */
-  var GUEST_RPC = { reaction_counts: 1, get_cards: 1, public_cards: 1, username_exists: 1, donation_links: 1 };
+  var GUEST_RPC = { reaction_counts: 1, get_cards: 1, public_cards: 1, username_exists: 1, donation_links: 1, list_public_post_comments: 1 };
   function api0(path, opt, retried) {
     opt = opt || {};
     var hd = { apikey: C.SUPABASE_KEY, 'Content-Type': 'application/json' };
@@ -291,9 +291,27 @@
   }
   function authSignUpAnon() {
     return authApi('signup', { method: 'POST', body: JSON.stringify({ data: {} }) }).then(function (d) {
-      if (!d.access_token) throw { msg: 'Username login is not switched on yet. Turn on Anonymous sign-ins in Supabase.' };
+      if (!d.access_token) throw { msg: 'Guest sessions are not available right now. Please try again later.' };
       return d;
     });
+  }
+  var guestSessionP = null;
+  function ensureGuestSession() {
+    if (!REMOTE) return Promise.resolve(null);
+    var saved = sessionGet();
+    if (saved && saved.access_token) return Promise.resolve(saved);
+    if (guestSessionP) return guestSessionP;
+    guestSessionP = authSignUpAnon().then(function (d) {
+      storeSess(d); currentUser = d.user || null; return d;
+    }).then(function (d) {
+      guestSessionP = null; return d;
+    }, function (e) {
+      guestSessionP = null; throw e;
+    });
+    return guestSessionP;
+  }
+  function isAnonymousAuthUser(u) {
+    return !!(u && (u.is_anonymous === true || (u.app_metadata && u.app_metadata.provider === 'anonymous')));
   }
   function authUser() { return authApi('user', { method: 'GET' }); }
   function authSignOut() {
@@ -862,7 +880,9 @@
     if ($('supportFab')) $('supportFab').hidden = true;
     window.scrollTo(0, 0);
   }
-  function showGate() {
+  var gateReturn = 'home', pendingCommentPost = null;
+  function showGate(route) {
+    gateReturn = route || cur || 'home';
     SECS.forEach(function (x) { $(x).hidden = x !== 'gate'; });
     $('tabs').hidden = true;
     if ($('supportFab')) $('supportFab').hidden = true;
@@ -914,7 +934,8 @@
   }
   function tab(t, fromPop) {
     if (maint !== null && t !== 'admin') { showMaint(); return; }
-    if (!profile && ['submit', 'mybox', 'profile', 'history', 'settings'].indexOf(t) > -1) { showGate(); return; }
+    if (!profile && ['mybox', 'profile', 'history', 'settings'].indexOf(t) > -1) { showGate(t); return; }
+    if (!profile && t === 'submit' && replyPrivate) { showGate('mybox'); return; }
     if (typeof au !== 'undefined') { au.pause(); rst(); }
     cur = t; window.scrollTo(0, 0);
     if (!fromPop) navTo(t);
@@ -1251,7 +1272,7 @@
   $('send').onclick = function () {
     var to = $('to').value.trim(), tx = $('text').value.trim(), fromName = $('from').value.trim(), m = $('msg');
     var direct = !!(location.hash.match(/(?:^#|&)to=/));
-    if (!profile) { showGate(); return; }
+    if (replyPrivate && !profile) { showGate('mybox'); return; }
     if (!pick && $('q').value.trim()) { var t = $('q').value.trim().split(' - '); pick = initPick(t[0], t[1] || 'Unknown artist', '#999', ''); }
     /* anonymous reply to an Inbox sender: delivered by the server, the sender never sees a name */
     if (replyPrivate && replyParent) {
@@ -1281,14 +1302,13 @@
     if (postPhotoData && direct) { m.className = 'msg err'; m.textContent = 'Photo attachments are only available on public Browse posts.'; return; }
     var o = { id: 'l' + Date.now(), to: to, key: direct ? norm(to) : 'public', type: direct ? 'direct' : 'public', text: tx, song: pick[0], artist: pick[1], fromName: direct ? '' : fromName, color: pick[2], prev: pick[3] || '', songStart: selectedSegmentForMessage().start, songEnd: selectedSegmentForMessage().end, t: Date.now() };
     if (!direct) { o.cardPreset = postStyleChoice === 'mine' || postStyleChoice === 'recipient' ? null : postStyleChoice; o.useCard = postStyleChoice === 'mine'; }
-    if (replyParent) o.parent = replyParent;
     $('send').disabled = true;
     if (postPhotoData) { m.className = 'msg'; m.textContent = 'Uploading photo and sending…'; }
-    preparePostPhoto(o).then(function () { return saveMsg(o); }).then(function (saved) {
+    ensureGuestSession().then(function () { return preparePostPhoto(o); }).then(function () { return saveMsg(o); }).then(function (saved) {
       if (saved && saved.id) o.id = saved.id;
       var sent = pruneHistory(); sent.unshift(o); lset(SENT, sent.slice(0, 100));
       m.className = 'msg ok-pop';
-      m.textContent = direct ? 'Sent anonymously. Only the owner of that personal link can see it in their Inbox.' : replyParent ? 'Public reply posted to Browse, linked to the original post. It is not delivered to anyone’s Inbox.' : 'Posted anonymously to Browse. The named person will not receive an Inbox message.';
+      m.textContent = direct ? 'Sent anonymously. Only the owner of that personal link can see it in their Inbox.' : 'Posted anonymously to Browse. The named person will not receive an Inbox message.';
       if (postPhotoData) clearPostPhoto();
       $('to').value = direct ? $('to').value : ''; $('from').value = ''; $('text').value = ''; pick = null; $('picked').innerHTML = ''; $('q').hidden = false;
       drawSubPv();
@@ -1364,7 +1384,6 @@
   }
   function doReact(mid, emoji) {
     if (!mid || !emoji) return Promise.resolve();
-    if (!profile || !sessionGet()) { showGate(); return Promise.resolve(); }
     if (!isUuid(mid)) {
       toast('Reactions work on Browse posts only.', true);
       return Promise.resolve();
@@ -1388,7 +1407,7 @@
       try { if (navigator.vibrate) navigator.vibrate(10); } catch (x) {}
       return Promise.resolve();
     }
-    return rpc('toggle_reaction', { p_message_id: mid, p_emoji: emoji }).then(function (r) {
+    return ensureGuestSession().then(function () { return rpc('toggle_reaction', { p_message_id: mid, p_emoji: emoji }); }).then(function (r) {
       reactCache[mid] = { counts: (r && r.counts) || {}, mine: (r && r.mine) || null };
       paintReacts(mid);
       try { if (navigator.vibrate) navigator.vibrate(10); } catch (x) {}
@@ -1398,7 +1417,7 @@
       if (/not_public|P0002|22P02|foreign key|does not exist|not found/i.test(t))
         msg = 'That post is gone or not public anymore.';
       else if (/login_required|JWT|401|42501/i.test(t) || (err && err.status === 401))
-        msg = 'Log in first to react.';
+        msg = 'Could not react right now. Please try again.';
       else if (/404|PGRST202|could not find/i.test(t))
         msg = 'Reactions are not available yet.';
       else if (err && err.msg) msg = err.msg;
@@ -2039,11 +2058,15 @@
   }
 
   function finishGate(route) {
+    var commentPost = pendingCommentPost;
+    pendingCommentPost = null;
     profileSetup = false; $('cmsg').className = 'msg'; $('cmsg').textContent = '';
     $('gate').hidden = true;
-    if (route === 'submit') tab('submit'); else tab('home');
+    tab(route && route !== 'gate' ? route : 'home');
+    gateReturn = 'home';
     checkInbox(false);
     if (justCreated) { $('welcomeName').textContent = justCreated; $('welcome').hidden = false; justCreated = null; }
+    if (commentPost && profile && cache[commentPost]) { openD(commentPost); openComments(commentPost); }
   }
 
   var gateMode = 'name', profileSetup = false, justCreated = null;
@@ -2052,7 +2075,8 @@
     $('gateName').setAttribute('aria-selected', mode === 'name');
     $('gateBack').setAttribute('aria-selected', mode === 'back');
     $('gateLogin').setAttribute('aria-selected', mode === 'login');
-    $('gateSub').textContent = mode === 'name' ? 'Pick a name and a PIN. We add a random number so your username is always unique.' : mode === 'back' ? 'Log in with your full username (with the number) and your PIN. Your Inbox comes with you.' : 'Sign in with the email you used before.';
+    var commentHint = pendingCommentPost ? ' Claim a username to comment; your comment will appear as Anonymous.' : '';
+    $('gateSub').textContent = (mode === 'name' ? 'Claim a username to unlock your private Inbox. Browse and post publicly without claiming one.' : mode === 'back' ? 'Log in with your full username (with the number) and your PIN. Your Inbox comes with you.' : 'Sign in with the email you used before.') + commentHint;
     $('unLabel').textContent = mode === 'back' ? 'Your full username (with the number)' : 'Pick a name';
     $('un').maxLength = mode === 'back' ? 20 : 15;
     $('un').placeholder = mode === 'back' ? 'for example rjay_4821' : 'for example rjay (3 to 15 characters)';
@@ -2069,6 +2093,7 @@
   $('gateName').onclick = function () { setGateMode('name'); };
   $('gateBack').onclick = function () { setGateMode('back'); };
   $('gateLogin').onclick = function () { setGateMode('login'); };
+  $('gateContinueGuest').onclick = function () { pendingCommentPost = null; gateReturn = 'home'; tab('home'); };
   ['un', 'pin', 'email', 'password'].forEach(function (id) {
     var el = $(id); if (!el) return;
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('claimBtn').click(); } });
@@ -2077,7 +2102,7 @@
   var RECOVER_ERR = { wrong_username_or_pin: 'Wrong username or PIN.', too_many_attempts: 'Too many wrong tries. Please wait 15 minutes, then try again.', already_has_username: 'This device already has a username. Sign out first.' };
   $('claimBtn').onclick = function () {
     var email = $('email').value.trim(), pass = $('password').value, un = $('un').value.trim(), pin = $('pin').value;
-    var route = 'home';
+    var route = gateReturn || 'home';
     $('claimBtn').disabled = true; $('cmsg').className = 'msg'; $('cmsg').textContent = 'Please wait...';
     if (!REMOTE) {
       if (gateMode === 'login') { if (!lget(US, '')) return gateErr('Demo mode needs a username. Use the New tab.'); profile = { username: lget(US, ''), has_pin: true }; }
@@ -2140,7 +2165,7 @@
     $('reasonChips').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       [].forEach.call($('reasonChips').children, function (x) { x.disabled = true; });
-      rpc('report_message', { p_message_id: m.id, p_reason: b.dataset.r, p_note: null }).then(function () {
+      ensureGuestSession().then(function () { return rpc('report_message', { p_message_id: m.id, p_reason: b.dataset.r, p_note: null }); }).then(function () {
         $('reportMsg').className = 'msg ok-pop'; $('reportMsg').textContent = 'Thank you. An admin will take a look.';
         var rb = $('reportBtn'); if (rb) rb.hidden = true;
       }).catch(function (err) {
@@ -2431,6 +2456,73 @@
     }).catch(function () {});
   }
 
+  function commentTimeLabel(value) {
+    var time = Date.parse(value || '');
+    return Number.isFinite(time) ? new Date(time).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  }
+  function renderPublicComments(parentId, rows) {
+    var section = $('publicComments'), box = $('commentList');
+    if (!section || !box || section.dataset.parent !== String(parentId)) return;
+    rows = Array.isArray(rows) ? rows : [];
+    $('commentCount').textContent = rows.length ? ' (' + rows.length + ')' : '';
+    box.innerHTML = rows.length ? rows.map(function (row) {
+      var stamp = commentTimeLabel(row.created_at);
+      return '<article class="comment-item"><div class="comment-meta"><b>Anonymous</b>' + (stamp ? '<time datetime="' + esc(row.created_at) + '">' + esc(stamp) + '</time>' : '') + '</div><p>' + esc(row.body || '') + '</p></article>';
+    }).join('') : '<p class="sub comment-empty">No comments yet. Start the conversation.</p>';
+  }
+  function loadPublicComments(parentId) {
+    var section = $('publicComments'), box = $('commentList');
+    if (!section || !box) return;
+    section.dataset.parent = String(parentId);
+    box.innerHTML = '<p class="sub">Loading comments…</p>';
+    if (!REMOTE) {
+      renderPublicComments(parentId, lget('anon-comments-' + parentId, []));
+      return;
+    }
+    rpc('list_public_post_comments', { p_parent_message_id: parentId }).then(function (rows) {
+      renderPublicComments(parentId, rows);
+    }).catch(function () {
+      if ($('publicComments') && $('publicComments').dataset.parent === String(parentId)) $('commentList').innerHTML = '<p class="sub">Comments are unavailable right now. Please try again.</p>';
+    });
+  }
+  function openComments(parentId) {
+    var section = $('publicComments'); if (!section) return;
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var field = $('commentBody');
+    if (profile && field) setTimeout(function () { field.focus({ preventScroll: true }); }, 180);
+  }
+  function showCommentClaim(parentId) {
+    pendingCommentPost = String(parentId);
+    setGateMode('name');
+    showGate('browse');
+  }
+  function submitPublicComment(parentId) {
+    var field = $('commentBody'), button = $('postComment'), message = $('commentMessage');
+    if (!profile) { showCommentClaim(parentId); return; }
+    var body = field ? field.value.trim() : '';
+    if (!body) { if (message) { message.className = 'msg err'; message.textContent = 'Write a comment first.'; } return; }
+    if (body.length > 800) { if (message) { message.className = 'msg err'; message.textContent = 'Comments can be up to 800 characters.'; } return; }
+    if (button) button.disabled = true;
+    if (message) { message.className = 'msg'; message.textContent = 'Posting anonymously…'; }
+    var save;
+    if (REMOTE) save = rpc('add_public_post_comment', { p_message_id: parentId, p_body: body });
+    else {
+      var local = lget('anon-comments-' + parentId, []);
+      local.push({ id: 'l' + Date.now(), parent_message_id: parentId, body: body, created_at: new Date().toISOString() });
+      lset('anon-comments-' + parentId, local.slice(-200));
+      save = Promise.resolve();
+    }
+    save.then(function () {
+      if (field) field.value = '';
+      if (message) { message.className = 'msg ok-pop'; message.textContent = 'Comment posted as Anonymous.'; }
+      loadPublicComments(parentId);
+    }).catch(function (err) {
+      var raw = String(err && (err.text || err.msg) || '');
+      if (/claim_required/i.test(raw)) { showCommentClaim(parentId); return; }
+      if (message) { message.className = 'msg err'; message.textContent = dbHint(err); }
+    }).then(function () { if (button) button.disabled = false; });
+  }
+
   /* ---------- detail view ---------- */
   function openD(id) {
     var m = cache[id]; if (!m) return;
@@ -2438,6 +2530,7 @@
     var big = https ? '<img class="bigart" alt="" src="' + esc(m.color.replace('100x100', '600x600')) + '">' : '<span class="bigart" data-q="' + esc(m.song + ' ' + m.artist) + '" style="background:' + col + '"></span>';
     var isPublic = m.type === 'public' || m.ex;
     var isPrivateIn = m.type === 'direct' && !m.bot && !m.ex && isUuid(m.id) && REMOTE && !!profile;
+    var canComment = isPublic && !m.ex && !m.bot && (isUuid(m.id) || !REMOTE);
     var sealed = !!m.open_style && !m.ex;
     var imageBucket = m.type === 'public' ? 'public-card-pics' : 'msg-pics';
     var imageHtml = m.image ? (/^https:\/\//.test(m.image)
@@ -2457,9 +2550,11 @@
         ? '<div class="lwrap" data-os="' + esc(m.open_style) + '" id="lwrap" role="button" tabindex="0" aria-label="Open the message"><div class="lbody" id="lbody"><p class="hand">' + esc(m.text) + '</p>' + imageHtml + voiceHtml + '</div><div class="lhint" id="lhint">Tap to open &#128231;</div></div>'
         : '<p class="hand">' + esc(m.text) + '</p>' + imageHtml + voiceHtml) + '</div>' +
       (isPublic && !m.ex && isUuid(m.id) ? '<div class="react-bar">' + reactBar(m) + '</div>' : '') +
-      '<div class="recipient-actions"><button type="button" class="btn full reply-btn" id="replySong">' + (isPublic ? 'Reply publicly with a song' : isPrivateIn ? 'Reply privately with a song' : 'Reply with a song') + '</button>' +
+      '<div class="recipient-actions"><button type="button" class="btn full reply-btn" id="replySong">' + (canComment ? 'View comments' : isPrivateIn ? 'Reply privately with a song' : 'Reply with a song') + '</button>' +
       '<button type="button" class="btn ghost full share-btn" id="shareCard">Share as image</button>' +
       (isPrivateIn ? '<button type="button" class="btn ghost full share-btn" id="wallBtn">Share to Wall of Fame</button>' : '') + '</div>' +
+      (canComment ? '<section class="comments-section" id="publicComments" aria-labelledby="commentHeading"><h3 id="commentHeading">Comments<span id="commentCount"></span></h3><p class="sub">Comments are public and shown as Anonymous. Your claimed username will not be shown.</p><div id="commentList" aria-live="polite"><p class="sub">Loading comments…</p></div>' +
+        (profile ? '<div class="comment-compose"><label for="commentBody">Add a comment</label><textarea id="commentBody" maxlength="800" rows="3" placeholder="Write a comment…"></textarea><button type="button" class="btn" id="postComment">Post comment</button><p class="msg" id="commentMessage" role="status"></p></div>' : '<button type="button" class="btn" id="commentClaim">Claim a username to comment</button><p class="sub comment-note">Claiming is required to comment; readers will only see “Anonymous.”</p>') + '</section>' : '') +
       (isPublic && !m.ex && !m.bot && isUuid(m.id) && REMOTE ? '<button type="button" class="link report-link" id="reportBtn">Report this post</button><div id="reportBox" class="report-box" hidden></div>' : '') +
       (isPrivateIn ? '<section class="hints" id="hintBox" hidden></section>' : '') +
       (isPrivateIn ? '<section class="safety"><h3>Safety</h3>' +
@@ -2485,6 +2580,7 @@
       }
     }
     hydrateMedia($('detail'));
+    if (canComment) loadPublicComments(m.id);
     if ($('lvoiceBtn')) {
       var vAu = null;
       $('lvoiceBtn').onclick = function () {
@@ -2539,6 +2635,7 @@
       if (history.state && history.state.t === 'detail') history.back(); else { history.replaceState({ t: 'home' }, '', location.pathname + location.search); tab(cur, true); }
     };
     $('replySong').onclick = function () {
+      if (canComment) { openComments(m.id); return; }
       replyParent = (isPublic && !m.ex && isUuid(m.id)) ? m.id : null;
       replyPrivate = !isPublic && isPrivateIn && !m.bot && !m.ex;
       syncPostOptionsVisibility();
@@ -2551,6 +2648,8 @@
       /* no toast — it covers the keyboard; the prefilled text already explains */
       setTimeout(function () { $('text').focus(); }, 50);
     };
+    if ($('commentClaim')) $('commentClaim').onclick = function () { showCommentClaim(m.id); };
+    if ($('postComment')) $('postComment').onclick = function () { submitPublicComment(m.id); };
   }
 
   /* Reactions: one tap on any emoji. Tap your own again to take it back. */
@@ -2882,14 +2981,19 @@
     }).then(function (p) {
       profile = p;
       if (!profile) {
-        profileSetup = true; setGateMode('name'); showGate();
-        $('gateSub').textContent = 'You are signed in. Choose a username to finish.';
+        profileSetup = !isAnonymousAuthUser(currentUser);
+        setGateMode('name');
+        enterHome();
         return;
       }
       enterHome().then(function () { checkInbox(false); loadPremium(); });
     }).catch(function (e) {
-      if (!(e && e.status && e.status >= 400 && e.status < 500)) { profile = null; setGateMode('name'); showGate(); $('cmsg').className = 'msg err'; $('cmsg').textContent = 'Could not reach the server. Check your connection and reload. You are not signed out.'; return; }
-      sessionSet(null); currentUser = null; profile = null; setGateMode('name'); showGate();
+      if (!(e && e.status && e.status >= 400 && e.status < 500)) {
+        profile = null; setGateMode('name'); enterHome();
+        toast('Could not check your Inbox right now. You can still browse and post anonymously.', true);
+        return;
+      }
+      sessionSet(null); currentUser = null; profile = null; profileSetup = false; setGateMode('name'); enterHome();
     });
   }
   /* maintenance mode: the admin switches it in the Maintenance Center (admin.html) */
@@ -3083,7 +3187,7 @@
     var fba = $('fb'), stF = $('stFeedback');
     if (stF) { stF.hidden = !fba || fba.hidden; if (fba) stF.onclick = function () { fba.click(); }; }
     if ($('stLogout')) $('stLogout').onclick = function () {
-      if (!window.confirm('Log out on this device? You will need your PIN or email login to come back. Your Inbox stays safe on your username.')) return;
+      if (!window.confirm('Log out on this device to use a different account? You will need that account’s PIN or email login to come back. Your Inbox stays safe, and comments remain anonymous.')) return;
       sessionSet(null); currentUser = null; profile = null;
       location.reload();
     };
