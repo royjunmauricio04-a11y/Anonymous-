@@ -9,9 +9,17 @@ const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const sql = fs.readFileSync(path.join(root, 'sql', 'anonymous-comments.sql'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 
-test('guests can still create public song posts while account pages remain claim-gated', () => {
+test('guests can browse and post, then claim from Profile before Inbox appears', () => {
   assert.match(app, /ensureGuestSession\(\)\.then\(function \(\) \{ return preparePostPhoto\(o\); \}\)\.then\(function \(\) \{ return saveMsg\(o\); \}\)/);
-  assert.match(app, /if \(!profile && \['mybox', 'profile', 'history', 'settings'\]\.indexOf\(t\) > -1\)/);
+  assert.match(app, /if \(\(!profile \|\| !profile\.username\) && t === 'mybox'\) return tab\('profile', fromPop\);/);
+  assert.match(app, /var claimed = !!\(profile && profile\.username\)/);
+  assert.match(app, /if \(inboxTab\) inboxTab\.hidden = !claimed/);
+  assert.match(app, /function openProfile\(\) \{\s*if \(!profile \|\| !profile\.username\) \{[\s\S]*?\$\('guestProfile'\)\.hidden = false/);
+  assert.match(app, /if \(\$\('claimLinkBtn'\)\) \$\('claimLinkBtn'\)\.onclick = function \(\) \{ setGateMode\('name'\); showGate\('profile'\); \};/);
+  assert.match(index, /data-t="mybox" aria-selected="false" hidden/);
+  assert.match(index, /id="guestProfile"/);
+  assert.match(index, /id="claimLinkBtn">Claim your link/);
+  assert.match(index, /id="inboxHomeTile" data-go="profile"/);
   assert.match(index, /You can browse and post songs as a guest/);
   assert.doesNotMatch(index, /reply anonymously without/);
 });
@@ -23,12 +31,15 @@ test('public reply action opens a comment section rather than creating another s
   assert.doesNotMatch(app, /Reply publicly with a song/);
 });
 
-test('comments require a claimed profile and render only as Anonymous', () => {
+test('comment claim requests return to Profile and comments render only as Anonymous', () => {
   const submit = app.match(/function submitPublicComment\(parentId\) \{[\s\S]*?\n  \}/);
   const renderer = app.match(/function renderPublicComments\(parentId, rows\) \{[\s\S]*?\n  \}/);
+  const claimFlow = app.match(/function showCommentClaim\(parentId\) \{[\s\S]*?\n  \}/);
   assert.ok(submit);
   assert.ok(renderer);
-  assert.match(submit[0], /if \(!profile\) \{ showCommentClaim\(parentId\); return; \}/);
+  assert.ok(claimFlow);
+  assert.match(submit[0], /if \(!profile \|\| !profile\.username\) \{ showCommentClaim\(parentId\); return; \}/);
+  assert.match(claimFlow[0], /pendingCommentPost = String\(parentId\);\s*tab\('profile'\);/);
   assert.match(renderer[0], /<b>Anonymous<\/b>/);
   assert.doesNotMatch(renderer[0], /profile\.username|author_auth_id|auth_id/i);
   assert.match(index, /Log out \/ switch account/);
@@ -55,5 +66,5 @@ test('comment reads expose no author identity and writes are authenticated-only'
 });
 
 test('updated guest/comments UI invalidates the cached service-worker shell', () => {
-  assert.match(sw, /anon-shell-v20-26/);
+  assert.match(sw, /anon-shell-v20-27/);
 });

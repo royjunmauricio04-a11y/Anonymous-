@@ -31,7 +31,7 @@ test('private reply confirmation points the recipient to the sender’s Inbox Re
 test('public replies use an anonymous comments section and require a claimed account', () => {
   assert.match(app, /id="publicComments"[\s\S]*?id="commentList"/);
   assert.match(app, /if \(canComment\) \{ openComments\(m\.id\); return; \}/);
-  assert.match(app, /if \(!profile\) \{ showCommentClaim\(parentId\); return; \}/);
+  assert.match(app, /if \(!profile \|\| !profile\.username\) \{ showCommentClaim\(parentId\); return; \}/);
   assert.match(app, /<b>Anonymous<\/b>/);
   assert.doesNotMatch(app, /Reply publicly with a song/);
 });

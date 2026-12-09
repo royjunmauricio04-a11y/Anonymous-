@@ -10,5 +10,5 @@ assert(html.includes('id="stLanguage"') && app.includes('detectedLanguage') && a
 assert(app.includes('UI only; never touch user-created content'), 'content-preservation guard missing');
 assert(html.includes('id="privacyNote"') && app.includes('Nothing was sent'), 'privacy/draft recovery messaging missing');
 assert(app.includes('Too many attempts right now') && app.includes('draft is still saved'), 'rate-limit/weak-network feedback missing');
-assert(sw.includes('anon-shell-v20-26'), 'service worker cache was not bumped');
+assert(sw.includes('anon-shell-v20-27'), 'service worker cache was not bumped');
 console.log('phase345 contract: 8/8 passed');

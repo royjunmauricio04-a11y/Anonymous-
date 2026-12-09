@@ -28,6 +28,8 @@ test('tour teaches six steps and persists completion for new users only', () => 
   assert.match(app, /localStorage\.setItem\(TOUR_KEY, 'done'\)/);
   assert.match(app, /if \(tourSeen\(\)/);
   assert.match(app, /maybeStartTour\(\)/);
+  assert.match(app, /open Profile and tap “Claim your link\.”[\s\S]*Inbox appears in navigation after you claim it/);
+  assert.match(app, /target: '#home #inboxHomeTile'/);
 });
 
 test('tour supports next, back, skip, finish, escape, focus cleanup, and responsive styling', () => {
@@ -44,5 +46,5 @@ test('tour supports next, back, skip, finish, escape, focus cleanup, and respons
   assert.match(css, /\.tour-card/);
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)/);
   assert.match(css, /@media \(max-width:380px\)/);
-  assert.match(sw, /anon-shell-v20-26/);
+  assert.match(sw, /anon-shell-v20-27/);
 });

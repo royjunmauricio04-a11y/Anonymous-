@@ -888,6 +888,16 @@
     if ($('supportFab')) $('supportFab').hidden = true;
     window.scrollTo(0, 0);
   }
+  function syncClaimedNav() {
+    var claimed = !!(profile && profile.username);
+    var inboxTab = $('tabs') && $('tabs').querySelector('[data-t="mybox"]');
+    if (inboxTab) inboxTab.hidden = !claimed;
+    var homeTile = $('inboxHomeTile');
+    if (homeTile) homeTile.dataset.go = claimed ? 'mybox' : 'profile';
+    if ($('homeInboxTitle')) $('homeInboxTitle').textContent = claimed ? 'My Inbox' : 'Claim your link';
+    if ($('homeInboxNote')) $('homeInboxNote').textContent = claimed ? 'Songs sent to you' : 'Create your profile and private Inbox';
+    if ($('stAccountBox')) $('stAccountBox').hidden = !claimed;
+  }
   /* ---------- Android back button (history) ----------
      home is the base entry. Other tabs sit on top of home, so Back from any tab goes home,
      and Back from home leaves the app. Detail view and Support Buddy get their own entry. */
@@ -934,8 +944,9 @@
   }
   function tab(t, fromPop) {
     if (maint !== null && t !== 'admin') { showMaint(); return; }
-    if (!profile && ['mybox', 'profile', 'history', 'settings'].indexOf(t) > -1) { showGate(t); return; }
-    if (!profile && t === 'submit' && replyPrivate) { showGate('mybox'); return; }
+    syncClaimedNav();
+    if ((!profile || !profile.username) && t === 'mybox') return tab('profile', fromPop);
+    if ((!profile || !profile.username) && t === 'submit' && replyPrivate) { showGate('mybox'); return; }
     if (typeof au !== 'undefined') { au.pause(); rst(); }
     cur = t; window.scrollTo(0, 0);
     if (!fromPop) navTo(t);
@@ -969,7 +980,7 @@
   $('tabs').addEventListener('keydown', function (e) {
     var current = e.target.closest && e.target.closest('[role="tab"]');
     if (!current) return;
-    var buttons = [].slice.call($('tabs').querySelectorAll('[role="tab"]'));
+    var buttons = [].slice.call($('tabs').querySelectorAll('[role="tab"]:not([hidden])'));
     var index = buttons.indexOf(current), next = index;
     if (e.key === 'ArrowRight') next = (index + 1) % buttons.length;
     else if (e.key === 'ArrowLeft') next = (index - 1 + buttons.length) % buttons.length;
@@ -1726,6 +1737,15 @@
 
   /* Profile tab: photo, stats, checklist, card style, link */
   function openProfile() {
+    if (!profile || !profile.username) {
+      if ($('guestProfile')) $('guestProfile').hidden = false;
+      if ($('pf')) $('pf').hidden = true;
+      if ($('who')) $('who').hidden = true;
+      if ($('profileClaimCommentHint')) $('profileClaimCommentHint').hidden = !pendingCommentPost;
+      syncClaimedNav();
+      return;
+    }
+    if ($('guestProfile')) $('guestProfile').hidden = true;
     var u = fillLinkBox();
     if (!u) return;
     initProfile();
@@ -2093,7 +2113,11 @@
   $('gateName').onclick = function () { setGateMode('name'); };
   $('gateBack').onclick = function () { setGateMode('back'); };
   $('gateLogin').onclick = function () { setGateMode('login'); };
-  $('gateContinueGuest').onclick = function () { pendingCommentPost = null; gateReturn = 'home'; tab('home'); };
+  $('gateContinueGuest').onclick = function () {
+    var route = gateReturn && gateReturn !== 'gate' ? gateReturn : 'home';
+    pendingCommentPost = null; gateReturn = 'home'; tab(route);
+  };
+  if ($('claimLinkBtn')) $('claimLinkBtn').onclick = function () { setGateMode('name'); showGate('profile'); };
   ['un', 'pin', 'email', 'password'].forEach(function (id) {
     var el = $(id); if (!el) return;
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('claimBtn').click(); } });
@@ -2493,12 +2517,11 @@
   }
   function showCommentClaim(parentId) {
     pendingCommentPost = String(parentId);
-    setGateMode('name');
-    showGate('browse');
+    tab('profile');
   }
   function submitPublicComment(parentId) {
     var field = $('commentBody'), button = $('postComment'), message = $('commentMessage');
-    if (!profile) { showCommentClaim(parentId); return; }
+    if (!profile || !profile.username) { showCommentClaim(parentId); return; }
     var body = field ? field.value.trim() : '';
     if (!body) { if (message) { message.className = 'msg err'; message.textContent = 'Write a comment first.'; } return; }
     if (body.length > 800) { if (message) { message.className = 'msg err'; message.textContent = 'Comments can be up to 800 characters.'; } return; }
@@ -2912,7 +2935,7 @@
     { icon: '✎', title: 'Choose where your note goes', body: 'Tap Send a song. A public post appears on Browse; a message sent through someone’s personal link goes only to their private Inbox. Check the destination before sending.', target: '#home [data-go="submit"]' },
     { icon: '♫', title: 'Find the right song', body: 'Search by song or artist, choose a result, then play its 30-second preview. Add your note and review it before you send.', target: '#home [data-go="submit"]' },
     { icon: '◉', title: 'Browse public notes', body: 'Browse is the public feed. Open a post to read it, play the song preview, or leave a reaction. Keep personal details out of anything you post publicly.', target: '#home .home-tile[data-go="browse"]' },
-    { icon: '▣', title: 'Create your own private inbox', body: 'Claim a username when you’re ready. Your personal link lets friends send songs straight to your Inbox; Profile is where you can find and share that link.', target: '#home .home-tile[data-go="mybox"]' },
+    { icon: '▣', title: 'Create your own private Inbox', body: 'When you’re ready, open Profile and tap “Claim your link.” Your profile gives you a shareable personal link, and Inbox appears in navigation after you claim it.', target: '#home #inboxHomeTile' },
     { icon: '✓', title: 'You’re ready to begin', body: 'Start with a public note or open a personal link to send privately. Posts can’t be deleted after sending, so take a moment to review your message first.', target: '#home' }
   ];
   function tourSeen() { try { return localStorage.getItem(TOUR_KEY) === 'done'; } catch (e) { return false; } }

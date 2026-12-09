@@ -2373,5 +2373,9 @@ body.lp main.lp-photo .lp-style{gap:10px}
 .comment-compose{display:grid;gap:8px;margin-top:14px}
 .comment-compose label{font-weight:700;color:var(--ink)}
 .comment-compose textarea{width:100%;min-height:84px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;resize:vertical}
+.guest-profile-claim{margin-top:12px;border-color:color-mix(in srgb,var(--accent) 35%,var(--border));background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 7%,var(--bg)),var(--bg))}
+.guest-profile-claim .headline{margin-top:2px;font-size:2.7rem}
+.guest-profile-claim .guest-profile-note{font-size:.84rem;margin:4px 0 8px}
+.guest-profile-claim .guest-profile-comment{padding:9px 11px;border:1px solid color-mix(in srgb,var(--accent) 24%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--bg));font-size:.86rem;margin:10px 0}
 .comment-compose textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .comment-compose .msg{margin:0}
