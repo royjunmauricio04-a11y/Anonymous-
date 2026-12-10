@@ -46,5 +46,5 @@ test('tour supports next, back, skip, finish, escape, focus cleanup, and respons
   assert.match(css, /\.tour-card/);
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)/);
   assert.match(css, /@media \(max-width:380px\)/);
-  assert.match(sw, /anon-shell-v20-27/);
+  assert.match(sw, /anon-shell-v20-32/);
 });

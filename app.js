@@ -943,6 +943,7 @@
     return restoreMessageRoute().then(function (restored) { if (!restored) maybeStartTour(); return restored; });
   }
   function tab(t, fromPop) {
+    clearDetailBackground();
     if (maint !== null && t !== 'admin') { showMaint(); return; }
     syncClaimedNav();
     if ((!profile || !profile.username) && t === 'mybox') return tab('profile', fromPop);
@@ -1506,6 +1507,7 @@
      A post to someone who made a card design wears THEIR design.
      A post you sent from this device and that has no owner design wears YOUR design. */
   var recCards = {}, csRules = {}, csSheet = null, csN = 0;
+  var detailStyleClass = '';
   function csClass(c) {
     var key = JSON.stringify(c); if (csRules[key]) return csRules[key];
     var b = window.CardStyle && CardStyle.bg(c); if (!b) return '';
@@ -1513,6 +1515,20 @@
     var l = CardStyle.light(c), n = 'cs' + (++csN);
     csSheet.appendChild(document.createTextNode('.' + n + '{--card-bg:' + b + ';--card-fg:' + (l ? '#16161a' : '#fff') + ';--card-sh:' + (l ? 'none' : '0 1px 8px rgba(0,0,0,.35)') + ';--card-glass:' + (l ? 'rgba(255,255,255,.55)' : 'rgba(10,10,14,.46)') + '}'));
     csRules[key] = n; return n;
+  }
+  function clearDetailBackground() {
+    var body = document.body, detail = $('detail');
+    if (body && detailStyleClass) body.classList.remove(detailStyleClass);
+    detailStyleClass = '';
+    if (body) body.classList.remove('message-view-bg');
+    if (detail) detail.classList.remove('has-detail-bg');
+  }
+  function applyDetailBackground(cls, style) {
+    clearDetailBackground();
+    if (!cls || !style || !document.body) return;
+    document.body.classList.add(cls, 'message-view-bg');
+    detailStyleClass = cls;
+    var detail = $('detail'); if (detail) detail.classList.add('has-detail-bg');
   }
   function nameKey(m) { return String((m && m.to) || '').trim().toLowerCase(); }
   function decorate(el) {
@@ -2629,6 +2645,7 @@
       var c = styleFor(m) || recCards[nameKey(m)] || (isSentHere(m) && profile && profile.card) || null, cls = c ? csClass(c) : '';
       if (st.dataset.cs && st.dataset.cs !== cls) st.classList.remove(st.dataset.cs, 'has-style');
       if (cls) { st.classList.add(cls, 'has-style'); st.dataset.cs = cls; } else { st.classList.remove('has-style'); delete st.dataset.cs; }
+      applyDetailBackground(cls, c);
     }
     stageStyle();
     if (m.cardId && !(m.cardId in cardStore)) loadCardStyles([m.cardId]).then(stageStyle);

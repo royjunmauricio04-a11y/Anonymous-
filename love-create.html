@@ -349,6 +349,7 @@ body.studio-body .studio-flow-guide{user-select:text;-webkit-user-select:text}
    <button type="button" data-step-nav="5"><span class="tool-icon" aria-hidden="true">💌</span>Publish</button>
    <button type="button" data-open-sheet="page"><span class="tool-icon" aria-hidden="true">⏱</span>Page</button>
    <button type="button" data-open-sheet="letters"><span class="tool-icon" aria-hidden="true">📂</span>Letters</button>
+   <button type="button" data-open-sheet="code"><span class="tool-icon" aria-hidden="true">&lt;/&gt;</span>AI code</button>
   </nav>
  </div>
 
@@ -461,6 +462,16 @@ body.studio-body .studio-flow-guide{user-select:text;-webkit-user-select:text}
   <div id="list"></div>
  </div>
     <p class="sub center" style="padding:8px 0 16px"><a href="index.html">← Back to Anonymous</a></p>
+   </div>
+   <div class="sheet-pane" data-sheet="code" hidden>
+    <section class="studio-code-panel" aria-labelledby="customCodeHeading">
+     <h2 id="customCodeHeading">Bring code from your AI</h2>
+     <p class="sub">Paste a single-page HTML/CSS/JavaScript design. It runs in an isolated preview; access to your Anonymous account and remote resources is blocked. Inline JavaScript is allowed. Limit: 20,000 characters.</p>
+     <label for="customCodeInput">AI-generated code for this page</label>
+     <textarea id="customCodeInput" maxlength="20000" rows="12" spellcheck="false" placeholder="Paste your HTML, CSS, and optional inline JavaScript here..."></textarea>
+     <div class="studio-code-actions"><button class="btn" type="button" id="applyCustomCode">Preview in Studio</button><button class="btn ghost" type="button" id="clearCustomCode">Remove page code</button></div>
+     <p class="timeline-status" id="customCodeStatus" role="status" aria-live="polite">Code is saved to this device for the current page and included only when you publish or save the letter.</p>
+    </section>
    </div>
   </div>
  </div>
@@ -748,7 +759,7 @@ $('saveBtn').onclick=function(){
 <script>
 (function(){
   var sheet=document.getElementById('sheet'),dock=document.getElementById('studioDock'),current=null;
-  var TITLES={editor:'Edit letter',page:'Page & timeline',letters:'My love letters'};
+  var TITLES={editor:'Edit letter',page:'Page & timeline',letters:'My love letters',code:'AI code'};
   function measure(){document.documentElement.style.setProperty('--dock-h',dock.offsetHeight+'px');}
   measure();window.addEventListener('resize',measure);if(window.ResizeObserver)new ResizeObserver(measure).observe(dock);
   function open(name){
@@ -769,7 +780,13 @@ $('saveBtn').onclick=function(){
   head.addEventListener('touchend',function(e){if(y0!=null&&e.changedTouches[0].clientY-y0>50)close();y0=null;},{passive:true});
 })();
 </script>
+<style>
+#preview.has-custom-code>.canvas-object{visibility:hidden!important}
+#preview .love-studio-code-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;z-index:100}
+.studio-code-panel{display:grid;gap:12px}.studio-code-panel h2{margin:0;font-size:1.15rem}.studio-code-panel .sub{margin:0;line-height:1.5}.studio-code-panel textarea{min-height:220px;resize:vertical;font:500 .82rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}.studio-code-actions{display:flex;gap:10px;flex-wrap:wrap}.studio-code-actions .btn{flex:1;min-width:140px}
+</style>
 <script src="love-studio-canvas.js"></script>
 <script src="love-studio-templates.js"></script>
+<script src="love-safe-code.js"></script>
 <script src="love-studio-runtime.js"></script>
 </body></html>
