@@ -1,0 +1,3 @@
+Source inspected: https://github.com/Munna-Scriptz/Happy-Birthday
+
+Public README describes a React/Vite scrapbook-style birthday site with a custom SVG cake opening, sealed little letter, 3D notebook letter, draggable love notes, scrapbook memories/timeline/reason cards/wish jar, CSS/SVG animations, and responsive mobile behavior. Relevant inspected files included src/components/SmallLetter.jsx, src/components/BookCanvas.jsx, src/pages/LoveLetter.jsx, src/pages/Scrapbook.jsx, src/LoveLetter.css, and src/Opening.css. Adapted ideas only; Anonymous remains vanilla HTML/CSS/JavaScript with Supabase-backed publishing and privacy controls.

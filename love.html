@@ -89,6 +89,15 @@ textarea{min-height:80px;resize:vertical}
 @media(max-width:420px){body{padding:14px}.letter,.quizbox,.replybox{padding:22px 18px}.letter .msg{font-size:1.48rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .recipient-page{width:min(100%,860px);aspect-ratio:16/9;min-height:0;container-type:size;margin:0 auto}
+body.has-recipient-document{display:block;padding:0;background:var(--bg)}
+body.has-recipient-document .wrap{max-width:none;width:100%;min-height:100vh;text-align:center}
+body.has-recipient-document .letter{display:block;width:100%;max-width:none;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
+body.has-recipient-document .recipient-document{margin:0;min-height:100vh}
+body.has-recipient-document .recipient-page{width:100%;max-width:none;min-height:100vh;aspect-ratio:auto;border:0;border-radius:0;overflow:hidden}
+body.has-recipient-document .recipient-page-tabs{position:fixed;z-index:10;left:50%;bottom:18px;transform:translateX(-50%);max-width:calc(100vw - 28px);padding:5px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:999px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(12px);box-shadow:0 10px 28px rgba(0,0,0,.16);margin:0}
+body.has-recipient-document .recipient-page-tabs button{background:transparent}
+body.has-recipient-document .replybox{max-width:620px;margin:18px auto 32px}
+@media(max-width:600px){body.has-recipient-document .recipient-page{min-height:calc(100svh - 8px)}body.has-recipient-document .recipient-page-tabs{bottom:10px}.recipient-object.recipient-text{font-size:clamp(.9rem,5vw,1.45rem)}}
 </style></head><body>
 <div class="wrap" id="wrap">
  <div class="center" id="loading">Opening your letter...</div>
@@ -217,6 +226,7 @@ function playAnim(name){
 function openLetter(d){
   $('env').style.display='none';$('quiz').style.display='none';
   var hasDocument=!!(d&&d.document&&window.LoveRecipientDocument&&window.LoveRecipientDocument.render);
+  document.body.classList.toggle('has-recipient-document',hasDocument);
   $('lTitle').textContent=d.title||'A letter for you';
   $('lTo').textContent=d.recipient_name?('Para kay '+d.recipient_name+':'):'';
   $('lMsg').textContent=d.message;
