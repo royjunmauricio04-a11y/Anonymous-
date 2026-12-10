@@ -256,6 +256,7 @@ body.studio-body{background:#15131a;color:#f7f2f3}
 <style id="flow-guide">
 .studio-flow-guide{margin:0 0 16px;padding:14px;border:1px solid rgba(229,51,75,.14);border-radius:16px;background:linear-gradient(135deg,rgba(255,247,248,.96),rgba(246,241,255,.92));color:#3d3337}.studio-flow-guide strong{display:block;font-size:.88rem}.studio-flow-guide p{margin:4px 0 10px;color:#75686d;font-size:.74rem;line-height:1.45}.studio-flow-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.studio-flow-step{min-width:0;padding:8px 6px;border-radius:10px;background:rgba(255,255,255,.72);font-size:.68rem;line-height:1.25}.studio-flow-step b{display:grid;place-items:center;width:20px;height:20px;margin-bottom:5px;border-radius:7px;background:#fff0f2;color:#b42d49;font-size:.72rem}.studio-flow-step span{display:block;color:#776b70;font-size:.62rem;margin-top:2px}@media(max-width:520px){.studio-flow-steps{grid-template-columns:repeat(2,1fr)}}
 body.studio-body .studio-flow-guide{user-select:text;-webkit-user-select:text}
+.asset-library{width:min(100%,860px);margin:0 auto 8px}.asset-library-head{display:flex;align-items:baseline;gap:8px;padding:0 2px 6px;color:#d7cfd4}.asset-library-head strong{font-size:.76rem}.asset-library-head span{font-size:.66rem;color:#938995}.asset-library-list{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 5px;scrollbar-width:none}.asset-library-list::-webkit-scrollbar{display:none}.asset-chip{flex:0 0 auto;min-width:62px;height:54px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(255,255,255,.08);color:#f7f2f3;font:700 .62rem 'Plus Jakarta Sans',sans-serif;cursor:pointer}.asset-chip i{display:block;font-style:normal;font-size:1.3rem;line-height:1.15}.asset-chip:active,.asset-chip:focus-visible{border-color:#a995ff;background:rgba(169,149,255,.16);outline:none}
 </style>
 </head><body class="studio-body">
 <div id="app" class="studio">
@@ -281,8 +282,18 @@ body.studio-body .studio-flow-guide{user-select:text;-webkit-user-select:text}
   <aside class="studio-canvas-panel" aria-label="Live animated letter canvas">
    <div class="quick-template-bar" aria-label="Ready-made letter designs">
     <div class="quick-template-head"><strong>Ready-made letters</strong><span>Choose a complete design, then edit it</span></div>
-    <div class="quick-template-list" id="quickTemplates"></div>
+   <div class="quick-template-list" id="quickTemplates"></div>
    </div>
+   <div class="asset-library" aria-label="Accessories and stickers"><div class="asset-library-head"><strong>Add accessories</strong><span>Tap an item, then drag it on the canvas</span></div><div class="asset-library-list">
+    <button class="asset-chip" type="button" data-asset-sticker="💗" data-asset-color="#e5334b"><i>💗</i>Heart</button>
+    <button class="asset-chip" type="button" data-asset-sticker="✦" data-asset-color="#d6ad72"><i>✦</i>Sparkle</button>
+    <button class="asset-chip" type="button" data-asset-sticker="🌸" data-asset-color="#c74661"><i>🌸</i>Flower</button>
+    <button class="asset-chip" type="button" data-asset-sticker="🦋" data-asset-color="#6979c8"><i>🦋</i>Butterfly</button>
+    <button class="asset-chip" type="button" data-asset-sticker="🎀" data-asset-color="#c74661"><i>🎀</i>Ribbon</button>
+    <button class="asset-chip" type="button" data-asset-sticker="★" data-asset-color="#d6ad72"><i>★</i>Star</button>
+    <button class="asset-chip" type="button" data-asset-sticker="📌" data-asset-color="#b45a47"><i>📌</i>Pin</button>
+    <button class="asset-chip" type="button" data-asset-sticker="♡" data-asset-color="#9e2134"><i>♡</i>Outline</button>
+   </div></div>
    <div class="canvas-frame">
     <div class="preview" id="preview">
      <div id="pvFrame" class="canvas-object canvas-shape canvas-decor" aria-label="Editable decorative frame"></div>
@@ -349,7 +360,7 @@ body.studio-body .studio-flow-guide{user-select:text;-webkit-user-select:text}
   <section class="studio-editor-panel" aria-label="Love Letter editing controls">
   <section class="studio-flow-guide" aria-label="How to create a love letter">
    <strong>How this works</strong>
-   <p>Choose a ready-made visual layout, replace the words and photo, choose an opening animation, add music, then publish a private link. You do not need to write code.</p>
+   <p>Choose a ready-made visual layout, then build directly on the canvas. Drag, resize, rotate, duplicate, layer, and hide objects. Add your words, photo, accessories, animation, and music before publishing a private link.</p>
    <div class="studio-flow-steps"><div class="studio-flow-step"><b>1</b>Choose a design<span>Layout + style</span></div><div class="studio-flow-step"><b>2</b>Edit the story<span>Text + photo</span></div><div class="studio-flow-step"><b>3</b>Add feeling<span>Animation + music</span></div><div class="studio-flow-step"><b>4</b>Send privately<span>Quiz + link</span></div></div>
   </section>
   <div class="progress-label" id="stepCaption" role="status" aria-live="polite">Step 1 of 5 · Your letter</div>

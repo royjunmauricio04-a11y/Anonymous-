@@ -5,7 +5,7 @@ const templates = fs.readFileSync('love-studio-templates.js', 'utf8');
 const runtime = fs.readFileSync('love-studio-runtime.js', 'utf8');
 
 assert(html.includes('How this works'), 'creator flow guide is missing');
-assert(html.includes('You do not need to write code'), 'coded-template explanation is missing');
+assert(html.includes('build directly on the canvas') && html.includes('Drag, resize, rotate'), 'canvas-first explanation is missing');
 assert(html.includes('ready-made coded layout'), 'template explanation is missing');
 assert(html.includes('Publish creates a private recipient link'), 'publish flow explanation is missing');
 assert(html.includes('id="templatePicker"') && html.includes('id="anims"') && html.includes('id="songPresets"'), 'design, animation, and music controls must remain visible');
