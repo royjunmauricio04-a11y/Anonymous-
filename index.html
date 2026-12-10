@@ -98,8 +98,21 @@
  <div id="mqs"></div>
 </section>
 
-<section id="submit" hidden><div id="directHead" hidden class="box"><h2 class="headline" id="directTitle">Send an anonymous message</h2><p class="sub">Your identity will stay hidden from the recipient.</p><button class="link" id="backMain" type="button">Back to main page</button></div><div class="warn" id="warn">Messages cannot be deleted once posted. Check before you send.</div><div class="privacy-note" id="privacyNote" role="note">Privacy check: public posts appear on Browse; personal-link messages go only to that person’s private Inbox. Your identity stays hidden.</div>
-<div class="box">
+<section id="submit" hidden>
+ <div id="directHead" hidden class="box"><h2 class="headline" id="directTitle">Send an anonymous message</h2><p class="sub">Your identity will stay hidden from the recipient.</p><button class="link" id="backMain" type="button">Back to main page</button></div>
+ <div class="submit-intro" id="submitIntro" aria-labelledby="submitTitle">
+  <p class="submit-eyebrow">A NOTE FOR SOMEONE</p>
+  <h2 class="submit-title" id="submitTitle">Say it with a song.</h2>
+  <p class="submit-description">Write what you mean, pick the song that fits, and send it anonymously.</p>
+  <ol class="submit-steps" aria-label="How to send a message">
+   <li><span>01</span><span>Write</span></li>
+   <li><span>02</span><span>Choose a song</span></li>
+   <li><span>03</span><span>Send</span></li>
+  </ol>
+ </div>
+ <div class="warn" id="warn">Messages cannot be deleted once posted. Check before you send.</div>
+ <div class="privacy-note" id="privacyNote" role="note">Privacy check: public posts appear on Browse; personal-link messages go only to that person’s private Inbox. Your identity stays hidden.</div>
+<div class="box submit-form-card">
  <label for="to" id="toLabel">Name or nickname (public post)</label><input id="to" maxlength="40" placeholder="Who is this message about?" autocomplete="off"><p class="sub" id="sendHint">This appears anonymously in Browse. It will not go to anyone’s Inbox.</p>
  <label id="startLabel">Need a starter?</label><div class="chips scrollrow" id="promptChips" role="group" aria-labelledby="startLabel"></div>
  <label for="text">Message</label><textarea id="text" maxlength="5000" placeholder="Write it here. Your name stays hidden."></textarea><div class="count" id="count" aria-live="off"></div>
