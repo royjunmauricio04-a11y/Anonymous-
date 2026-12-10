@@ -2382,7 +2382,7 @@ body.lp main.lp-photo .lp-style{gap:10px}
 
 
 /* The selected Customize design fills the complete opened-message view. */
-body.message-view-bg{
+body:has(#home).message-view-bg{
   background:var(--card-bg,var(--bg))!important;
   background-attachment:fixed!important;
   background-position:center!important;

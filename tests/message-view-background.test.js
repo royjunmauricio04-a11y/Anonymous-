@@ -12,7 +12,8 @@ test('the selected message-card design fills the latest-main opened-message view
   assert.match(app, /function applyDetailBackground\(cls, style\)/);
   assert.match(app, /applyDetailBackground\(cls, c\)/);
   assert.match(app, /document\.body\.classList\.add\(cls, 'message-view-bg'\)/);
-  assert.match(css, /body\.message-view-bg\{\s*background:var\(--card-bg,var\(--bg\)\)!important/);
+  assert.match(css, /body:has\(#home\)\{background:var\(--bg\)!important/);
+  assert.match(css, /body:has\(#home\)\.message-view-bg\{\s*background:var\(--card-bg,var\(--bg\)\)!important/);
   assert.match(css, /body\.message-view-bg main\{background:transparent!important\}/);
   assert.match(css, /#detail\.has-detail-bg \.dstage\.has-style\{background:transparent/);
   assert.match(css, /#detail\.has-detail-bg \.hi/);
