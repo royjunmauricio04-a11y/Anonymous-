@@ -216,6 +216,20 @@
     return '<div class="a-block" style="border-color:var(--warn)"><h3>One step left</h3><p class="sub" style="margin:0">Run <b>admin-upgrade.sql</b> once in Supabase (SQL Editor, New query, paste, Run). It turns on reports, people, the word filter and the bot pool tools.</p></div>';
   }
 
+  function opsSnapshot(settings, stats, state) {
+    settings = settings || {};
+    var maintenance = settings.maintenance === 'true', bot = settings.bot_enabled === 'true';
+    var reports = stats ? Number(stats.reports_open || 0) : 0;
+    var tickets = stats ? Number(stats.tickets_pending || 0) : Number(state && state.tickets_pending || 0);
+    return '<section class="a-ops" aria-label="Operations snapshot"><div class="a-ops-head"><div><h3>Operations snapshot</h3><p>Quiet checks for the parts that need attention first.</p></div><button class="a-btn ghost" id="opsRefresh" type="button">Refresh</button></div>' +
+      '<div class="a-ops-grid">' +
+      '<button class="a-health ' + (maintenance ? 'warn' : 'ok') + '" data-go="controls"><span class="a-health-dot"></span><b>' + (maintenance ? 'Maintenance on' : 'App is open') + '</b><small>Public availability</small></button>' +
+      '<button class="a-health ' + (reports ? 'bad' : 'ok') + '" data-go="posts"><span class="a-health-dot"></span><b>' + (reports ? reports + ' open report' + (reports === 1 ? '' : 's') : 'No open reports') + '</b><small>Safety queue</small></button>' +
+      '<button class="a-health ' + (tickets ? 'warn' : 'ok') + '" data-go="support"><span class="a-health-dot"></span><b>' + (tickets ? tickets + ' pending ticket' + (tickets === 1 ? '' : 's') : 'Support is clear') + '</b><small>Support queue</small></button>' +
+      '<button class="a-health ' + (bot ? 'info' : 'ok') + '" data-go="controls"><span class="a-health-dot"></span><b>' + (bot ? 'Feed bot running' : 'Feed bot stopped') + '</b><small>Automated posting</small></button>' +
+      '</div><p class="a-privacy-note">Privacy boundary: private message contents are not shown here. Only reported public content and safety metadata enter the admin workflow.</p></section>';
+  }
+
   /* background check: badges + alerts for new reports/tickets */
   function poll() {
     rpcA('admin_stats').catch(function (e) { if (needsUpgrade(e)) return rpcA('admin_state').then(function (s) { return { reports_open: 0, tickets_pending: s.tickets_pending || 0 }; }); throw e; })
@@ -844,6 +858,7 @@
           '<div class="a-chart a-chart2"><div class="a-chart-h"><b>Activity, last 7 days</b><span>' + wk + ' messages · ' + wu + ' new usernames</span></div>' + chartSvgV2(x.days) +
           '<div class="a-chart-foot"><span><i class="a-key a-key-bar" aria-hidden="true"></i> messages</span><span><i class="a-key a-key-line" aria-hidden="true"></i> new usernames</span></div></div>';
       }
+      html += opsSnapshot(s, x, st);
       html += '<h3 class="a-sec">Quick controls</h3><div class="a-bento a-bento-2">' +
         '<button class="a-ctl" id="qMt"><b class="a-tag ' + (mt ? 'warn' : 'ok') + '">' + (mt ? 'On' : 'Off') + '</b><span>Maintenance mode</span><small>' + (mt ? 'Visitors see the maintenance screen.' : 'App is open to everyone.') + '</small></button>' +
         '<button class="a-ctl" id="qBot"><b class="a-tag ' + (on ? 'ok' : '') + '">' + (on ? 'Running' : 'Stopped') + '</b><span>Feed bot</span><small>' + (on ? 'Posts every ' + esc(s.bot_interval_min) + ' min · ' + st.pool + ' in pool' : 'Not posting') + '</small></button>' +
@@ -861,6 +876,7 @@
         var v = ($('qAnn').value || '').trim();
         rpcA('admin_set', { k: 'announcement', v: v }).then(function () { toast('Announcement saved.'); go(ATAB, false); }).catch(aErr);
       };
+      var or = $('opsRefresh'); if (or) or.onclick = function () { go('overview', false); };
       bindGo();
     }).catch(function (e) { if (g === gen) { pane().innerHTML = '<div class="a-empty"><b>Could not load</b>' + esc(dbHint(e)) + '</div>'; aErr(e); } });
   }

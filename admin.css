@@ -294,3 +294,11 @@ div.a-ctl{cursor:default}
   .a-bento{grid-template-columns:repeat(2,1fr)}
   .a-bento-2{grid-template-columns:1fr}
 }
+
+/* Phase 6: calm operations snapshot, designed for quick scanning on a phone. */
+.a-ops{margin:16px 0 4px;padding:16px;border:1px solid var(--aglass-border);border-radius:18px;background:var(--aglass);box-shadow:0 12px 30px -24px rgba(80,40,140,.45),inset 0 1px 0 color-mix(in srgb,#fff 6%,transparent)}
+.a-ops-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}.a-ops-head h3{margin:0;font-size:1rem}.a-ops-head p{margin:3px 0 0;color:var(--muted);font-size:.8rem}
+.a-ops-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.a-health{min-width:0;text-align:left;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:12px;cursor:pointer;font:inherit;transition:transform .16s,border-color .16s}.a-health:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}.a-health b{display:block;font-size:.82rem;line-height:1.2}.a-health small{display:block;margin-top:5px;color:var(--muted);font-size:.72rem}.a-health-dot{display:block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-bottom:9px}.a-health.warn .a-health-dot{background:var(--warn)}.a-health.bad .a-health-dot{background:var(--danger)}.a-health.info .a-health-dot{background:var(--info)}
+@media(max-width:620px){.a-ops-grid{grid-template-columns:repeat(2,1fr)}.a-health{padding:10px}.a-ops-head{align-items:center}}
+@media(prefers-reduced-motion:reduce){.a-health{transition:none}}
+.a-privacy-note{margin:12px 0 0;color:var(--muted);font-size:.74rem;line-height:1.45}
