@@ -253,6 +253,10 @@ body.studio-body{background:#15131a;color:#f7f2f3}
 }
 @media(max-width:959px){body.studio-body{background:#e9e6e1;color:var(--ink)}}
 </style>
+<style id="flow-guide">
+.studio-flow-guide{margin:0 0 16px;padding:14px;border:1px solid rgba(229,51,75,.14);border-radius:16px;background:linear-gradient(135deg,rgba(255,247,248,.96),rgba(246,241,255,.92));color:#3d3337}.studio-flow-guide strong{display:block;font-size:.88rem}.studio-flow-guide p{margin:4px 0 10px;color:#75686d;font-size:.74rem;line-height:1.45}.studio-flow-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.studio-flow-step{min-width:0;padding:8px 6px;border-radius:10px;background:rgba(255,255,255,.72);font-size:.68rem;line-height:1.25}.studio-flow-step b{display:grid;place-items:center;width:20px;height:20px;margin-bottom:5px;border-radius:7px;background:#fff0f2;color:#b42d49;font-size:.72rem}.studio-flow-step span{display:block;color:#776b70;font-size:.62rem;margin-top:2px}@media(max-width:520px){.studio-flow-steps{grid-template-columns:repeat(2,1fr)}}
+body.studio-body .studio-flow-guide{user-select:text;-webkit-user-select:text}
+</style>
 </head><body class="studio-body">
 <div id="app" class="studio">
  <header class="studio-toolbar">
@@ -343,6 +347,11 @@ body.studio-body{background:#15131a;color:#f7f2f3}
   <div class="sheet-body">
    <div class="sheet-pane" data-sheet="editor">
   <section class="studio-editor-panel" aria-label="Love Letter editing controls">
+  <section class="studio-flow-guide" aria-label="How to create a love letter">
+   <strong>How this works</strong>
+   <p>Choose a ready-made visual layout, replace the words and photo, choose an opening animation, add music, then publish a private link. You do not need to write code.</p>
+   <div class="studio-flow-steps"><div class="studio-flow-step"><b>1</b>Choose a design<span>Layout + style</span></div><div class="studio-flow-step"><b>2</b>Edit the story<span>Text + photo</span></div><div class="studio-flow-step"><b>3</b>Add feeling<span>Animation + music</span></div><div class="studio-flow-step"><b>4</b>Send privately<span>Quiz + link</span></div></div>
+  </section>
   <div class="progress-label" id="stepCaption" role="status" aria-live="polite">Step 1 of 5 · Your letter</div>
   <div class="dots" id="dots" role="progressbar" aria-label="Love letter setup progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i class="on"></i><i></i><i></i><i></i><i></i></div>
 
@@ -359,8 +368,9 @@ body.studio-body{background:#15131a;color:#f7f2f3}
   </div>
 
   <div class="step" data-s="2" role="group" aria-label="Choose a design">
-   <label>Page layout</label>
+   <label>Start with a ready-made design</label>
    <div class="template-picker" id="templatePicker" aria-label="Page templates"></div>
+   <p class="sub" style="margin:8px 0 0;font-size:.78rem">Each design is a ready-made coded layout. Pick one first, then choose its opening animation below and customize it.</p>
    <button class="template-undo" type="button" id="undoTemplate" data-template-action="undo" disabled>Undo layout change</button>
    <label style="margin-top:12px">Paper and colors</label>
    <div class="chips" id="themes"></div>
@@ -402,7 +412,7 @@ body.studio-body{background:#15131a;color:#f7f2f3}
   </div>
 
   <div class="step" data-s="5" role="group" aria-label="Preview and publish">
-   <p class="sub">Review your letter on the canvas before publishing. It will use the same title, theme, song, expiry, and optional quiz on the recipient page.</p>
+   <p class="sub">Review the complete animated letter on the canvas. Publish creates a private recipient link using your design, text, music, expiry, and optional quiz.</p>
    <button class="btn ghost full" type="button" data-preview>Open larger preview</button>
    <button class="btn full" id="saveBtn">Publish love letter 💌</button>
    <button class="btn ghost full" id="cancelEdit" hidden>Cancel edit</button>
