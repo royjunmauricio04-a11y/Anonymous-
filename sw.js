@@ -19,7 +19,6 @@ var SHELL = [
   './love-studio-templates.js',
   './love-studio-runtime.js',
   './love-recipient-document.js',
-  './wall.html',
   './install.html',
   './install.js',
   './site.webmanifest',

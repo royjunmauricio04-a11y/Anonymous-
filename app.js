@@ -2574,8 +2574,7 @@
         : '<p class="hand">' + esc(m.text) + '</p>' + imageHtml + voiceHtml) + '</div>' +
       (isPublic && !m.ex && isUuid(m.id) ? '<div class="react-bar">' + reactBar(m) + '</div>' : '') +
       '<div class="recipient-actions"><button type="button" class="btn full reply-btn" id="replySong">' + (canComment ? 'View comments' : isPrivateIn ? 'Reply privately with a song' : 'Reply with a song') + '</button>' +
-      '<button type="button" class="btn ghost full share-btn" id="shareCard">Share as image</button>' +
-      (isPrivateIn ? '<button type="button" class="btn ghost full share-btn" id="wallBtn">Share to Wall of Fame</button>' : '') + '</div>' +
+      '<button type="button" class="btn ghost full share-btn" id="shareCard">Share as image</button>' + '</div>' +
       (canComment ? '<section class="comments-section" id="publicComments" aria-labelledby="commentHeading"><h3 id="commentHeading">Comments<span id="commentCount"></span></h3><p class="sub">Comments are public and shown as Anonymous. Your claimed username will not be shown.</p><div id="commentList" aria-live="polite"><p class="sub">Loading comments…</p></div>' +
         (profile ? '<div class="comment-compose"><label for="commentBody">Add a comment</label><textarea id="commentBody" maxlength="800" rows="3" placeholder="Write a comment…"></textarea><button type="button" class="btn" id="postComment">Post comment</button><p class="msg" id="commentMessage" role="status"></p></div>' : '<button type="button" class="btn" id="commentClaim">Claim a username to comment</button><p class="sub comment-note">Claiming is required to comment; readers will only see “Anonymous.”</p>') + '</section>' : '') +
       (isPublic && !m.ex && !m.bot && isUuid(m.id) && REMOTE ? '<button type="button" class="link report-link" id="reportBtn">Report this post</button><div id="reportBox" class="report-box" hidden></div>' : '') +
@@ -2637,22 +2636,9 @@
       loadReactions([m.id]).then(function () { paintReacts(m.id); });
     }
     if (isPrivateIn) loadHints(m);
-    if (isPrivateIn && isUuid(m.id)) rpc('wall_list', {}).then(function (rows) {
-      var on = (rows || []).some(function (r) { return String(r.message_id) === String(m.id); });
-      var b = $('wallBtn');
-      if (on && b) { b.dataset.on = '1'; b.textContent = '\u2796 Remove from Wall of Fame'; }
-    }).catch(function () {});
     if ($('reportBtn')) $('reportBtn').onclick = function () { openReport(m); };
     if ($('blockBtn')) $('blockBtn').onclick = function () { openBlock(m); };
     $('shareCard').onclick = function () { shareCard(m, $('shareCard')); };
-    if ($('wallBtn')) $('wallBtn').onclick = function () {
-      var b = $('wallBtn'), on = b.dataset.on === '1';
-      if (!window.confirm(on ? 'Remove this message from the public Wall of Fame?' : 'Share this message to the public Wall of Fame? No names are shown, and only you can share or remove it.')) return;
-      b.disabled = true;
-      (on ? rpc('wall_remove', { p_message_id: m.id }).then(function () { delete b.dataset.on; b.textContent = '\uD83C\uDF1F Share to Wall of Fame'; toast('Removed from the Wall of Fame.'); })
-          : rpc('wall_add', { p_message_id: m.id }).then(function () { b.dataset.on = '1'; b.textContent = '\u2796 Remove from Wall of Fame'; toast('Shared to the Wall of Fame.'); })
-      ).catch(function (e) { toast(dbHint(e), true); }).then(function () { b.disabled = false; });
-    };
     $('back').onclick = function () {
       au.pause(); rst(); closeReactPicker();
       if (history.state && history.state.t === 'detail') history.back(); else { history.replaceState({ t: 'home' }, '', location.pathname + location.search); tab(cur, true); }
