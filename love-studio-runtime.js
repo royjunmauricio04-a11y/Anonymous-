@@ -8,10 +8,10 @@
   function uid() { return 'page-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6); }
   function accountKey() { try { var s = JSON.parse(localStorage.getItem('anon-auth') || sessionStorage.getItem('anon-auth') || 'null'); return s && s.user && s.user.id || 'device'; } catch (e) { return 'device'; } }
   function storageKey() { return 'anon-love-document-v3:' + accountKey(); }
-  function blankPage(name) { return { id: uid(), name: name || 'Page 1', template: '', duration: 6, transition: 'fade', background: '#ffeef1', objects: [], audio: { url: '', title: '', volume: 65, start: 0, end: 0 } }; }
+  function blankPage(name) { return { id: uid(), name: name || 'Page 1', template: '', duration: 6, transition: 'fade', background: '#ffeef1', objects: [], customCode: '', audio: { url: '', title: '', volume: 65, start: 0, end: 0 } }; }
   function cleanState() { return { version: 3, quality: 'balanced', pages: [blankPage('Page 1')] }; }
   function read() { try { var x = JSON.parse(localStorage.getItem(storageKey()) || 'null'); if (x && x.version === 3 && Array.isArray(x.pages) && x.pages.length) return x; } catch (e) {} return null; }
-  function save() { try { localStorage.setItem(storageKey(), JSON.stringify(state)); } catch (e) {} window.dispatchEvent(new CustomEvent('love-studio:document-change', { detail: state })); }
+  function save() { var persisted = false; try { localStorage.setItem(storageKey(), JSON.stringify(state)); persisted = true; } catch (e) { var status = $('timelineStatus'); if (status) status.textContent = 'This browser could not save the Love Letter draft on this device.'; } window.dispatchEvent(new CustomEvent('love-studio:document-change', { detail: state })); return persisted; }
   function snapshot() { if (state && state.pages[active]) state.pages[active].objects = canvas.getDocument().objects; }
   function page() { return state.pages[active]; }
   function setMessage(text) { var el = $('timelineStatus'); if (el) el.textContent = text; }
@@ -22,7 +22,9 @@
   }
   function escapeText(v) { return String(v || '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function renderPage() {
-    var p = page(); if (!p) return; canvas.replaceDocument({ objects: p.objects || [] }); surface.style.background = /^#[0-9a-f]{6}$/i.test(p.background || '') ? p.background : '#ffeef1'; surface.dataset.quality = state.quality || 'balanced';
+    var p = page(); if (!p) return; p.customCode = window.LoveSafeCode ? window.LoveSafeCode.clean(p.customCode || '') : ''; canvas.replaceDocument({ objects: p.objects || [] }); surface.style.background = /^#[0-9a-f]{6}$/i.test(p.background || '') ? p.background : '#ffeef1'; surface.dataset.quality = state.quality || 'balanced';
+    if (window.LoveSafeCode) window.LoveSafeCode.renderStudio(surface, p.customCode);
+    if ($('customCodeInput')) $('customCodeInput').value = p.customCode;
     $('pageName').value = p.name || ''; $('pageDuration').value = p.duration || 6; $('pageTransition').value = p.transition || 'fade'; $('pageBackground').value = /^#[0-9a-f]{6}$/i.test(p.background || '') ? p.background : '#ffeef1';
     $('audioUrl').value = p.audio && p.audio.url || ''; $('audioTitle').value = p.audio && p.audio.title || ''; $('audioVolume').value = p.audio && p.audio.volume != null ? p.audio.volume : 65; $('qualityMode').value = state.quality || 'balanced'; renderTabs(); renderTemplates(); setMessage('Page ' + (active + 1) + ' of ' + state.pages.length + ' · changes save on this device');
   }
@@ -40,8 +42,8 @@
   function applyTemplate(id) {
     var p = page(); if (!p || !templates || !templates.get(id) || p.template === id) return;
     snapshot(); templateUndoStack.push(JSON.parse(JSON.stringify(p))); if (templateUndoStack.length > 20) templateUndoStack.shift();
-    var next = templates.apply(p, id); state.pages[active] = next; p = page();
-    canvas.replaceDocument({ objects: p.objects }); surface.style.background = p.background; renderTabs(); renderTemplates(); save();
+    var savedCode = p.customCode || '', next = templates.apply(p, id); next.customCode = savedCode; state.pages[active] = next; p = page();
+    canvas.replaceDocument({ objects: p.objects }); surface.style.background = p.background; if (window.LoveSafeCode) window.LoveSafeCode.renderStudio(surface, p.customCode); renderTabs(); renderTemplates(); save();
     setMessage(templates.get(id).name + ' layout applied. Text, photos, stickers, audio, and timing are preserved.');
   }
   function undoTemplate() {
@@ -52,6 +54,14 @@
   }
   function switchPage(i) { if (i < 0 || i >= state.pages.length || i === active) return; snapshot(); active = i; renderPage(); save(); }
   function updatePage() { var p = page(); if (!p) return; p.name = ($('pageName').value.trim() || 'Page ' + (active + 1)).slice(0, 30); p.duration = Math.max(1, Math.min(60, parseInt($('pageDuration').value, 10) || 6)); p.transition = $('pageTransition').value; p.background = $('pageBackground').value; p.audio = p.audio || {}; p.audio.url = $('audioUrl').value.trim().slice(0, 1000); p.audio.title = $('audioTitle').value.trim().slice(0, 120); p.audio.volume = Math.max(0, Math.min(100, +$('audioVolume').value || 65)); surface.style.background = p.background; renderTabs(); snapshot(); save(); }
+  function applyCustomCode(clear) {
+    var p = page(), input = $('customCodeInput'), status = $('customCodeStatus'); if (!p || !window.LoveSafeCode) return;
+    var raw = clear ? '' : (input ? input.value : '');
+    if (raw.length > window.LoveSafeCode.MAX_CODE_LENGTH) { if (status) status.textContent = 'Shorten the code to 20,000 characters before previewing.'; return; }
+    var code = window.LoveSafeCode.clean(raw); if (!code.trim()) code = '';
+    p.customCode = code; if (input) input.value = code; window.LoveSafeCode.renderStudio(surface, code); snapshot(); var persisted = save();
+    if (status) status.textContent = code ? (persisted ? 'Sandboxed preview updated and saved on this device. It will be included when you publish or save the letter.' : 'Preview updated, but this browser could not save the code. Copy it before leaving this page.') : (persisted ? 'Custom code removed from this page.' : 'Code removed from preview, but the change could not be saved locally.');
+  }
   function addPage(duplicate) { snapshot(); var p = duplicate ? JSON.parse(JSON.stringify(page())) : blankPage('Page ' + (state.pages.length + 1)); p.id = uid(); p.name = 'Page ' + (state.pages.length + 1); state.pages.push(p); active = state.pages.length - 1; renderPage(); save(); }
   function deletePage() { if (state.pages.length < 2) return; state.pages.splice(active, 1); active = Math.min(active, state.pages.length - 1); renderPage(); save(); }
   function movePage(direction) { var target = active + direction; if (target < 0 || target >= state.pages.length) return; snapshot(); var x = state.pages[active]; state.pages[active] = state.pages[target]; state.pages[target] = x; active = target; renderTabs(); save(); }
@@ -66,6 +76,8 @@
     state = read() || cleanState(); var current = canvas.getDocument(); if (!state.pages[0].objects.length) state.pages[0].objects = current.objects; renderPage();
     if ($('pageTabs')) $('pageTabs').addEventListener('click', action); if ($('pageActions')) $('pageActions').addEventListener('click', action); if ($('templatePicker')) $('templatePicker').addEventListener('click', action); if ($('quickTemplates')) $('quickTemplates').addEventListener('click', action); if ($('undoTemplate')) $('undoTemplate').addEventListener('click', action);
     ['pageName', 'pageDuration', 'pageTransition', 'pageBackground', 'audioUrl', 'audioTitle', 'audioVolume'].forEach(function (id) { var f = $(id); if (f) f.addEventListener('input', updatePage); f && f.addEventListener('change', updatePage); });
+    if ($('applyCustomCode')) $('applyCustomCode').addEventListener('click', function () { applyCustomCode(false); });
+    if ($('clearCustomCode')) $('clearCustomCode').addEventListener('click', function () { applyCustomCode(true); });
     if ($('qualityMode')) $('qualityMode').addEventListener('change', function () { state.quality = this.value; save(); setMessage('Quality mode: ' + this.value); });
     document.addEventListener('click', function (e) { if (e.target.closest('#pageTabs,#pageActions')) return; var b = e.target.closest('[data-page-action]'); if (b) action(e); });
     if ($('audioPlay')) $('audioPlay').addEventListener('click', playAudio);

@@ -30,7 +30,11 @@
   function render(doc) {
     if (!doc || !Array.isArray(doc.pages) || !doc.pages.length) return false;
     pages = doc.pages; var box = $('recipientDocument'); if (!box) return false; box.hidden = false; active = 0;
-    box.innerHTML = '<div class="recipient-page-tabs" role="tablist" aria-label="Letter pages">' + pages.map(function (p, i) { return '<button type="button" data-recipient-page="' + i + '" aria-current="' + (i === 0 ? 'page' : 'false') + '">' + esc(p.name || ('Page ' + (i + 1))) + '</button>'; }).join('') + '</div>' + pages.map(function (p, i) { var t = /^(romantic|minimal|scrapbook|polaroid|journal|cinematic)$/.test(p.template || '') ? p.template : 'legacy'; return '<section class="recipient-page" data-template="' + t + '" data-page="' + i + '" role="tabpanel"' + (i ? ' hidden' : '') + '>' + (Array.isArray(p.objects) ? p.objects : []).filter(function (o) { return o && o.visible !== false; }).map(objectHtml).join('') + '</section>'; }).join('');
+    box.innerHTML = '<div class="recipient-page-tabs" role="tablist" aria-label="Letter pages">' + pages.map(function (p, i) { return '<button type="button" data-recipient-page="' + i + '" aria-current="' + (i === 0 ? 'page' : 'false') + '">' + esc(p.name || ('Page ' + (i + 1))) + '</button>'; }).join('') + '</div>' + pages.map(function (p, i) { var t = /^(romantic|minimal|scrapbook|polaroid|journal|cinematic)$/.test(p.template || '') ? p.template : 'legacy', code = window.LoveSafeCode ? window.LoveSafeCode.clean(p.customCode || '') : '', content = code ? '' : (Array.isArray(p.objects) ? p.objects : []).filter(function (o) { return o && o.visible !== false; }).map(objectHtml).join(''); return '<section class="recipient-page" data-template="' + t + '" data-page="' + i + '" role="tabpanel"' + (i ? ' hidden' : '') + '>' + content + '</section>'; }).join('');
+    pages.forEach(function (p, i) {
+      var code = window.LoveSafeCode ? window.LoveSafeCode.clean(p.customCode || '') : '', target = box.querySelector('.recipient-page[data-page="' + i + '"]');
+      if (code && target) window.LoveSafeCode.mount(target, code, 'recipient-code-frame', 'AI-generated Love Letter page');
+    });
     box.onclick = function (e) { var b = e.target.closest('[data-recipient-page]'); if (b) show(+b.dataset.recipientPage); };
     show(0); return true;
   }

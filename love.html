@@ -98,6 +98,7 @@ body.has-recipient-document .recipient-page-tabs{position:fixed;z-index:10;left:
 body.has-recipient-document .recipient-page-tabs button{background:transparent}
 body.has-recipient-document .replybox{max-width:620px;margin:18px auto 32px}
 @media(max-width:600px){body.has-recipient-document .recipient-page{min-height:calc(100svh - 8px)}body.has-recipient-document .recipient-page-tabs{bottom:10px}.recipient-object.recipient-text{font-size:clamp(.9rem,5vw,1.45rem)}}
+.recipient-page .recipient-code-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent}
 </style></head><body>
 <div class="wrap" id="wrap">
  <div class="center" id="loading">Opening your letter...</div>
@@ -145,6 +146,7 @@ body.has-recipient-document .replybox{max-width:620px;margin:18px auto 32px}
 </div>
 <div class="hearts" id="hearts"></div>
 <script src="config.js"></script>
+<script src="love-safe-code.js"></script>
 <script src="love-recipient-document.js"></script>
 <script>
 (function(){

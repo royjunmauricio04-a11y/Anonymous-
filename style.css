@@ -2379,3 +2379,25 @@ body.lp main.lp-photo .lp-style{gap:10px}
 .guest-profile-claim .guest-profile-comment{padding:9px 11px;border:1px solid color-mix(in srgb,var(--accent) 24%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--bg));font-size:.86rem;margin:10px 0}
 .comment-compose textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .comment-compose .msg{margin:0}
+
+
+/* The selected Customize design fills the complete opened-message view. */
+body.message-view-bg{
+  background:var(--card-bg,var(--bg))!important;
+  background-attachment:fixed!important;
+  background-position:center!important;
+  background-repeat:no-repeat!important;
+  background-size:cover!important
+}
+body.message-view-bg main{background:transparent!important}
+#detail.has-detail-bg{min-height:100svh;color:var(--card-fg,#fff)}
+#detail.has-detail-bg .hi,#detail.has-detail-bg .sub,#detail.has-detail-bg .back,#detail.has-detail-bg .report-link{color:var(--card-fg,#fff);text-shadow:var(--card-sh,none)}
+#detail.has-detail-bg .dstage.has-style{background:transparent;border-radius:0;padding:0;box-shadow:none}
+#detail.has-detail-bg .dstage.has-style .dcard{background:var(--card-glass,rgba(10,10,14,.46));color:var(--card-fg,#fff);border-color:rgba(255,255,255,.22);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#detail.has-detail-bg .dstage.has-style .dinfo b,#detail.has-detail-bg .dstage.has-style .dinfo span{color:var(--card-fg,#fff)}
+#detail.has-detail-bg .dstage.has-style .sub{color:var(--card-fg,#fff);text-shadow:var(--card-sh,none)}
+#detail.has-detail-bg .dstage.has-style .hand{border:1px solid rgba(255,255,255,.22);border-radius:20px;background:var(--card-glass,rgba(10,10,14,.46));color:var(--card-fg,#fff);text-shadow:var(--card-sh,none);padding:26px 18px 30px;font-size:1.72rem;line-height:1.5;letter-spacing:.01em;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#detail.has-detail-bg .react-bar,#detail.has-detail-bg .recipient-actions,#detail.has-detail-bg .comments-section,#detail.has-detail-bg .safety,#detail.has-detail-bg .hints{background:var(--card-glass,rgba(10,10,14,.46));color:var(--card-fg,#fff);border-color:rgba(255,255,255,.22);border-radius:16px}
+#detail.has-detail-bg .comments-section h3,#detail.has-detail-bg .comments-section .sub,#detail.has-detail-bg .safety h3,#detail.has-detail-bg .safety-note{color:var(--card-fg,#fff)}
+#detail.has-detail-bg .btn{background:var(--card-glass,rgba(10,10,14,.46));color:var(--card-fg,#fff);border-color:rgba(255,255,255,.35)}
+body.message-view-bg .foot .link,body.message-view-bg .foot .fine{color:var(--card-fg,#fff)}
