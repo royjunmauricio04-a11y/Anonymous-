@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff"><meta name="description" content="Bring code from an AI you choose, import a static website, and publish it with Love Letter Studio.">
+<title>Love Letter Studio — Anonymous</title>
+<link rel="stylesheet" href="style.css">
+<style>
+:root{color-scheme:light dark}
+.studio-shell{max-width:1120px;margin:0 auto;padding:0 18px calc(56px + env(safe-area-inset-bottom,0px))}
+.studio-top{max-width:1120px;margin:0 auto;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border)}
+.studio-top a{color:var(--text);font-weight:700;text-decoration:none}.studio-brand{display:flex;align-items:center;gap:10px}.studio-brand h1{font-size:1rem}.studio-beta{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;padding:3px 8px;color:var(--muted);font-size:.68rem;font-weight:800;letter-spacing:.06em}
+.studio-hero{padding:36px 0 24px;max-width:760px}.studio-hero .eyebrow{margin:0 0 8px;color:var(--muted);font-size:.8rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}.studio-hero h2{font-size:clamp(1.8rem,5vw,3rem);line-height:1.05;letter-spacing:-.04em;margin:0}.studio-hero p{max-width:700px;color:var(--muted);margin:12px 0 0;font-size:1rem}
+.studio-grid{display:grid;grid-template-columns:minmax(260px,.7fr) minmax(0,1.3fr);gap:18px;align-items:start}.studio-list-panel{margin-bottom:16px}.studio-panel{border:1px solid var(--border);border-radius:18px;background:var(--bg);padding:18px;min-width:0}.studio-panel h3{margin:0 0 6px;font-size:1.05rem}.studio-panel .hint{color:var(--muted);font-size:.88rem;margin:0 0 12px}.studio-panel label{margin-top:12px}.studio-panel textarea{height:300px;resize:vertical;white-space:pre;overflow:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}.studio-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.studio-actions .btn{margin:0}.studio-actions .btn.ghost{background:transparent}.studio-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.studio-toolbar h3{margin:0}.studio-list{display:grid;gap:10px;margin-top:14px}.studio-site{border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--surface)}.studio-site b{display:block;overflow-wrap:anywhere}.studio-site small{display:block;color:var(--muted);margin:4px 0 8px}.studio-site-actions{display:flex;flex-wrap:wrap;gap:6px}.studio-site-actions button,.studio-site-actions a{border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:999px;padding:7px 10px;font:600 .78rem inherit;text-decoration:none;cursor:pointer}.studio-site-actions a{font:600 .78rem/1.2 system-ui,sans-serif}.studio-empty{color:var(--muted);font-size:.9rem;padding:12px 0}.studio-preview{border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface);margin-top:14px}.studio-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;color:var(--muted);font-size:.8rem;border-bottom:1px solid var(--border)}.studio-preview iframe{display:block;width:100%;height:460px;border:0;background:var(--bg)}.studio-msg{min-height:1.35em;margin:10px 0 0;font-size:.9rem;font-weight:650}.studio-msg[data-kind="error"]{color:var(--accent)}.studio-msg[data-kind="ok"]{color:var(--text)}.studio-payment-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.studio-payment-links a{display:inline-flex;border:1px solid var(--border);border-radius:999px;padding:9px 14px;color:var(--text);text-decoration:none;font-size:.88rem;font-weight:700}.studio-state{display:none}.studio-state.on{display:block}.studio-guide{padding-left:20px;color:var(--muted);font-size:.88rem}.studio-guide li{margin:5px 0}.studio-mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.84rem;overflow-wrap:anywhere}.studio-warning{margin-top:12px}.studio-account-link{display:inline-flex;margin-top:12px}.studio-file{height:auto!important;padding:10px!important}
+@media(max-width:760px){.studio-grid{grid-template-columns:1fr}.studio-hero{padding-top:28px}.studio-preview iframe{height:360px}.studio-panel{padding:15px}.studio-top{padding-left:14px;padding-right:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<header class="studio-top"><a href="index.html" aria-label="Back to Anonymous">← Anonymous</a><div class="studio-brand"><h1>Love Letter Studio</h1><span class="studio-beta">PAID BETA</span></div></header>
+<main class="studio-shell">
+  <section id="studioHero" class="studio-hero" hidden><p class="eyebrow">Bring your own AI</p><h2>Make the website. Publish it here.</h2><p>Use ChatGPT, Claude, Gemini, or any AI you prefer. Paste the HTML or import a small static project—Anonymous does not generate the code for you.</p></section>
+  <section id="studioLoading" class="box studio-state on" aria-live="polite">Checking Studio access…</section>
+  <section id="studioPrivate" class="box studio-state" aria-labelledby="privateTitle"><h3 id="privateTitle">Private beta</h3><p id="studioPrivateMessage" class="sub">Love Letter Studio is currently available only to the admin.</p><a class="btn ghost studio-account-link" href="index.html">Back to Anonymous</a></section>
+  <section id="studioAuth" class="box studio-state" aria-labelledby="authTitle"><h3 id="authTitle">Sign in to continue</h3><p class="sub">Studio access is attached to your Anonymous account. Create or claim your account first, then return here.</p><a class="btn ghost studio-account-link" href="index.html">Go to Anonymous</a></section>
+  <section id="studioAccess" class="studio-state" aria-labelledby="accessTitle">
+    <div class="studio-panel"><h3 id="accessTitle">Request paid-beta access</h3><p id="accessIntro" class="hint">One-time account access. After payment, submit your transaction reference for manual admin review.</p>
+      <div id="betaOffer" class="warn" role="status"></div>
+      <div id="paymentLinks" class="studio-payment-links"></div>
+      <label for="betaChannel">Payment channel</label><select id="betaChannel" disabled><option value="">No payment channel configured</option></select>
+      <label for="betaReference">Transaction/reference ID</label><input id="betaReference" maxlength="120" autocomplete="off" placeholder="Reference only — never enter a PIN or OTP" disabled>
+      <p class="hint">Payment is handled through the configured Donate provider. Enter only its transaction/reference number—never a password, PIN, OTP, or full card details. Admin approval is manual.</p>
+      <button id="requestBeta" class="btn full" disabled>Submit for review</button><p id="accessMessage" class="studio-msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <section id="studioWorkspace" class="studio-state" aria-labelledby="workspaceTitle">
+    <div class="studio-panel studio-list-panel"><div class="studio-toolbar"><h3 id="workspaceTitle">Your websites</h3><button id="newSite" class="btn ghost" type="button">New website</button></div><p class="hint">Published websites have public, unique links. You can unpublish or delete your own site at any time.</p><div id="siteList" class="studio-list" aria-live="polite"></div></div>
+    <div class="studio-grid">
+      <section class="studio-panel" aria-labelledby="editorTitle"><h3 id="editorTitle">Code editor</h3><p class="hint">Paste a complete HTML page, or import one <code>index.html</code> plus local CSS, JS, and assets. A static single-page site is supported in this beta.</p>
+        <label for="siteTitle">Website name</label><input id="siteTitle" maxlength="80" placeholder="For example, A little love story">
+        <label for="siteFiles">Import project files</label><input id="siteFiles" class="studio-file" type="file" multiple accept=".html,.htm,.css,.js,.png,.jpg,.jpeg,.webp,.gif,.woff,.woff2,.ttf,.otf,.mp3,.ogg,.wav,.mp4,.webm">
+        <p class="hint">Up to 24 files and 1.5 MB selected. ZIPs, multiple HTML pages, server code, external assets, forms, and API/network requests are not supported; remote resources and connections are blocked in the preview for safety.</p>
+        <label for="siteCode">HTML, CSS &amp; JavaScript</label><textarea id="siteCode" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste your complete HTML page here…"></textarea>
+        <div class="studio-actions"><button id="previewSite" class="btn ghost" type="button">Preview safely</button><button id="saveSite" class="btn" type="button">Publish website</button><button id="cancelEdit" class="link" type="button" hidden>Cancel edit</button></div>
+        <p id="editorMessage" class="studio-msg" role="status" aria-live="polite"></p>
+      </section>
+      <section class="studio-panel" aria-labelledby="previewTitle"><div class="studio-toolbar"><h3 id="previewTitle">Sandboxed preview</h3><span class="studio-beta">NO APP ACCESS</span></div><p class="hint">Imported code runs in an isolated iframe with scripts enabled, but no app-origin access, external network, forms, or remote resources.</p><div id="previewHost" class="studio-preview"><div class="studio-preview-head"><span>Local preview only</span><span>Not published yet</span></div><div id="previewFrameHost"></div></div></section>
+    </div>
+  </section>
+</main>
+<script src="config.js"></script><script src="love-safe-code.js"></script><script src="love-code-import.js"></script><script src="love-code-studio.js"></script>
+</body>
+</html>

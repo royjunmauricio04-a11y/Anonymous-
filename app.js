@@ -82,7 +82,7 @@
   var freshP = null, lostBusy = false;
   function sessionLost() {            /* the saved login can never work again: say so once and go to the login screen */
     if (lostBusy) return; lostBusy = true;
-    setTimeout(function () { try { profile = null; currentUser = null; toast('Your session ended. Public browsing still works. Open your Inbox to sign in again.', true); tab(cur); } catch (e) {} lostBusy = false; }, 60);
+    setTimeout(function () { try { profile = null; currentUser = null; syncLoveBetaVisibility(); toast('Your session ended. Public browsing still works. Open your Inbox to sign in again.', true); tab(cur); } catch (e) {} lostBusy = false; }, 60);
   }
   function refreshSession(force) {
     var s = sessionGet();
@@ -317,6 +317,7 @@
   function authSignOut() {
     var p = sessionGet();
     sessionSet(null); currentUser = null; profile = null;
+    syncLoveBetaVisibility();
     if (p && p.access_token) return authApi('logout', { method: 'POST' }).catch(function () {});
     return Promise.resolve();
   }
@@ -939,6 +940,7 @@
     }).catch(function () { return false; });
   }
   function enterHome() {
+    syncLoveBetaVisibility();
     tab('home');
     return restoreMessageRoute();
   }
@@ -1870,8 +1872,30 @@
   function refreshProfile() { profileUI(lastInbox); }
   function loveBetaOwner() { return !!(profile && profile.username && String(profile.username).toLowerCase() === 'dreamy'); }
   function ownerBetaVisible() { return loveBetaOwner(); }
+  var loveStudioAdmin = false, loveStudioAdminKey = '', loveStudioAdminCheckKey = '';
+  var loveStudioBetaOpen = false, loveStudioOfferRequested = false;
+  function renderLoveStudioTile() { var tile = $('loveBetaTile'); if (tile) tile.hidden = !(loveStudioAdmin || loveStudioBetaOpen); }
   function syncLoveBetaVisibility() {
-    var tile = $('loveBetaTile'); if (tile) tile.hidden = !loveBetaOwner();
+    var tile = $('loveBetaTile'), session = sessionGet();
+    var key = session && (session.user && session.user.id || session.access_token) || '';
+    if (key !== loveStudioAdminKey) { loveStudioAdminKey = key; loveStudioAdminCheckKey = ''; loveStudioAdmin = false; }
+    renderLoveStudioTile();
+    if (REMOTE && !loveStudioOfferRequested) {
+      loveStudioOfferRequested = true;
+      rpc('love_studio_beta_offer', {}).then(function (offer) { loveStudioBetaOpen = !!(offer && offer.enabled); renderLoveStudioTile(); }).catch(function () { loveStudioBetaOpen = false; renderLoveStudioTile(); });
+    }
+    if (key && REMOTE && loveStudioAdminCheckKey !== key) {
+      loveStudioAdminCheckKey = key;
+      rpc('is_admin', {}).then(function (ok) {
+        if (loveStudioAdminKey !== key) return;
+        loveStudioAdmin = ok === true;
+        renderLoveStudioTile();
+      }).catch(function () {
+        if (loveStudioAdminKey !== key) return;
+        loveStudioAdmin = false;
+        renderLoveStudioTile();
+      });
+    }
     var section = $('loveCreatorSection'); if (section) section.hidden = !loveBetaOwner();
   }
   var LIGHT_GRADS = { gold: 1 };

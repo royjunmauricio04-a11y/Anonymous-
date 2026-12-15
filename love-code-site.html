@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>Website</title>
+<style>
+:root{color-scheme:light dark}*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;background:Canvas;color:CanvasText;font:16px/1.5 system-ui,sans-serif}#siteFrame{display:none;width:100%;height:100%;border:0;background:Canvas}#state{min-height:100%;display:grid;place-items:center;padding:24px;text-align:center}#state[hidden]{display:none}.state-box{max-width:420px}.state-box h1{font-size:1.25rem;margin:0 0 8px}.state-box p{color:GrayText;margin:0}.state-box a{display:inline-block;margin-top:16px;color:inherit}.state-box[aria-busy="true"]:after{content:"";display:block;width:26px;height:26px;margin:18px auto 0;border:2px solid color-mix(in srgb,CanvasText 24%,transparent);border-top-color:CanvasText;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.state-box[aria-busy="true"]:after{animation:none}}
+</style>
+</head>
+<body>
+<main id="state" aria-live="polite"><div class="state-box" id="stateBox" aria-busy="true"><h1>Loading website…</h1><p>Checking whether this page is published.</p></div></main>
+<iframe id="siteFrame" title="Published website" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+<script src="config.js"></script><script src="love-safe-code.js"></script><script>
+(function () {
+  'use strict';
+  var C = window.APP_CONFIG || {};
+  var slug = new URLSearchParams(location.search).get('s') || '';
+  var state = document.getElementById('state');
+  var box = document.getElementById('stateBox');
+  var frame = document.getElementById('siteFrame');
+  function fail(title, message) {
+    box.removeAttribute('aria-busy');
+    box.textContent = '';
+    var heading = document.createElement('h1'); heading.textContent = title;
+    var text = document.createElement('p'); text.textContent = message;
+    var link = document.createElement('a'); link.href = 'index.html'; link.textContent = 'Back to Anonymous';
+    box.appendChild(heading); box.appendChild(text); box.appendChild(link);
+    state.hidden = false; frame.hidden = true;
+  }
+  function load() {
+    return fetch(C.SUPABASE_URL + '/rest/v1/rpc/get_love_code_site', {
+      method: 'POST', headers: { apikey: C.SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_slug: slug })
+    }).then(function (response) { if (!response.ok) throw new Error('not_found'); return response.json(); });
+  }
+  if (!/^[a-f0-9]{32}$/.test(slug)) { fail('Website not found', 'This link is invalid, unpublished, or has been removed.'); return; }
+  load().then(function (site) {
+    if (!site || !site.found || typeof site.html !== 'string') throw new Error('not_found');
+    var documentHtml = window.LoveSafeCode.websiteDocumentFor(site.html);
+    if (!documentHtml) throw new Error('invalid');
+    document.title = String(site.title || 'Website').slice(0, 100);
+    frame.title = String(site.title || 'Published website').slice(0, 100);
+    frame.srcdoc = documentHtml;
+    frame.style.display = 'block';
+    state.hidden = true;
+  }).catch(function () { fail('Website unavailable', 'This link may be unpublished or removed by its owner.'); });
+})();
+</script>
+</body>
+</html>
