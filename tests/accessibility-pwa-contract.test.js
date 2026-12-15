@@ -70,7 +70,7 @@ test('reduced-motion disables custom card and sealed-letter movement', () => {
 });
 
 test('offline /install maps to install.html and service-worker cleanup is app-scoped', () => {
-  assert.match(sw, /anon-shell-v20-32/);
+  assert.match(sw, /anon-shell-v20-33/);
   assert.match(sw, /love-studio-templates\.js/);
   assert.match(sw, /k\.indexOf\('anon-shell-'\) === 0 && k !== CACHE/);
   assert.ok(sw.includes(String.raw`/^\/install\/?$/`));

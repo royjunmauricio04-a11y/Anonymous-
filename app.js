@@ -940,7 +940,7 @@
   }
   function enterHome() {
     tab('home');
-    return restoreMessageRoute().then(function (restored) { if (!restored) maybeStartTour(); return restored; });
+    return restoreMessageRoute();
   }
   function tab(t, fromPop) {
     clearDetailBackground();
@@ -2929,60 +2929,6 @@
   $('human').onclick = function () { askConsent(mySummary()); };
   $('tixrefresh').onclick = refreshTix;
   newChat();
-
-
-  /* ---------- first-time guide ---------- */
-  var TOUR_KEY = 'anon-tour-v1', tourIndex = 0, tourTarget = null, tourReturnFocus = null;
-  var TOUR_STEPS = [
-    { icon: '♪', title: 'A song can say it for you', body: 'Share a note with a song, without showing recipients who sent it. This quick tour covers the essentials; you can explore everything else at your own pace.', target: '#home' },
-    { icon: '✎', title: 'Choose where your note goes', body: 'Tap Send a song. A public post appears on Browse; a message sent through someone’s personal link goes only to their private Inbox. Check the destination before sending.', target: '#home [data-go="submit"]' },
-    { icon: '♫', title: 'Find the right song', body: 'Search by song or artist, choose a result, then play its 30-second preview. Add your note and review it before you send.', target: '#home [data-go="submit"]' },
-    { icon: '◉', title: 'Browse public notes', body: 'Browse is the public feed. Open a post to read it, play the song preview, or leave a reaction. Keep personal details out of anything you post publicly.', target: '#home .home-tile[data-go="browse"]' },
-    { icon: '▣', title: 'Create your own private Inbox', body: 'When you’re ready, open Profile and tap “Claim your link.” Your profile gives you a shareable personal link, and Inbox appears in navigation after you claim it.', target: '#home #inboxHomeTile' },
-    { icon: '✓', title: 'You’re ready to begin', body: 'Start with a public note or open a personal link to send privately. Posts can’t be deleted after sending, so take a moment to review your message first.', target: '#home' }
-  ];
-  function tourSeen() { try { return localStorage.getItem(TOUR_KEY) === 'done'; } catch (e) { return false; } }
-  function closeTour(markSeen) {
-    if (markSeen) { try { localStorage.setItem(TOUR_KEY, 'done'); } catch (e) {} }
-    if (tourTarget) { tourTarget.classList.remove('tour-focus'); tourTarget = null; }
-    if ($('tourOverlay')) $('tourOverlay').hidden = true;
-    document.body.classList.remove('tour-open');
-    if (tourReturnFocus && typeof tourReturnFocus.focus === 'function') tourReturnFocus.focus();
-    tourReturnFocus = null;
-  }
-  function renderTour() {
-    var step = TOUR_STEPS[tourIndex]; if (!step) return;
-    if (tourTarget) tourTarget.classList.remove('tour-focus');
-    tourTarget = document.querySelector(step.target);
-    if (tourTarget && step.target !== '#home') { tourTarget.classList.add('tour-focus'); try { tourTarget.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
-    $('tourStep').textContent = String(tourIndex + 1);
-    $('tourIcon').textContent = step.icon;
-    $('tourTitle').textContent = step.title;
-    $('tourBody').textContent = step.body;
-    $('tourBack').disabled = tourIndex === 0;
-    $('tourNext').textContent = tourIndex === TOUR_STEPS.length - 1 ? 'Finish' : 'Next';
-    $('tourProgress').setAttribute('aria-valuenow', String(tourIndex + 1));
-    $('tourProgress').innerHTML = TOUR_STEPS.map(function (_, i) { return '<i class="' + (i <= tourIndex ? 'on' : '') + '"></i>'; }).join('');
-  }
-  function openTour() {
-    if (tourSeen() || !$('tourOverlay') || $('home').hidden) return;
-    tourReturnFocus = document.activeElement;
-    tourIndex = 0; document.body.classList.add('tour-open'); $('tourOverlay').hidden = false; renderTour(); $('tourOverlay').querySelector('.tour-card').focus();
-  }
-  function maybeStartTour() { setTimeout(openTour, 450); }
-  $('tourSkip').onclick = function () { closeTour(true); };
-  $('tourBack').onclick = function () { if (tourIndex > 0) { tourIndex--; renderTour(); } };
-  $('tourNext').onclick = function () { if (tourIndex >= TOUR_STEPS.length - 1) closeTour(true); else { tourIndex++; renderTour(); } };
-  $('tourOverlay').onclick = function (e) { if (e.target === $('tourOverlay')) closeTour(true); };
-  $('tourOverlay').addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { e.preventDefault(); closeTour(true); return; }
-    if (e.key !== 'Tab') return;
-    var focusable = Array.prototype.slice.call($('tourOverlay').querySelectorAll('button:not([disabled])'));
-    if (!focusable.length) return;
-    var first = focusable[0], last = focusable[focusable.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  });
 
   /* ---------- boot ---------- */
   var h = location.hash.match(/(?:^#|&)to=([^&]+)/), redirecting = false;

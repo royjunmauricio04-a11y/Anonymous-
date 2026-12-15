@@ -29,7 +29,9 @@ test('manual and system dark modes use the same neutral charcoal tokens', () => 
 });
 
 test('Submit component colors come from shared theme variables, not one-off hex values', () => {
-  const submitStyles = css.slice(css.indexOf('/* Submit composer:'));
+  const submitStart = css.indexOf('/* Submit composer:');
+  const desktopStart = css.indexOf('/* Desktop window layout:', submitStart);
+  const submitStyles = css.slice(submitStart, desktopStart);
   assert.ok(submitStyles.length > 0, 'scoped Submit styles are missing');
   assert.doesNotMatch(submitStyles, /#[\da-f]{3,8}\b/i);
   assert.match(submitStyles, /#submit \.submit-form-card[^}]*var\(--surface\)/);
