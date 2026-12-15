@@ -2487,12 +2487,8 @@
       if (h.premium) {
         html += row('Messages from this tag', esc(h.count)) + row('Sent in the', esc(h.time_of_day));
         if (h.count > 1) html += row('First message', esc(ago(Date.parse(h.first_at))));
-      } else {
-        html += '<div class="hint-row lock"><span>Messages from this tag</span><b>&#128274;</b></div><div class="hint-row lock"><span>Time of day</span><b>&#128274;</b></div>' +
-          '<button type="button" class="btn ghost full" id="hintUp">Unlock with Premium</button>';
       }
       box.innerHTML = html; box.hidden = false;
-      if ($('hintUp')) $('hintUp').onclick = function () { tab('profile'); };
     }).catch(function () {});
   }
 
