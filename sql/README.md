@@ -27,6 +27,8 @@ Patakbuhin sa **Supabase > SQL Editor**, isang beses lang, sunod-sunod:
 20. `push-notifications.sql` — **v20: Web Push notifications**: `push_subscriptions` table na may per-account RLS. I-run kasama ng bagong `send-push` Edge Function deploy at VAPID secrets (tingnan ang README). Safe i-run ulit.
 21. `admin-storage-status.sql` — admin-only, read-only RPC para makita sa Maintenance Center ang Storage buckets, access level, file limits at bilang ng files. Kailangan ang `setup.sql` at `admin-user.sql`; hindi ito naglilista ng file names o paths. Safe i-run ulit.
 22. `admin-donation-links.sql` — admin-only save function para sa donation links, at public read-only list para maipakita sa Settings ang mga link na na-configure ng admin. Tumatanggap lamang ng HTTPS URLs. Safe i-run ulit.
+23. `love-studio-beta.sql` — hiwalay na one-time paid-beta access para sa Love Letter Studio, manual payment-reference review ng Admin, bounded code-site storage, at owner publish/unpublish. Kailangan ang `setup.sql`, `security-hardening.sql`, at `admin-donation-links.sql`. **Walang price na preset**; sarado muna ang requests hanggang magtakda ang Admin ng presyo at Donate channel. Safe i-run ulit.
+24. `love-studio-beta-hardening.sql` — admin-only ang Studio habang sarado ang beta, at hindi puwedeng gamitin muli sa parehong payment channel ang pending o approved na reference. Patakbuhin pagkatapos ng `love-studio-beta.sql`.
 
 > **v17.4:** i-run ulit din ang `love-sites.sql`, `setup.sql`, at `safety-upgrade.sql` — may bagong server-side field validation, https-only song URLs, reply caps, per-device ticket limits, at server-side view dedupe.
 

@@ -512,6 +512,41 @@
   /* =====================================================================
      Controls
      ===================================================================== */
+  function loadLoveStudioBetaAdmin(g) {
+    rpcA('admin_love_studio_beta_get').then(function (data) {
+      if (g !== gen || !$('loveStudioBetaAdmin')) return;
+      data = data || {}; var offer = data.offer || {}, pending = Array.isArray(data.pending) ? data.pending : [], access = Array.isArray(data.access) ? data.access : [];
+      var block = $('loveStudioBetaAdmin');
+      block.innerHTML = '<h3>Love Letter Studio · paid beta</h3><p class="sub">Set the one-time PHP price after deciding it. Opening the beta requires at least one configured Donate payment link. Payments are verified manually; opening a link never grants access.</p>' +
+        '<label for="lsBetaPrice">One-time beta price (PHP)</label><input id="lsBetaPrice" type="number" min="0.01" max="999999" step="0.01" value="' + esc(offer.price || '') + '" placeholder="Set the price you choose">' +
+        '<div class="a-switch-row" style="margin-top:12px"><div><b>Beta access for paid users</b><p class="sub" style="margin:0">' + (offer.enabled ? 'Open; eligible accounts can request access.' : 'Closed; the Studio is available only to the admin.') + '</p></div><button class="a-switch" role="switch" aria-checked="' + (!!offer.enabled) + '" aria-label="Open paid Studio beta" id="lsBetaEnabled"></button></div>' +
+        '<div class="a-acts"><button class="a-btn pri" id="lsBetaSave">Save beta settings</button></div>' +
+        '<h3 style="margin-top:18px">Pending payment reviews <span class="a-tag">' + pending.length + '</span></h3>' +
+        (pending.length ? '<div class="a-list">' + pending.map(function (r) {
+          return '<div class="a-row"><div class="a-row-h"><b>@' + esc(r.username || 'unknown') + '</b><span class="a-meta">' + esc(r.channel) + ' · PHP ' + esc(r.expected_amount) + '</span></div><p class="a-text">Reference: <code>' + esc(r.payment_reference) + '</code></p><div class="a-meta">Submitted ' + esc(new Date(r.submitted_at).toLocaleString()) + '</div><div class="a-acts"><button class="a-btn pri" data-ls-beta-id="' + esc(r.id) + '" data-ls-beta-decision="approve">Verify &amp; approve</button><button class="a-btn danger" data-ls-beta-id="' + esc(r.id) + '" data-ls-beta-decision="reject">Reject</button></div></div>';
+        }).join('') + '</div>' : '<p class="a-meta">No requests are waiting for review.</p>') +
+        '<details style="margin-top:12px"><summary style="cursor:pointer">Approved accounts (' + access.length + ' shown)</summary>' +
+        (access.length ? '<div class="a-list" style="margin-top:10px">' + access.map(function (a) { return '<div class="a-row"><b>@' + esc(a.username || 'unknown') + '</b><div class="a-meta">Access granted ' + esc(new Date(a.granted_at).toLocaleString()) + '</div></div>'; }).join('') + '</div>' : '<p class="a-meta">No accounts have been approved yet.</p>') + '</details>';
+      var enabled = !!offer.enabled;
+      $('lsBetaEnabled').onclick = function () { enabled = !enabled; $('lsBetaEnabled').setAttribute('aria-checked', String(enabled)); };
+      $('lsBetaSave').onclick = function () {
+        var button = $('lsBetaSave'); button.disabled = true;
+        rpcA('admin_love_studio_beta_set', { p_price: $('lsBetaPrice').value.trim(), p_enabled: enabled }).then(function () { toast('Studio beta settings saved.'); loadLoveStudioBetaAdmin(g); }).catch(function (e) { aErr(e); }).then(function () { if ($('lsBetaSave')) $('lsBetaSave').disabled = false; });
+      };
+      [].forEach.call(block.querySelectorAll('[data-ls-beta-id]'), function (button) {
+        button.onclick = function () {
+          var decision = button.dataset.lsBetaDecision;
+          if (decision === 'approve' && !confirm('Approve only after you have independently verified the payment reference and amount. Continue?')) return;
+          if (decision === 'reject' && !confirm('Reject this Studio beta access request?')) return;
+          button.disabled = true;
+          rpcA('admin_review_love_studio_beta_request', { p_request_id: button.dataset.lsBetaId, p_decision: decision }).then(function () { toast(decision === 'approve' ? 'Payment verified and Studio access approved.' : 'Request rejected.'); loadLoveStudioBetaAdmin(g); }).catch(function (e) { button.disabled = false; aErr(e); });
+        };
+      });
+    }).catch(function (e) {
+      if (g !== gen || !$('loveStudioBetaAdmin')) return;
+      $('loveStudioBetaAdmin').innerHTML = '<h3>Love Letter Studio · paid beta</h3><p class="sub">Could not load beta controls. Run the Love Studio beta SQL migration after the admin audit setup, then refresh.</p><p class="a-meta">' + esc(dbHint(e)) + '</p>';
+    });
+  }
   function vControls() {
     var g = gen;
     Promise.all([
@@ -533,6 +568,8 @@
         '<div class="a-grid2"><div><label for="donPaypal">PayPal link</label><input id="donPaypal" type="url" maxlength="500" placeholder="https://" value="' + esc(s.donate_paypal_url || '') + '"></div><div><label for="donCustomLabel">Other provider name</label><input id="donCustomLabel" maxlength="40" placeholder="For example, bank transfer" value="' + esc(s.donate_custom_label || '') + '"></div></div>' +
         '<label for="donCustomUrl">Other provider link</label><input id="donCustomUrl" type="url" maxlength="500" placeholder="https://" value="' + esc(s.donate_custom_url || '') + '">' +
         '<div class="a-acts"><button class="a-btn pri" id="donSave">Save donation links</button></div></div>';
+
+      html += '<div class="a-block" id="loveStudioBetaAdmin"><h3>Love Letter Studio · paid beta</h3><p class="sub">Loading beta settings and payment reviews…</p></div>';
 
       html += '<div class="a-block"><div class="a-switch-row"><div><h3>Maintenance mode</h3><p class="sub" style="margin:0">' + (mt ? 'On: visitors see the maintenance screen.' : 'Off: the app is open to everyone.') + '</p></div>' +
         '<button class="a-switch warn" role="switch" aria-checked="' + mt + '" aria-label="Maintenance mode" id="mtSw"></button></div>' +
@@ -569,6 +606,7 @@
 
       var again = function () { keepScroll(function () { return refreshCurrent(); }); };
       loadPremiumAdmin(g);
+      loadLoveStudioBetaAdmin(g);
       $('donSave').onclick = function () {
         var links = {
           p_gcash_url: $('donGcash').value.trim(), p_maya_url: $('donMaya').value.trim(),

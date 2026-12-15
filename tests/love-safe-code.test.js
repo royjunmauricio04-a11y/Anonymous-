@@ -83,3 +83,25 @@ test('latest canvas-first Studio saves code per page and recipient rendering kee
   assert.ok(published.indexOf('src="love-safe-code.js"') < published.indexOf('src="love-recipient-document.js"'));
   assert.match(published, /recipient-code-frame/);
 });
+
+test('full imported websites receive CSP before project code and stay in an opaque-origin iframe', () => {
+  const { helper, rootElement } = sandboxHelper();
+  const source = '<!doctype html><html><script>window.parentSecret="no"</script><head><title>Site</title></head><body></body></html>';
+  const frame = helper.mountWebsite(rootElement, source);
+  assert.ok(frame);
+  assert.equal(frame.attrs.sandbox, 'allow-scripts');
+  assert.doesNotMatch(frame.attrs.sandbox, /allow-same-origin|allow-top-navigation/);
+  assert.equal(frame.attrs.referrerpolicy, 'no-referrer');
+  assert.ok(frame.srcdoc.indexOf('Content-Security-Policy') < frame.srcdoc.indexOf('window.parentSecret'));
+  assert.match(frame.srcdoc, /connect-src 'none'/);
+  assert.match(frame.srcdoc, /frame-src 'none'/);
+  assert.match(frame.srcdoc, /form-action 'none'/);
+  assert.match(frame.srcdoc, /<title>Site<\/title>/);
+});
+
+test('website payload size is bounded independently from the legacy letter snippet cap', () => {
+  const { helper } = sandboxHelper();
+  assert.equal(helper.clean('<p>' + 'x'.repeat(20001) + '</p>'), '');
+  assert.equal(helper.cleanWebsite('x'.repeat(helper.MAX_WEBSITE_LENGTH)).length, helper.MAX_WEBSITE_LENGTH);
+  assert.equal(helper.cleanWebsite('x'.repeat(helper.MAX_WEBSITE_LENGTH + 1)), '');
+});
