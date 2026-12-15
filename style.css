@@ -296,20 +296,6 @@ body.lp #sText::placeholder{color:#6b6b74!important;-webkit-text-fill-color:#6b6
   color:var(--muted);font-size:1.5rem;line-height:1;cursor:pointer
 }
 .support-body{padding:14px 18px calc(24px + env(safe-area-inset-bottom,0px));overflow-y:auto;flex:1}
-.tour-overlay{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;padding:18px;background:rgba(16,12,20,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
-.tour-overlay[hidden]{display:none!important}
-.tour-card{width:min(100%,460px);padding:24px 20px calc(20px + env(safe-area-inset-bottom,0px));border:1px solid var(--border);border-radius:24px;background:var(--bg);box-shadow:0 20px 60px rgba(0,0,0,.28);animation:tourUp .28s ease}
-@keyframes tourUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-.tour-kicker{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em}.tour-kicker b{color:var(--accent)}.tour-step-label{font-weight:600;letter-spacing:.02em;text-transform:none}
-.tour-skip{border:0;background:none;color:var(--muted);font:inherit;font-size:.84rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px}.tour-skip:focus-visible,.tour-actions button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.tour-icon{width:58px;height:58px;display:grid;place-items:center;margin:18px 0 12px;border-radius:18px;background:var(--grad);color:#fff;font-size:2rem;box-shadow:0 10px 24px -10px var(--glow-pink)}
-.tour-card h2{margin:0;font-size:1.5rem;line-height:1.15}.tour-card p{min-height:4.5em;margin:10px 0 16px;color:var(--muted);font-size:.96rem;line-height:1.55}
-.tour-progress{display:flex;gap:6px;margin:0 0 18px}.tour-progress i{height:5px;flex:1;border-radius:99px;background:var(--border);transition:background .2s ease}.tour-progress i.on{background:var(--accent)}
-.tour-actions{display:flex;gap:10px}.tour-actions button{flex:1;min-height:48px;margin:0}.tour-actions .ghost{color:var(--text)}
-body.tour-open{overflow:hidden}.tour-focus{position:relative;z-index:71!important;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 34%,transparent),0 12px 28px rgba(229,51,75,.22)!important;border-radius:16px}
-@media (max-width:380px){.tour-overlay{padding:10px}.tour-card{padding:20px 16px calc(16px + env(safe-area-inset-bottom,0px))}.tour-card h2{font-size:1.35rem}.tour-card p{min-height:0}}
-@media (prefers-reduced-motion:reduce){.tour-card,.tour-progress i{animation:none;transition:none}}
-
 /* nicer picked song card (matches screenshot style) */
 .pick{
   display:flex;gap:12px;align-items:center;
@@ -2439,4 +2425,68 @@ body.message-view-bg .foot .link,body.message-view-bg .foot .fine{color:var(--ca
   #submit .submit-form-card{padding:16px}
   #submit .submit-steps li{padding:8px 3px}
   #submit .submit-steps li span:last-child{font-size:.73rem}
+}
+
+/* Desktop window layout: expand the app shell without changing phone widths. */
+@media (min-width:900px){
+  body:not(.lp) main{max-width:1180px;padding:18px 40px calc(var(--navh) + 64px + env(safe-area-inset-bottom,0px))}
+  body:not(.lp) .tabs{width:min(820px,calc(100% - 64px));bottom:calc(20px + env(safe-area-inset-bottom,0px));padding:8px}
+  body:not(.lp) .tabs button{height:60px;font-size:.74rem}
+  body:not(.lp) #home{max-width:1000px;margin-inline:auto}
+  body:not(.lp) #submit{max-width:820px;margin-inline:auto}
+  body:not(.lp) #browse,body:not(.lp) #mybox,body:not(.lp) #history{max-width:1100px;margin-inline:auto}
+  body:not(.lp) #profile{max-width:1000px;margin-inline:auto}
+  body:not(.lp) #settings,body:not(.lp) #customWrap{max-width:820px;margin-inline:auto}
+  body:not(.lp) #gate,body:not(.lp) #maint{max-width:640px;margin-inline:auto}
+  body:not(.lp) #detail{max-width:860px;margin-inline:auto}
+  body:not(.lp) #feed,body:not(.lp) #mine,body:not(.lp) #hlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px}
+  body:not(.lp) #feed>.empty,body:not(.lp) #mine>.empty,body:not(.lp) #hlist>.empty{grid-column:1/-1}
+  body:not(.lp) #feed .card,body:not(.lp) #mine .card,body:not(.lp) #hlist .card{margin:0}
+  body:not(.lp) #browse .bsearch,body:not(.lp) #browse .bsort,body:not(.lp) #browse .browse-guide{max-width:780px}
+  body:not(.lp) #home>.headline,body:not(.lp) #home>.sub,body:not(.lp) #home>.btn.full,body:not(.lp) #home .home-grid,body:not(.lp) #home .daily{max-width:760px}
+  body:not(.lp) #home .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:16px;max-width:1000px}
+  body:not(.lp) .foot{max-width:900px;margin-inline:auto}
+}
+@media (min-width:1440px){body:not(.lp) main{max-width:1280px;padding-inline:56px}}
+
+/* Mobile navigation refinement: clean horizontal dock, clear active state, theme-token colors. */
+@media (max-width:899px){
+  body:not(.lp) .tabs{
+    width:min(520px,calc(100% - 20px));
+    gap:4px;
+    padding:6px;
+    border:1px solid var(--border);
+    border-radius:22px;
+    background:color-mix(in srgb,var(--surface) 92%,var(--bg));
+    -webkit-backdrop-filter:blur(18px) saturate(1.25);
+    backdrop-filter:blur(18px) saturate(1.25);
+    box-shadow:0 12px 28px -16px color-mix(in srgb,var(--text) 30%,transparent),inset 0 1px 0 color-mix(in srgb,var(--bg) 78%,transparent)
+  }
+  body:not(.lp) .tabs button{
+    height:60px;
+    gap:4px;
+    padding:4px 2px;
+    border-radius:15px;
+    color:var(--muted);
+    font-size:.64rem;
+    font-weight:700;
+    letter-spacing:-.015em
+  }
+  body:not(.lp) .tabs button[data-t="submit"]:not([aria-selected="true"]){
+    color:var(--accent);
+    background:color-mix(in srgb,var(--accent) 9%,var(--surface))
+  }
+  body:not(.lp) .tabs button[aria-selected="true"]{
+    color:var(--bg);
+    background:var(--text);
+    border-radius:15px;
+    box-shadow:0 4px 10px -6px color-mix(in srgb,var(--text) 42%,transparent)
+  }
+  body:not(.lp) .tabs button[aria-selected="true"] svg{filter:none}
+  body:not(.lp) .tabs .tl{font-size:inherit;font-weight:inherit;white-space:nowrap}
+}
+@media (max-width:359px){
+  body:not(.lp) .tabs{width:calc(100% - 14px);gap:2px;padding:5px;border-radius:19px}
+  body:not(.lp) .tabs button{height:58px;gap:3px;font-size:.58rem}
+  body:not(.lp) .tabs button svg{width:19px;height:19px}
 }
