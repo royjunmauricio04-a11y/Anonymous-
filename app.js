@@ -875,7 +875,8 @@
     Promise.all([fonts, loadImg(avatar)]).then(function (r) { return storyBlob(user, link, r[1]); }).then(function (blob) {
       if (!blob) throw 0;
       var file; try { file = new File([blob], 'anonymous-link-story.png', { type: 'image/png' }); } catch (e) {}
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: 'Anonymous', text: 'Open my Anonymous link: ' + link, url: link }).catch(function () {});
+      var canStoryShare = file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }));
+      if (canStoryShare) return navigator.share({ files: [file], title: 'Anonymous', text: 'Open my Anonymous link: ' + link, url: link }).catch(function () {});
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'anonymous-link-story.png';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
       toast('Image saved. Post it on your story and add your link sticker.');
@@ -2072,12 +2073,11 @@
         var l = myLink; if (!l) return;
         /* On Android/iOS, open the system share sheet directly. The old in-page
            menu was easy to cover with the fixed bottom navigation. */
-        if (navigator.share) {
-          navigator.share({ title: 'Send me a song', text: 'Send me a song anonymously', url: l }).then(function () {
-            lset('anon-shared', true); refreshProfile();
-          }).catch(function () {});
-          return;
-        }
+        /* Share the visual link card too. The Android share sheet can then offer
+           Story, My Day, Feed, and other post targets—not just chat apps. */
+        shareStory(profile.username, l, profile && profile.avatar, $('shareBtn'));
+        lset('anon-shared', true); refreshProfile();
+        return;
         var popup = $('sharePopup');
         if (!popup) {
           popup = document.createElement('div');

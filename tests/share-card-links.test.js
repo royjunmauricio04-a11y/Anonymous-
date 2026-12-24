@@ -10,6 +10,8 @@ test('shared message cards include a deep link in the Web Share payload', () => 
   assert.match(app, /text: 'Open this anonymous message: ' \+ url, url: url/);
   assert.match(app, /sharePostBlob\(blob, 'anonymous-note\.png', m\)/);
   assert.match(app, /text: 'Open my Anonymous link: ' \+ link, url: link/);
+  assert.match(app, /shareStory\(profile\.username, l, profile && profile\.avatar, \$\('shareBtn'\)\)/);
+  assert.match(app, /Story, My Day, Feed, and other post targets/);
 });
 
 test('exported long messages are resized instead of truncated with an ellipsis', () => {
