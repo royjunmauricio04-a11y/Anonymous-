@@ -744,9 +744,13 @@
       g.font = '700 ' + size + 'px ' + HAND; lines = wrapLines(g, m.text, 780);
       if (lines.length * size * 1.1 <= mh) break;
     }
+    /* Keep the complete message in the exported card. Very long text is made smaller
+       instead of being silently replaced with an ellipsis. Browse cards still use
+       the inline See more control, while the opened detail view remains full-size. */
     if (lines.length * size * 1.1 > mh) {
-      var cap = Math.max(1, Math.floor(mh / (size * 1.1)));
-      lines = lines.slice(0, cap); lines[cap - 1] = lines[cap - 1].replace(/\s*\S*$/, '') + '…';
+      size = 28;
+      g.font = '700 ' + size + 'px ' + HAND;
+      lines = wrapLines(g, m.text, 780);
     }
     g.fillStyle = '#17171A'; g.font = '700 ' + size + 'px ' + HAND;
     var used = lines.length * size * 1.1, ty = my + (mh - used) / 2;
@@ -769,6 +773,10 @@
     /* brand under the card */
     g.textAlign = 'left'; drawMask(g, W / 2 - 150, 1428, 54, '#fff', '#2B1236');
     g.fillStyle = 'rgba(255,255,255,.9)'; g.font = '800 44px ' + SANS; g.fillText('Anonymous', W / 2 - 84, 1469); g.textAlign = 'center';
+    g.fillStyle = 'rgba(255,255,255,.72)'; g.font = '500 26px ' + SANS;
+    var openLabel = 'Open: ' + location.host + (m && m.id ? '/#message=' + m.id : '');
+    if (g.measureText(openLabel).width > 900) { openLabel = 'Open this message from the shared link'; }
+    g.fillText(openLabel, W / 2, 1520);
     return new Promise(function (res) { cv.toBlob(res, 'image/png'); });
   }
   function saveShareBlob(blob, filename) {
@@ -777,11 +785,16 @@
     setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
     toast('Image saved. You can post it on your story or send it privately.');
   }
-  function sharePostBlob(blob, filename) {
+  function messageShareUrl(m) {
+    var base = location.origin + location.pathname;
+    return base + messageRouteHash(m && m.id ? m.id : '');
+  }
+  function sharePostBlob(blob, filename, m) {
     var file = null; try { file = new File([blob], filename, { type: 'image/png' }); } catch (e) {}
     var fileShare = file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }));
     if (!fileShare) { saveShareBlob(blob, filename); return Promise.resolve(); }
-    return navigator.share({ files: [file], title: 'Anonymous', text: 'Say it with a song' }).then(function () {
+    var url = messageShareUrl(m);
+    return navigator.share({ files: [file], title: 'Anonymous', text: 'Open this anonymous message: ' + url, url: url }).then(function () {
       toast('Shared successfully.');
     }).catch(function (e) {
       if (e && e.name === 'AbortError') return;
@@ -794,7 +807,7 @@
     var fonts = (document.fonts && document.fonts.load) ? Promise.all([document.fonts.load('700 80px Caveat'), document.fonts.load('800 40px "Plus Jakarta Sans"')]).catch(function () {}) : Promise.resolve();
     fonts.then(function () { return loadArt(m); }).then(function (art) { return cardBlob(m, art); }).then(function (blob) {
       if (!blob) throw 0;
-      return sharePostBlob(blob, 'anonymous-note.png');
+      return sharePostBlob(blob, 'anonymous-note.png', m);
     }).catch(function () { toast('Could not make the image. Try again.', true); })
       .then(function () { if (btn) { btn.disabled = false; btn.textContent = old; } });
   }
@@ -862,7 +875,7 @@
     Promise.all([fonts, loadImg(avatar)]).then(function (r) { return storyBlob(user, link, r[1]); }).then(function (blob) {
       if (!blob) throw 0;
       var file; try { file = new File([blob], 'anonymous-link-story.png', { type: 'image/png' }); } catch (e) {}
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: 'Anonymous' }).catch(function () {});
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: 'Anonymous', text: 'Open my Anonymous link: ' + link, url: link }).catch(function () {});
       var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'anonymous-link-story.png';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
       toast('Image saved. Post it on your story and add your link sticker.');
