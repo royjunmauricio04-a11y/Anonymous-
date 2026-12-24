@@ -16,5 +16,5 @@ test('first-run tutorial popup and its automatic trigger have been removed', () 
 });
 
 test('tutorial removal and mobile navigation refresh invalidate the cached app shell', () => {
-  assert.match(sw, /anon-shell-v20-36/);
+  assert.match(sw, /anon-shell-v20-37/);
 });

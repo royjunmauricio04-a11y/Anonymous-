@@ -1465,6 +1465,11 @@
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
   }
+  function messagePreview(m) {
+    var text = String((m && m.text) || '');
+    if (text.length <= 220) return '<p class="hand clip">' + esc(text) + '</p>';
+    return '<div class="message-copy"><p class="hand clip">' + esc(text) + '</p><button type="button" class="see-more" aria-expanded="false">See more</button></div>';
+  }
   function cardH(m, isNew) {
     // Get animation and love letter for this message
     var animClass = '';
@@ -1485,7 +1490,7 @@
         : '<div class="card-photo-wrap"><img class="card-photo" alt="Photo attached to this public post" loading="lazy" style="display:none" data-mediabucket="public-card-pics" data-mediapath="' + esc(m.image) + '"></div>';
     }
     return '<div class="card' + (isNew ? ' new' : '') + (m._inbox ? ' inbox-card' : '') + animClass + llClass + '" data-id="' + esc(m.id) + '" role="button" tabindex="0" aria-label="Open message to ' + esc(m.to) + '">' +
-      '<div class="top"><div class="thead"><span class="to">To: ' + esc(m.to) + '</span><span class="stamp' + (m.bot ? ' bot' : '') + '">' + (m.ex ? 'Sample' : m.bot ? '&#129302; Bot' : m.parent ? 'Reply' : 'From: ' + (m.fromName ? esc(m.fromName) : '???')) + '</span>' + (m.open_style ? '<span class="osbadge" title="Special open style">💌</span>' : '') + postTimeMarkup(m) + '</div><p class="hand clip">' + esc(m.text) + '</p></div>' +
+      '<div class="top"><div class="thead"><span class="to">To: ' + esc(m.to) + '</span><span class="stamp' + (m.bot ? ' bot' : '') + '">' + (m.ex ? 'Sample' : m.bot ? '&#129302; Bot' : m.parent ? 'Reply' : 'From: ' + (m.fromName ? esc(m.fromName) : '???')) + '</span>' + (m.open_style ? '<span class="osbadge" title="Special open style">💌</span>' : '') + postTimeMarkup(m) + '</div>' + messagePreview(m) + '</div>' +
       photo + '<div class="song">' + art(m.color, m.song + ' ' + m.artist) + '<span><b>' + esc(m.song) + '</b><span>' + esc(m.artist) + '</span></span>' + pbtn(m, '') + '</div>' +
       reactBar(m) + (m._inbox ? '<button type="button" class="archive-btn" data-archive="' + esc(m.id) + '">Archive</button>' : '') + '</div>';
   }
@@ -2720,6 +2725,17 @@
     }
     if (e.target.closest('.react-picker')) return;
     if (!e.target.closest('.react-main')) closeReactPicker();
+    var more = e.target.closest('.see-more');
+    if (more) {
+      e.preventDefault();
+      e.stopPropagation();
+      var copy = more.closest('.message-copy');
+      if (!copy) return;
+      var expanded = copy.classList.toggle('expanded');
+      more.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      more.textContent = expanded ? 'Show less' : 'See more';
+      return;
+    }
     if (e.target.closest('.archive-btn')) { e.preventDefault(); e.stopPropagation(); var aid=e.target.closest('.archive-btn').dataset.archive; lset('anon-archived', lget('anon-archived',[]).concat([aid]).slice(-200)); lastInbox=lastInbox.filter(function(m){return m.id!==aid}); renderInbox(); return; }
     if (e.target.closest('.play,a,.react-btn,.reacts,.react-picker,.reply-btn,.share-btn,.play-pick,.archive-btn')) return;
     var c = e.target.closest('.card[data-id]'); if (c) openD(c.dataset.id);
