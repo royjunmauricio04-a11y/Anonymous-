@@ -8,6 +8,36 @@ begin;
 alter table public.public_post_comments enable row level security;
 revoke all on table public.public_post_comments from public, anon, authenticated;
 
+-- Public posts are anonymous, but moderation still needs a private owner link.
+create table if not exists public.public_post_owners (
+  message_id uuid primary key references public.messages(id) on delete cascade,
+  owner_auth_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.public_post_owners enable row level security;
+revoke all on table public.public_post_owners from public, anon, authenticated;
+
+create or replace function public.capture_public_post_owner()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_catalog
+as $$
+begin
+  if new.delivery_type = 'public' and new.parent_id is null and auth.uid() is not null then
+    insert into public.public_post_owners (message_id, owner_auth_id)
+    values (new.id, auth.uid())
+    on conflict (message_id) do nothing;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.capture_public_post_owner() from public, anon, authenticated;
+drop trigger if exists capture_public_post_owner on public.messages;
+create trigger capture_public_post_owner
+  after insert on public.messages
+  for each row execute function public.capture_public_post_owner();
+
 drop function if exists public.list_public_post_comments(uuid);
 create or replace function public.list_public_post_comments(p_parent_message_id uuid)
 returns table (id uuid, parent_message_id uuid, body text, created_at timestamptz, can_delete boolean)
@@ -16,7 +46,9 @@ stable
 security definer
 set search_path = public, pg_catalog
 as $$
-  select c.id, c.post_id, c.body, c.created_at, c.author_auth_id = auth.uid()
+  select c.id, c.post_id, c.body, c.created_at,
+         c.author_auth_id = auth.uid()
+         or exists (select 1 from public.public_post_owners o where o.message_id = c.post_id and o.owner_auth_id = auth.uid())
     from public.public_post_comments c
    where c.post_id = p_parent_message_id
      and exists (
@@ -99,7 +131,14 @@ begin
   end if;
   delete from public.public_post_comments
    where id = p_comment_id
-     and author_auth_id = auth.uid();
+     and (
+       author_auth_id = auth.uid()
+       or exists (
+         select 1 from public.public_post_owners o
+          where o.message_id = public_post_comments.post_id
+            and o.owner_auth_id = auth.uid()
+       )
+     );
   return found;
 end;
 $$;

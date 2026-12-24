@@ -68,6 +68,9 @@ test('comment reads expose no author identity and writes are authenticated-only'
   assert.doesNotMatch(sql, /grant execute on function public\.add_public_post_comment\(uuid, text\) to anon/i);
   assert.match(sql, /create or replace function public\.delete_public_post_comment\(p_comment_id uuid\)/i);
   assert.match(sql, /author_auth_id = auth\.uid\(\)/i);
+  assert.match(sql, /create table if not exists public\.public_post_owners/i);
+  assert.match(sql, /capture_public_post_owner/i);
+  assert.match(sql, /public_post_owners o where o\.message_id = c\.post_id and o\.owner_auth_id = auth\.uid\(\)/i);
   assert.match(sql, /grant execute on function public\.delete_public_post_comment\(uuid\) to authenticated/i);
   assert.doesNotMatch(sql, /grant execute on function public\.delete_public_post_comment\(uuid\) to anon/i);
   assert.match(app, /deletePublicComment\(target\.item\.dataset\.commentId, target\.parentId\)/);
