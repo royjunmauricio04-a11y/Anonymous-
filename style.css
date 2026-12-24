@@ -2356,6 +2356,9 @@ body.lp main.lp-photo .lp-style{gap:10px}
 .comment-item:last-child{border-bottom:0}
 .comment-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:.82rem}
 .comment-meta b{color:var(--ink)}
+.comment-meta-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+.comment-delete{border:0;background:none;color:var(--muted);font:600 .7rem 'Plus Jakarta Sans',sans-serif;padding:3px 0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.comment-delete:hover,.comment-delete.held{color:var(--accent)}
 .comment-meta time{font-size:.75rem;text-align:right}
 .comment-item p{margin:6px 0 0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .comment-empty,.comment-note{margin:10px 0;color:var(--muted)}

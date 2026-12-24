@@ -41,6 +41,8 @@ test('comment claim requests return to Profile and comments render only as Anony
   assert.match(submit[0], /if \(!profile \|\| !profile\.username\) \{ showCommentClaim\(parentId\); return; \}/);
   assert.match(claimFlow[0], /pendingCommentPost = String\(parentId\);\s*tab\('profile'\);/);
   assert.match(renderer[0], /<b>Anonymous<\/b>/);
+  assert.match(renderer[0], /row\.can_delete === true/);
+  assert.match(renderer[0], /Hold to delete this comment/);
   assert.doesNotMatch(renderer[0], /profile\.username|author_auth_id|auth_id/i);
   assert.match(index, /Log out \/ switch account/);
   assert.match(index, /Public comments still appear as Anonymous/);
@@ -54,8 +56,9 @@ test('comment reads expose no author identity and writes are authenticated-only'
   const writeRpc = sql.match(/create or replace function public\.add_public_post_comment\([\s\S]*?\$\$;/i);
   assert.ok(readRpc);
   assert.ok(writeRpc);
-  assert.match(readRpc[0], /returns table \(id uuid, parent_message_id uuid, body text, created_at timestamptz\)/i);
-  assert.doesNotMatch(readRpc[0], /author_auth_id|auth\.uid\(\)/i);
+  assert.match(readRpc[0], /returns table \(id uuid, parent_message_id uuid, body text, created_at timestamptz, can_delete boolean\)/i);
+  assert.doesNotMatch(readRpc[0], /author_auth_id\s*,/i);
+  assert.match(readRpc[0], /c\.author_auth_id = auth\.uid\(\)/i);
   assert.match(readRpc[0], /c\.post_id/);
   assert.match(writeRpc[0], /returns uuid/i);
   assert.match(sql, /public\.blocked_words/);
@@ -63,8 +66,14 @@ test('comment reads expose no author identity and writes are authenticated-only'
   assert.match(sql, /grant execute on function public\.list_public_post_comments\(uuid\) to anon, authenticated/i);
   assert.match(sql, /grant execute on function public\.add_public_post_comment\(uuid, text\) to authenticated/i);
   assert.doesNotMatch(sql, /grant execute on function public\.add_public_post_comment\(uuid, text\) to anon/i);
+  assert.match(sql, /create or replace function public\.delete_public_post_comment\(p_comment_id uuid\)/i);
+  assert.match(sql, /author_auth_id = auth\.uid\(\)/i);
+  assert.match(sql, /grant execute on function public\.delete_public_post_comment\(uuid\) to authenticated/i);
+  assert.doesNotMatch(sql, /grant execute on function public\.delete_public_post_comment\(uuid\) to anon/i);
+  assert.match(app, /deletePublicComment\(target\.item\.dataset\.commentId, target\.parentId\)/);
+  assert.match(app, /commentHoldTimer = setTimeout/);
 });
 
 test('updated guest/comments UI invalidates the cached service-worker shell', () => {
-  assert.match(sw, /anon-shell-v20-37/);
+  assert.match(sw, /anon-shell-v20-38/);
 });

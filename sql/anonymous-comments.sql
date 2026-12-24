@@ -1,4 +1,5 @@
 -- Extend the existing public comments feature without replacing or deleting data.
+-- Also supports holding a comment to delete it when you are its author.
 -- Commenter identity stays server-side and is never returned by the public read RPC.
 
 begin;
@@ -7,14 +8,15 @@ begin;
 alter table public.public_post_comments enable row level security;
 revoke all on table public.public_post_comments from public, anon, authenticated;
 
+drop function if exists public.list_public_post_comments(uuid);
 create or replace function public.list_public_post_comments(p_parent_message_id uuid)
-returns table (id uuid, parent_message_id uuid, body text, created_at timestamptz)
+returns table (id uuid, parent_message_id uuid, body text, created_at timestamptz, can_delete boolean)
 language sql
 stable
 security definer
 set search_path = public, pg_catalog
 as $$
-  select c.id, c.post_id, c.body, c.created_at
+  select c.id, c.post_id, c.body, c.created_at, c.author_auth_id = auth.uid()
     from public.public_post_comments c
    where c.post_id = p_parent_message_id
      and exists (
@@ -84,5 +86,24 @@ end;
 $$;
 revoke all on function public.add_public_post_comment(uuid, text) from public, anon;
 grant execute on function public.add_public_post_comment(uuid, text) to authenticated;
+
+create or replace function public.delete_public_post_comment(p_comment_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_catalog
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'login_required' using errcode = '42501';
+  end if;
+  delete from public.public_post_comments
+   where id = p_comment_id
+     and author_auth_id = auth.uid();
+  return found;
+end;
+$$;
+revoke all on function public.delete_public_post_comment(uuid) from public, anon;
+grant execute on function public.delete_public_post_comment(uuid) to authenticated;
 
 commit;

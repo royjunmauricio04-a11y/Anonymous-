@@ -2532,7 +2532,8 @@
     $('commentCount').textContent = rows.length ? ' (' + rows.length + ')' : '';
     box.innerHTML = rows.length ? rows.map(function (row) {
       var stamp = commentTimeLabel(row.created_at);
-      return '<article class="comment-item"><div class="comment-meta"><b>Anonymous</b>' + (stamp ? '<time datetime="' + esc(row.created_at) + '">' + esc(stamp) + '</time>' : '') + '</div><p>' + esc(row.body || '') + '</p></article>';
+      var remove = row.can_delete === true ? '<button type="button" class="comment-delete" aria-label="Hold to delete this comment">Hold to delete</button>' : '';
+      return '<article class="comment-item" data-comment-id="' + esc(row.id) + '"><div class="comment-meta"><b>Anonymous</b><span class="comment-meta-actions">' + remove + (stamp ? '<time datetime="' + esc(row.created_at) + '">' + esc(stamp) + '</time>' : '') + '</span></div><p>' + esc(row.body || '') + '</p></article>';
     }).join('') : '<p class="sub comment-empty">No comments yet. Start the conversation.</p>';
   }
   function loadPublicComments(parentId) {
@@ -2572,7 +2573,7 @@
     if (REMOTE) save = rpc('add_public_post_comment', { p_message_id: parentId, p_body: body });
     else {
       var local = lget('anon-comments-' + parentId, []);
-      local.push({ id: 'l' + Date.now(), parent_message_id: parentId, body: body, created_at: new Date().toISOString() });
+      local.push({ id: 'l' + Date.now(), parent_message_id: parentId, body: body, created_at: new Date().toISOString(), can_delete: true });
       lset('anon-comments-' + parentId, local.slice(-200));
       save = Promise.resolve();
     }
@@ -2584,8 +2585,52 @@
       var raw = String(err && (err.text || err.msg) || '');
       if (/claim_required/i.test(raw)) { showCommentClaim(parentId); return; }
       if (message) { message.className = 'msg err'; message.textContent = dbHint(err); }
-    }).then(function () { if (button) button.disabled = false; });
+      }).then(function () { if (button) button.disabled = false; });
   }
+
+  function deletePublicComment(commentId, parentId) {
+    if (!commentId || !parentId) return;
+    if (!window.confirm('Delete this comment? This cannot be undone.')) return;
+    var save;
+    if (REMOTE) save = rpc('delete_public_post_comment', { p_comment_id: commentId });
+    else {
+      var local = lget('anon-comments-' + parentId, []);
+      lset('anon-comments-' + parentId, local.filter(function (row) { return String(row.id) !== String(commentId); }));
+      save = Promise.resolve(true);
+    }
+    save.then(function (ok) {
+      if (REMOTE && ok === false) throw { msg: 'That comment is no longer available or you do not own it.' };
+      toast('Comment deleted.');
+      loadPublicComments(parentId);
+    }).catch(function (err) { toast((err && err.msg) || 'Could not delete that comment.', true); });
+  }
+
+  var commentHoldTimer = null, commentHoldTarget = null;
+  function cancelCommentHold() {
+    if (commentHoldTimer) clearTimeout(commentHoldTimer);
+    commentHoldTimer = null; commentHoldTarget = null;
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var button = e.target.closest && e.target.closest('.comment-delete');
+    if (!button) return;
+    var item = button.closest('.comment-item'), section = button.closest('.comments-section');
+    if (!item || !section || !section.dataset.parent) return;
+    cancelCommentHold();
+    commentHoldTarget = { button: button, item: item, parentId: section.dataset.parent };
+    commentHoldTimer = setTimeout(function () {
+      var target = commentHoldTarget;
+      cancelCommentHold();
+      if (!target) return;
+      target.button.classList.add('held');
+      deletePublicComment(target.item.dataset.commentId, target.parentId);
+    }, 650);
+  });
+  document.addEventListener('pointerup', cancelCommentHold);
+  document.addEventListener('pointercancel', cancelCommentHold);
+  document.addEventListener('pointerleave', cancelCommentHold);
+  document.addEventListener('contextmenu', function (e) {
+    if (e.target.closest && e.target.closest('.comment-delete')) e.preventDefault();
+  });
 
   /* ---------- detail view ---------- */
   function openD(id) {
