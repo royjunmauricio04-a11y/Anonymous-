@@ -24,6 +24,9 @@ test('Premium view rendering exposes only coarse analytics metadata', () => {
   assert.match(app, /function viewMetaLabel\(m\)/);
   assert.match(app, /m\.phone_brand/);
   assert.match(app, /m\.region_hint/);
+  assert.match(app, /data-view-toggle/);
+  assert.match(app, /View details/);
+  assert.doesNotMatch(app, /view rows grouped per day/);
   assert.match(app, /never who they are/);
 });
 

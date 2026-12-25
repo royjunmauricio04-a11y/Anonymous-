@@ -843,6 +843,8 @@ body.lp main.lp-styled .res-head{opacity:.7}
 .act-row:last-child{border-bottom:0}
 .act-row b{display:block;font-size:.92rem}
 .act-row span{color:var(--muted);font-size:.8rem}
+.act-row .view-detail-toggle{display:block;padding:3px 0;font-size:.78rem;text-align:left}
+.act-row .view-detail{display:block;margin-top:4px;color:var(--text);font-size:.78rem;line-height:1.45}
 .act-ic{width:34px;height:34px;border-radius:50%;background:var(--surface);display:grid;place-items:center;flex:none;font-size:1rem}
 .act-ic.m{background:var(--accent);color:#fff}
 .pf-safety{border:1px solid var(--border);border-radius:16px;padding:14px;background:var(--bg)}

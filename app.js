@@ -2454,22 +2454,19 @@
       (busiest ? '<span class="vp-chip">busiest <b>' + esc(busiest) + '</b></span>' : '') +
       (repeatDays ? '<span class="vp-chip"><b>' + repeatDays + '</b> day' + (repeatDays === 1 ? '' : 's') + ' with repeat visits</span>' : '') +
       '</div>' : '';
-    /* view rows grouped per day (an eager visitor is visible without ever naming them) */
-    var vrows = Object.keys(perDay).map(function (k) { return perDay[k][0]; }).sort(function (a, b) { return b - a; }).map(function (first) {
-      var ts = perDay[new Date(first).toDateString()], n = ts.length;
-      var wd = new Date(first).toLocaleDateString(undefined, { weekday: 'long' });
-      var c2 = {}; ts.forEach(function (t) { var c = viewClue(t); c2[c] = (c2[c] || 0) + 1; });
-      var top = ''; Object.keys(c2).forEach(function (c) { if (!top || c2[c] > c2[top]) top = c; });
-      var detail = viewMetaLabel(viewMetaFor(first));
-      if (n === 1) return '<div class="act-row"><span class="act-ic" aria-hidden="true">&#128065;</span><div><b>Someone opened your link</b><span>' + esc(viewAt(first)) + ' &middot; ' + esc(ago(first)) + ' &middot; ' + viewClue(first) + (detail ? ' &middot; ' + esc(detail) : '') + '</span></div></div>';
-      return '<div class="act-row"><span class="act-ic" aria-hidden="true">&#128065;</span><div><b>' + n + ' views on ' + wd + '</b><span>first ' + esc(viewAt(first)) + ' (' + esc(ago(first)) + ') &middot; mostly ' + top + (detail ? ' &middot; ' + esc(detail) : '') + '</span></div></div>';
+    /* One row per view. The old daily grouping made separate viewers look like
+       one stacked entry; each row can now be opened for its own coarse clues. */
+    var vrows = viewTimes.map(function (t, i) {
+      var m = viewMeta[i] || {}, detail = viewMetaLabel(m);
+      var detailHtml = detail ? '<div class="view-detail" data-view-detail="' + i + '" hidden>' + esc(detail) + '</div>' : '<div class="view-detail" data-view-detail="' + i + '" hidden>Premium details are unavailable for this view.</div>';
+      return '<div class="act-row"><span class="act-ic" aria-hidden="true">&#128065;</span><div><b>Someone opened your link</b><span>' + esc(viewAt(t)) + ' &middot; ' + esc(ago(t)) + ' &middot; ' + viewClue(t) + '</span><button type="button" class="link view-detail-toggle" data-view-toggle="' + i + '">View details</button>' + detailHtml + '</div></div>';
     }).join('');
     var mrows = actEv.filter(function (e) { return e.k === 'msg'; }).slice(0, 20).map(function (e) {
       return '<div class="act-row"><span class="act-ic m" aria-hidden="true">&#9993;</span><div><b>New private message</b><span>' + esc(e.s) + ' &middot; ' + esc(ago(e.t)) + '</span></div></div>';
     }).join('');
     custHome();
     $('detail').innerHTML = '<button class="back" id="vBack">&larr; Back</button>' +
-      '<div class="vp-hero"><span class="vp-eye" aria-hidden="true">&#128065;</span><h2 class="hi" style="margin:12px 0 4px">Who viewed your link</h2>' +
+      '<div class="vp-hero"><span class="vp-eye" aria-hidden="true">&#128065;</span><h2 class="hi" style="margin:12px 0 4px">Link view details</h2>' +
       '<p class="sub" style="text-align:center;margin:0">' + (viewTimes.length ? '<b>' + viewTimes.length + '</b> ' + (viewTimes.length === 1 ? 'person has' : 'people have') + ' opened it recently.' : 'Nobody yet. Share your link and views will show up here.') + '</p>' + chips + '<p class="fine" style="text-align:center;margin:8px 0 0">Premium details are approximate hints, not identity or exact location.</p></div>' +
       '<div class="act">' + (vrows || '<p class="sub" style="margin:0">No views yet.</p>') + '</div>' +
       '<button class="btn full" id="vCopy" style="margin-top:14px">&#128279; Copy my link</button>' +
@@ -2482,6 +2479,14 @@
     $('vBack').onclick = function () {
       if (history.state && history.state.t === 'detail') history.back(); else tab(cur, true);
     };
+    [].forEach.call($('detail').querySelectorAll('[data-view-toggle]'), function (b) {
+      b.onclick = function () {
+        var row = $('detail').querySelector('[data-view-detail="' + b.dataset.viewToggle + '"]');
+        if (!row) return;
+        row.hidden = !row.hidden;
+        b.textContent = row.hidden ? 'View details' : 'Hide details';
+      };
+    });
     var vcb = $('vCopy');
     if (vcb) vcb.onclick = function () {
       var u = profile && profile.username; if (!u) return;
