@@ -8,7 +8,8 @@ const studio = fs.readFileSync('love-code-studio.html', 'utf8');
 const studioClient = fs.readFileSync('love-code-studio.js', 'utf8');
 
 assert(cfg.includes('OWNER_USERNAMES: ["Dreamy"]'), 'legacy owner account must remain Dreamy');
-assert(app.includes('if (!ownerBetaVisible()) { c.hidden = true; return; }'), 'Premium controls must remain hidden from public users');
+assert(!app.includes('Premium is paused for public launch'), 'Premium beta must be public for account holders');
+assert(app.includes('Start your 3-month free trial'), 'public Premium beta must advertise the one-time 3-month trial');
 assert(app.includes("rpc('is_admin', {})") && app.includes('loveStudioAdmin = ok === true'), 'Studio entry must use server-confirmed admin status');
 assert(app.includes("rpc('love_studio_beta_offer', {})") && app.includes('loveStudioAdmin || loveStudioBetaOpen'), 'non-admin Studio discovery must require the admin to explicitly open paid beta');
 assert(!app.includes("var tile = $('loveBetaTile'); if (tile) tile.hidden = false;"), 'Studio tile must not be made public by default');

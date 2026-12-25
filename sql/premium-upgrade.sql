@@ -10,8 +10,8 @@
 insert into public.settings (key, value) values
   ('premium_price',       '99'),
   ('premium_period_days', '30'),
-  ('premium_trial_days',  '3'),
-  ('premium_pay_note',    'Message us on GCash to get Premium.')
+  ('premium_trial_days',  '90'),
+  ('premium_pay_note',    'After the one-time 3-month trial, message the developer for paid Premium access via the configured payment method.')
 on conflict (key) do nothing;
 
 -- Who has Premium and when. No policies and no grants: only the functions below touch it.
@@ -52,7 +52,7 @@ begin
     'active', paid or tri,
     'source', case when paid then 'paid' when tri then 'trial' else 'none' end,
     'until', case when paid or tri then greatest(coalesce(p.premium_until, '-infinity'), coalesce(p.trial_ends_at, '-infinity')) end,
-    'trial_available', p.trial_started_at is null and days > 0,
+    'trial_available', p.trial_started_at is null and p.trial_ends_at is null and p.premium_until is null and days > 0,
     'trial_used', p.trial_started_at is not null,
     'trial_days', days,
     'price', (select value from public.settings where key = 'premium_price'),
@@ -70,7 +70,7 @@ begin
   if days < 1 then raise exception 'trial_off' using errcode = 'P0001'; end if;
   insert into public.premium (auth_id) values (auth.uid()) on conflict do nothing;
   update public.premium set trial_started_at = now(), trial_ends_at = now() + make_interval(days => days), updated_at = now()
-   where auth_id = auth.uid() and trial_started_at is null;
+   where auth_id = auth.uid() and trial_started_at is null and trial_ends_at is null and premium_until is null;
   if not found then raise exception 'trial_used' using errcode = 'P0001'; end if;
   return public.premium_status();
 end $$;

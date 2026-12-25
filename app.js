@@ -2304,21 +2304,19 @@
   }
   function paintPremium() {
     var c = $('premCard'); if (!c) return;
-    /* Premium is paused for public launch: keep the controls visible only to the owner beta account. */
-    if (!ownerBetaVisible()) { c.hidden = true; return; }
     if (!prem) { c.hidden = true; return; }
     c.hidden = false;
     var price = prem.price ? '&#8369;' + esc(prem.price) + ' / ' + esc(prem.period_days) + ' days' : '';
     if (prem.active) {
-      c.innerHTML = '<div class="prem-h"><b>Premium</b><span class="prem-tag">BETA · ' + (prem.source === 'trial' ? 'Free trial' : 'Active') + '</span></div>' +
+      c.innerHTML = '<div class="prem-h"><b>Premium</b><span class="prem-tag">BETA · ' + (prem.source === 'trial' ? '3-month free trial' : 'Active') + '</span></div>' +
         '<p class="sub" style="margin:6px 0 0">' + (prem.source === 'trial' ? 'Your trial ends ' : 'Active until ') + esc(untilTxt(prem.until)) + '. Sender hints and Premium link analytics are unlocked.</p>' +
         (prem.source === 'trial' ? '<p class="sub" style="margin:8px 0 0">To keep Premium after the trial: ' + esc(prem.pay_note || '') + (price ? ' (' + price + ')' : '') + '</p>' : '');
       return;
     }
     c.innerHTML = '<div class="prem-h"><b>Premium</b><span class="prem-tag">BETA</span>' + (price ? '<span class="prem-tag">' + price + '</span>' : '') + '</div>' +
       '<p class="sub" style="margin:6px 0 10px">No ads anywhere, extra sender hints, and link analytics showing visit time, tagged platform, phone brand, and an approximate region hint. You still never see who sent a message.</p>' +
-      (prem.trial_available ? '<button type="button" class="btn full" id="premTrial">Try free for ' + esc(prem.trial_days) + (prem.trial_days === 1 ? ' day' : ' days') + '</button>'
-        : '<p class="sub" style="margin:0">' + (prem.trial_used ? 'Your free trial has ended. ' : '') + esc(prem.pay_note || '') + '</p>');
+      (prem.trial_available ? '<button type="button" class="btn full" id="premTrial">Start your 3-month free trial</button>'
+        : '<p class="sub" style="margin:0">' + (prem.trial_used ? 'Your one-time free trial has ended. ' : '') + esc(prem.pay_note || '') + '</p>');
     var tb = $('premTrial');
     if (tb) tb.onclick = function () {
       tb.disabled = true;
