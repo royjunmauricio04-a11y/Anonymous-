@@ -33,5 +33,5 @@ test('header keeps Views on the left and Anonymous centered; theme controls rema
 });
 
 test('mobile shell cache is bumped for the guest and anonymous-comments UI', () => {
-  assert.match(sw, /anon-shell-v20-43/);
+  assert.match(sw, /anon-shell-v20-44/);
 });

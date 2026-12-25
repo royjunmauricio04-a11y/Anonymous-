@@ -100,10 +100,13 @@ as $$
     'at', q.at,
     'source', case when public._is_premium(auth.uid()) then q.source else null end,
     'phone_brand', case when public._is_premium(auth.uid()) then q.phone_brand else null end,
-    'region_hint', case when public._is_premium(auth.uid()) then q.region_hint else null end
+    'region_hint', case when public._is_premium(auth.uid()) then q.region_hint else null end,
+    'repeat_count', case when public._is_premium(auth.uid()) and q.viewer_key is not null then (
+      select count(*) from public.link_view_log x where x.owner_id = q.owner_id and x.viewer_key = q.viewer_key
+    ) else null end
   ) order by q.at desc), '[]'::json)
   from (
-    select l.at, l.source, l.phone_brand, l.region_hint
+    select l.owner_id, l.viewer_key, l.at, l.source, l.phone_brand, l.region_hint
       from public.link_view_log l
      where l.owner_id = (select u.id from public.users u where u.auth_id = auth.uid() limit 1)
      order by l.at desc

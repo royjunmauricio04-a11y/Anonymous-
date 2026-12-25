@@ -1746,14 +1746,51 @@
 
 
   /* link box + PIN nudge live on the Profile tab */
+  function platformLink(username, platform) {
+    var base = C.SITE_URL ? C.SITE_URL.replace(/\/+$/, '') + '/' : location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
+    var l = C.SHORT_LINKS ? base + encodeURIComponent(username) : base + 'send.html?to=' + encodeURIComponent(username);
+    return l + (l.indexOf('?') >= 0 ? '&' : '?') + 'ref=' + encodeURIComponent(platform || 'direct');
+  }
+  function sharePlatform(username, platform, label) {
+    var l = platformLink(username, platform);
+    if (navigator.share) {
+      navigator.share({ title: 'Send me a song', text: 'Send me a song anonymously via ' + label, url: l }).then(function () {
+        lset('anon-shared', true); refreshProfile();
+      }).catch(function () {});
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(function () { toast(label + ' link copied!'); });
+    else toast('Copy did not work on this browser.', true);
+  }
+  function sharePlatformPopup() {
+    var popup = $('sharePopup');
+    if (!popup) {
+      popup = document.createElement('div'); popup.id = 'sharePopup'; popup.className = 'share-popup';
+      document.querySelector('.pf-head').appendChild(popup);
+      var shareContent = document.createElement('div'); shareContent.className = 'share'; shareContent.id = 'share'; popup.appendChild(shareContent);
+      shareContent.innerHTML = '<p class="sub" style="margin:0 0 4px">Choose where you will share your link:</p>' +
+        '<button type="button" data-platform="tiktok">TikTok</button><button type="button" data-platform="instagram">Instagram</button><button type="button" data-platform="facebook">Facebook</button><button type="button" data-platform="messenger">Messenger</button><button type="button" data-platform="youtube">YouTube</button><button type="button" data-platform="direct">Copy direct link</button>';
+      [].forEach.call(shareContent.querySelectorAll('[data-platform]'), function (b) {
+        b.onclick = function () {
+          var p = b.dataset.platform, label = b.textContent.replace('Copy direct link', 'Direct');
+          if (p === 'facebook') { window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(platformLink(profile.username, p)), '_blank', 'noopener'); lset('anon-shared', true); refreshProfile(); }
+          else sharePlatform(profile.username, p, label);
+          popup.classList.remove('show');
+        };
+      });
+    }
+    popup.classList.toggle('show');
+    setTimeout(function () {
+      document.addEventListener('click', function closePopup(e) {
+        if (!popup.contains(e.target) && !e.target.closest('#shareBtn')) { popup.classList.remove('show'); document.removeEventListener('click', closePopup); }
+      });
+    }, 0);
+  }
   function fillLinkBox() {
     var u = profile && profile.username;
     $('who').hidden = !u || !(profile && profile.has_pin === false);   /* the box only shows the Add-a-PIN reminder now */
     if (!u) return null;
-    var base = C.SITE_URL ? C.SITE_URL.replace(/\/+$/, '') + '/' : location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
-    var l = base + 'send.html?to=' + encodeURIComponent(u);
-    if (C.SHORT_LINKS) l = base + encodeURIComponent(u);   /* NGL-style short link; needs the rewrite rule in README */
-    myLink = l;
+    myLink = platformLink(u, 'direct');
     $('pinNudge').hidden = !(profile && profile.has_pin === false);
     return u;
   }
@@ -2069,46 +2106,7 @@
     // New share button in profile head
     if ($('shareBtn')) {
       $('shareBtn').onclick = function () {
-        var l = myLink; if (!l) return;
-        /* On Android/iOS, open the system share sheet directly. The old in-page
-           menu was easy to cover with the fixed bottom navigation. */
-        if (navigator.share) {
-          navigator.share({ title: 'Send me a song', text: 'Send me a song anonymously', url: l }).then(function () {
-            lset('anon-shared', true); refreshProfile();
-          }).catch(function () {});
-          return;
-        }
-        var popup = $('sharePopup');
-        if (!popup) {
-          popup = document.createElement('div');
-          popup.id = 'sharePopup';
-          popup.className = 'share-popup';
-          document.querySelector('.pf-head').appendChild(popup);
-
-          // Move share content to popup
-          var shareContent = document.createElement('div');
-          shareContent.className = 'share';
-          shareContent.id = 'share';
-          popup.appendChild(shareContent);
-
-          // Generate share buttons
-          shareContent.innerHTML = '<a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(l) + '">Facebook</a><button id="nat">Share to IG, Messenger, more</button><button id="storyBtn">Share link as story</button>';
-          var sb2 = shareContent.querySelector('#storyBtn'); if (sb2) sb2.onclick = function () { shareStory(profile.username, l, profile && profile.avatar, sb2); };
-          var nb2 = shareContent.querySelector('#nat'); if (nb2) nb2.onclick = function () { if (navigator.share) navigator.share({ title: 'Send me a song', text: 'Send me a song anonymously', url: l }).catch(function () {}); };
-        }
-
-        // Toggle popup
-        popup.classList.toggle('show');
-
-        // Close popup when clicking outside
-        setTimeout(function () {
-          document.addEventListener('click', function closePopup(e) {
-            if (!popup.contains(e.target) && !e.target.closest('#shareBtn')) {
-              popup.classList.remove('show');
-              document.removeEventListener('click', closePopup);
-            }
-          });
-        }, 10);
+        if (profile && profile.username) sharePlatformPopup();
       };
     }
     $('cvSw').onclick = function (e) {
@@ -2363,8 +2361,7 @@
         else if (a === 'support') { openSupport(); }
         else if (a === 'link') {
           if (!profile) { tab('profile'); return; }
-          var base = C.SITE_URL ? C.SITE_URL.replace(/\/+$/, '') + '/' : location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
-          var l = C.SHORT_LINKS ? base + encodeURIComponent(profile.username) : base + 'send.html?to=' + encodeURIComponent(profile.username);
+          var l = platformLink(profile.username, 'direct');
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(function () { toast('Your link is copied. Share it!'); });
           else toast('Copy your link from the Profile tab.', true);
         }
@@ -2424,6 +2421,7 @@
     if (m.source && m.source !== 'Unknown') bits.push('via ' + m.source);
     if (m.phone_brand && m.phone_brand !== 'Unknown') bits.push(m.phone_brand);
     if (m.region_hint) bits.push(m.region_hint);
+    if (Number(m.repeat_count) > 1) bits.push('likely repeat visit (' + Number(m.repeat_count) + ' from same browser signal)');
     return bits.join(' · ');
   }
   function viewAt(t) {
@@ -2440,6 +2438,7 @@
   }
   function openViews() {
     var total = profile && profile.views != null ? Number(profile.views) : 0;
+    var detailsLocked = !(prem && prem.active);
     /* stats: this week, busiest time of day, days with repeat visits */
     var wkAgo = Date.now() - 7 * 864e5, week = viewTimes.filter(function (t) { return t > wkAgo; }).length;
     var bucket = {}, bn = 0, busiest = '';
@@ -2456,8 +2455,9 @@
        one stacked entry; each row can now be opened for its own coarse clues. */
     var vrows = viewTimes.map(function (t, i) {
       var m = viewMeta[i] || {}, detail = viewMetaLabel(m);
-      var detailHtml = detail ? '<div class="view-detail" data-view-detail="' + i + '" hidden>' + esc(detail) + '</div>' : '<div class="view-detail" data-view-detail="' + i + '" hidden>Premium details are unavailable for this view.</div>';
-      return '<div class="act-row"><span class="act-ic" aria-hidden="true">&#128065;</span><div><b>Someone opened your link</b><span>' + esc(viewAt(t)) + ' &middot; ' + esc(ago(t)) + ' &middot; ' + viewClue(t) + '</span><button type="button" class="link view-detail-toggle" data-view-toggle="' + i + '">View details</button>' + detailHtml + '</div></div>';
+      var detailHtml = detailsLocked ? '<div class="view-detail" data-view-detail="' + i + '" hidden>Premium is required to see the platform, phone brand, and region clue for this view.</div>' : (detail ? '<div class="view-detail" data-view-detail="' + i + '" hidden>' + esc(detail) + '</div>' : '<div class="view-detail" data-view-detail="' + i + '" hidden>Details are unavailable for this view.</div>');
+      var toggle = detailsLocked ? '<button type="button" class="link view-detail-toggle" data-premium-upsell="1">Unlock details with Premium</button>' : '<button type="button" class="link view-detail-toggle" data-view-toggle="' + i + '">View details</button>';
+      return '<div class="act-row"><span class="act-ic" aria-hidden="true">&#128065;</span><div><b>Someone opened your link</b><span>' + esc(viewAt(t)) + ' &middot; ' + esc(ago(t)) + ' &middot; ' + viewClue(t) + '</span>' + toggle + detailHtml + '</div></div>';
     }).join('');
     var mrows = actEv.filter(function (e) { return e.k === 'msg'; }).slice(0, 20).map(function (e) {
       return '<div class="act-row"><span class="act-ic m" aria-hidden="true">&#9993;</span><div><b>New private message</b><span>' + esc(e.s) + ' &middot; ' + esc(ago(e.t)) + '</span></div></div>';
@@ -2485,11 +2485,16 @@
         b.textContent = row.hidden ? 'View details' : 'Hide details';
       };
     });
+    [].forEach.call($('detail').querySelectorAll('[data-premium-upsell]'), function (b) {
+      b.onclick = function () {
+        tab('mybox');
+        setTimeout(function () { var c = $('premCard'); if (c) { c.hidden = false; paintPremium(); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 120);
+      };
+    });
     var vcb = $('vCopy');
     if (vcb) vcb.onclick = function () {
       var u = profile && profile.username; if (!u) return;
-      var base = C.SITE_URL ? C.SITE_URL.replace(/\/+$/, '') + '/' : location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
-      var l = C.SHORT_LINKS ? base + encodeURIComponent(u) : base + 'send.html?to=' + encodeURIComponent(u);
+      var l = platformLink(u, 'direct');
       var ok = function () { toast('Your link is copied. Share it!'); };
       var legacy = function () { try { var t = document.createElement('textarea'); t.value = l; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); } catch (e) {} };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(ok, function () { legacy(); ok(); });
@@ -2528,7 +2533,7 @@
     rpc('my_recent_views', {}).catch(function () { return []; }).then(function (vs) {
       viewMeta = (vs || []).map(function (v) {
         if (typeof v === 'string') return { at: Date.parse(v) };
-        return { at: Date.parse(v && v.at), source: v && v.source, phone_brand: v && v.phone_brand, region_hint: v && v.region_hint };
+        return { at: Date.parse(v && v.at), source: v && v.source, phone_brand: v && v.phone_brand, region_hint: v && v.region_hint, repeat_count: v && v.repeat_count };
       }).filter(function (v) { return !!v.at; }).sort(function (a, b) { return b.at - a.at; });
       viewTimes = viewMeta.map(function (v) { return v.at; });
       viewMeta.forEach(function (v) { ev.push({ t: v.at, k: 'view' }); });

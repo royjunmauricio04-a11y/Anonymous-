@@ -34,7 +34,16 @@
   function analyticsSource() {
     var s = ''; try { s = new URLSearchParams(location.search).get('ref') || ''; } catch (e) {}
     s = String(s).toLowerCase().trim();
-    return /^(tiktok|instagram|facebook|messenger|youtube|direct)$/.test(s) ? s : 'unknown';
+    if (/^(tiktok|instagram|facebook|messenger|youtube|direct)$/.test(s)) return s;
+    try {
+      var ref = String(document.referrer || '').toLowerCase();
+      if (/tiktok\.com/.test(ref)) return 'tiktok';
+      if (/instagram\.com/.test(ref)) return 'instagram';
+      if (/facebook\.com|fb\.com/.test(ref)) return 'facebook';
+      if (/messenger\.com/.test(ref)) return 'messenger';
+      if (/youtube\.com|youtu\.be/.test(ref)) return 'youtube';
+    } catch (e2) {}
+    return 'direct';
   }
   function phoneBrand() {
     var u = navigator.userAgent || '';
