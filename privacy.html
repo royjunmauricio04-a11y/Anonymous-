@@ -23,7 +23,7 @@ ul{padding-left:22px;margin-bottom:10px}
 <li><b>Unpublished Love Letter drafts:</b> drafts are stored in this browser on the device where you write them, to help recover unfinished work. They are not sent to our server until you publish. Quiz answers are not included. You can clear a draft in the editor; drafts older than 14 days are removed when the editor next checks them.</li>
 <li><b>Public Browse posts:</b> the name or nickname, message, song, reactions, and any optional photo are visible to people who visit Browse. Photos are stored in a separate private bucket and served through a short-lived link only while attached to a public post.</li>
 <li><b>Private messages and voice:</b> the song, artist, message text, and optional photo or voice attachment are private to the sender and recipient, who can obtain a short-lived (1 hour) access link. We also keep a private sender code used only for blocking and abuse prevention; it is never shown in the app.</li>
-<li><b>Link views:</b> when someone opens your personal link, we log the time only. View logs are deleted after 60 days.</li>
+<li><b>Link views:</b> when someone opens your personal link, we log the time and keep a deduplicated view record for up to 60 days. Premium owners may see an explicit platform tag (such as TikTok), a broad phone brand family, and a coarse browser locale/timezone hint. These are approximate analytics only; we do not collect raw IP addresses, GPS, exact location, phone model, device ID, or a cross-site fingerprint.</li>
 <li><b>Support tickets:</b> the text you send to the admin team, kept until resolved.</li>
 </ul>
 <h2>Support Buddy (AI chat)</h2>
@@ -31,6 +31,7 @@ ul{padding-left:22px;margin-bottom:10px}
 <h2>What we never do</h2>
 <ul>
 <li>We never show who sent an anonymous message.</li>
+<li>Premium analytics never connects a link view to the identity of an anonymous sender.</li>
 <li>We never sell your data.</li>
 <li>Admins can only read a private message if you report it.</li>
 </ul>

@@ -50,5 +50,5 @@ test('public photos render through signed media paths; direct-link media remains
 });
 
 test('service-worker shell cache version changes for the new mobile UI', () => {
-  assert.match(sw, /anon-shell-v20-39/);
+  assert.match(sw, /anon-shell-v20-41/);
 });

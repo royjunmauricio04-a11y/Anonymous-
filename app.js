@@ -2311,12 +2311,12 @@
     var price = prem.price ? '&#8369;' + esc(prem.price) + ' / ' + esc(prem.period_days) + ' days' : '';
     if (prem.active) {
       c.innerHTML = '<div class="prem-h"><b>Premium</b><span class="prem-tag">BETA · ' + (prem.source === 'trial' ? 'Free trial' : 'Active') + '</span></div>' +
-        '<p class="sub" style="margin:6px 0 0">' + (prem.source === 'trial' ? 'Your trial ends ' : 'Active until ') + esc(untilTxt(prem.until)) + '. Sender hints and your full Recent views are unlocked.</p>' +
+        '<p class="sub" style="margin:6px 0 0">' + (prem.source === 'trial' ? 'Your trial ends ' : 'Active until ') + esc(untilTxt(prem.until)) + '. Sender hints and Premium link analytics are unlocked.</p>' +
         (prem.source === 'trial' ? '<p class="sub" style="margin:8px 0 0">To keep Premium after the trial: ' + esc(prem.pay_note || '') + (price ? ' (' + price + ')' : '') + '</p>' : '');
       return;
     }
     c.innerHTML = '<div class="prem-h"><b>Premium</b><span class="prem-tag">BETA</span>' + (price ? '<span class="prem-tag">' + price + '</span>' : '') + '</div>' +
-      '<p class="sub" style="margin:6px 0 10px">No ads anywhere, extra sender hints on private messages (how many came from the same sender, when they were sent) and your full Recent views. You still never see who it is.</p>' +
+      '<p class="sub" style="margin:6px 0 10px">No ads anywhere, extra sender hints, and link analytics showing visit time, tagged platform, phone brand, and an approximate region hint. You still never see who sent a message.</p>' +
       (prem.trial_available ? '<button type="button" class="btn full" id="premTrial">Try free for ' + esc(prem.trial_days) + (prem.trial_days === 1 ? ' day' : ' days') + '</button>'
         : '<p class="sub" style="margin:0">' + (prem.trial_used ? 'Your free trial has ended. ' : '') + esc(prem.pay_note || '') + '</p>');
     var tb = $('premTrial');
@@ -2405,7 +2405,7 @@
     bindAds($('homeAd'));
   }
 
-  var viewTimes = [], actEv = [];
+  var viewTimes = [], viewMeta = [], actEv = [];
   /* ---------- Views page (NGL-style): one button on Profile, a page of its own ---------- */
   function viewClue(t) {                    /* an honest clue: only WHEN they opened it, never who */
     var h = new Date(t).getHours();
@@ -2415,6 +2415,21 @@
     if (h < 18) return 'in the afternoon';
     if (h < 22) return 'in the evening';
     return 'late at night';
+  }
+  function viewMetaFor(t) {
+    for (var i = 0; i < viewMeta.length; i++) if (viewMeta[i].at === t) return viewMeta[i];
+    return null;
+  }
+  function viewMetaLabel(m) {
+    if (!m) return '';
+    var bits = [];
+    if (m.source && m.source !== 'Unknown') bits.push('via ' + m.source);
+    if (m.phone_brand && m.phone_brand !== 'Unknown') bits.push(m.phone_brand);
+    if (m.region_hint) bits.push(m.region_hint);
+    return bits.join(' · ');
+  }
+  function viewAt(t) {
+    try { return new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return new Date(t).toLocaleString(); }
   }
   function renderViews() {                  /* updates the topbar badge, and the page too while it is really open */
     var n = viewTimes.length, b = $('voTopN');
@@ -2445,8 +2460,9 @@
       var wd = new Date(first).toLocaleDateString(undefined, { weekday: 'long' });
       var c2 = {}; ts.forEach(function (t) { var c = viewClue(t); c2[c] = (c2[c] || 0) + 1; });
       var top = ''; Object.keys(c2).forEach(function (c) { if (!top || c2[c] > c2[top]) top = c; });
-      if (n === 1) return '<div class="act-row"><span class="act-ic" aria-hidden="true">&#128065;</span><div><b>Someone opened your link</b><span>' + esc(ago(first)) + ' &middot; ' + viewClue(first) + '</span></div></div>';
-      return '<div class="act-row"><span class="act-ic" aria-hidden="true">&#128065;</span><div><b>' + n + ' views on ' + wd + '</b><span>first ' + esc(ago(first)) + ' &middot; mostly ' + top + '</span></div></div>';
+      var detail = viewMetaLabel(viewMetaFor(first));
+      if (n === 1) return '<div class="act-row"><span class="act-ic" aria-hidden="true">&#128065;</span><div><b>Someone opened your link</b><span>' + esc(viewAt(first)) + ' &middot; ' + esc(ago(first)) + ' &middot; ' + viewClue(first) + (detail ? ' &middot; ' + esc(detail) : '') + '</span></div></div>';
+      return '<div class="act-row"><span class="act-ic" aria-hidden="true">&#128065;</span><div><b>' + n + ' views on ' + wd + '</b><span>first ' + esc(viewAt(first)) + ' (' + esc(ago(first)) + ') &middot; mostly ' + top + (detail ? ' &middot; ' + esc(detail) : '') + '</span></div></div>';
     }).join('');
     var mrows = actEv.filter(function (e) { return e.k === 'msg'; }).slice(0, 20).map(function (e) {
       return '<div class="act-row"><span class="act-ic m" aria-hidden="true">&#9993;</span><div><b>New private message</b><span>' + esc(e.s) + ' &middot; ' + esc(ago(e.t)) + '</span></div></div>';
@@ -2454,12 +2470,12 @@
     custHome();
     $('detail').innerHTML = '<button class="back" id="vBack">&larr; Back</button>' +
       '<div class="vp-hero"><span class="vp-eye" aria-hidden="true">&#128065;</span><h2 class="hi" style="margin:12px 0 4px">Who viewed your link</h2>' +
-      '<p class="sub" style="text-align:center;margin:0">' + (viewTimes.length ? '<b>' + viewTimes.length + '</b> ' + (viewTimes.length === 1 ? 'person has' : 'people have') + ' opened it recently.' : 'Nobody yet. Share your link and views will show up here.') + '</p>' + chips + '</div>' +
+      '<p class="sub" style="text-align:center;margin:0">' + (viewTimes.length ? '<b>' + viewTimes.length + '</b> ' + (viewTimes.length === 1 ? 'person has' : 'people have') + ' opened it recently.' : 'Nobody yet. Share your link and views will show up here.') + '</p>' + chips + '<p class="fine" style="text-align:center;margin:8px 0 0">Premium details are approximate hints, not identity or exact location.</p></div>' +
       '<div class="act">' + (vrows || '<p class="sub" style="margin:0">No views yet.</p>') + '</div>' +
       '<button class="btn full" id="vCopy" style="margin-top:14px">&#128279; Copy my link</button>' +
       (mrows ? '<h3 class="pf-h" style="margin:18px 0 8px">New messages</h3><div class="act">' + mrows + '</div>' : '') +
       (prem && !prem.active && total > viewTimes.length ? '<div class="prem" style="margin-top:14px"><div class="prem-h"><span class="prem-tag">&#128274; Premium</span></div><p class="sub" style="margin:10px 0 0">' + (total - viewTimes.length) + ' older views are hidden. Premium unlocks your full view history.</p></div>' : '') +
-      '<p class="sub safety-note" style="text-align:center;margin:14px 0 0">Views stay anonymous. You see when they visited, never who they are.</p>';
+      '<p class="sub safety-note" style="text-align:center;margin:14px 0 0">Views stay anonymous. You see coarse visit details, never who they are.</p>';
     SECS.forEach(function (x) { $(x).hidden = true; });
     try { if (!(history.state && history.state.t === 'detail')) history.pushState({ t: 'detail' }, ''); } catch (e) {}
     $('tabs').hidden = true; $('detail').hidden = false; window.scrollTo(0, 0);
@@ -2507,8 +2523,12 @@
     if (!REMOTE) return;
     var ev = msgs.filter(function (m) { return m.t; }).map(function (m) { return { t: m.t, k: 'msg', s: m.song, a: m.artist }; });
     rpc('my_recent_views', {}).catch(function () { return []; }).then(function (vs) {
-      viewTimes = (vs || []).map(function (v) { return Date.parse(v); }).filter(Boolean).sort(function (a, b) { return b - a; });
-      (vs || []).forEach(function (v) { var t = Date.parse(v); if (t) ev.push({ t: t, k: 'view' }); });
+      viewMeta = (vs || []).map(function (v) {
+        if (typeof v === 'string') return { at: Date.parse(v) };
+        return { at: Date.parse(v && v.at), source: v && v.source, phone_brand: v && v.phone_brand, region_hint: v && v.region_hint };
+      }).filter(function (v) { return !!v.at; }).sort(function (a, b) { return b.at - a.at; });
+      viewTimes = viewMeta.map(function (v) { return v.at; });
+      viewMeta.forEach(function (v) { ev.push({ t: v.at, k: 'view' }); });
       ev.sort(function (a, b) { return b.t - a.t; });
       actEv = ev;
       renderViews();

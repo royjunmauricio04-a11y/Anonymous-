@@ -29,6 +29,30 @@
   function lset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   /* v17.4: anonymous device key para sa server-side view dedupe */
   function deviceKey() { var k = 'anon-device-key', v = ''; try { v = localStorage.getItem(k) || ''; } catch (e) {} if (!v) { v = Math.random().toString(36).slice(2) + String(Date.now()); try { localStorage.setItem(k, v); } catch (e) {} } return v; }
+  /* Premium analytics stays coarse: explicit ref tags, brand family only, and a
+     locale/timezone hint. Never send a raw user-agent, model, IP, or GPS value. */
+  function analyticsSource() {
+    var s = ''; try { s = new URLSearchParams(location.search).get('ref') || ''; } catch (e) {}
+    s = String(s).toLowerCase().trim();
+    return /^(tiktok|instagram|facebook|messenger|youtube|direct)$/.test(s) ? s : 'unknown';
+  }
+  function phoneBrand() {
+    var u = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/i.test(u)) return 'apple';
+    if (/SM-|Samsung|SAMSUNG/i.test(u)) return 'samsung';
+    if (/Xiaomi|Redmi|POCO/i.test(u)) return 'xiaomi';
+    if (/OPPO/i.test(u)) return 'oppo';
+    if (/vivo/i.test(u)) return 'vivo';
+    if (/Huawei|HUAWEI/i.test(u)) return 'huawei';
+    if (/Pixel/i.test(u)) return 'google';
+    return 'unknown';
+  }
+  function regionHint() {
+    var lang = '', tz = '';
+    try { lang = navigator.language || ''; } catch (e) {}
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    return [lang, tz].filter(Boolean).join(' · ').slice(0, 80);
+  }
   var curId = 'sLoad', pageStyle = null;
   /* the owner's background goes on whichever screen is showing (form, sent, ...) and off the others */
   function paint() {
@@ -505,7 +529,13 @@
     var day = new Date().toISOString().slice(0, 10);
     if (lget(vk, '') !== day) {
       lset(vk, day);
-      rpc('record_link_view', { p_username: to, p_viewer_key: deviceKey() }).catch(function () {});
+      rpc('record_link_view', {
+        p_username: to,
+        p_viewer_key: deviceKey(),
+        p_source: analyticsSource(),
+        p_phone_brand: phoneBrand(),
+        p_region_hint: regionHint()
+      }).catch(function () {});
     }
   } catch (e) {}
 
