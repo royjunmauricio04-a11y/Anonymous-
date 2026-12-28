@@ -12,7 +12,7 @@
   var $ = function (i) { return document.getElementById(i); };
   var LS = 'anon-msgs', US = 'anon-user', SENT = 'anon-sent';
   var SECS = ['gate', 'maint', 'home', 'submit', 'browse', 'mybox', 'profile', 'history', 'settings', 'detail'];
-  var cache = {}, cur = 'submit', pick = null, last = [], tmr, seen = {}, feedReady = false;
+  var cache = {}, cur = 'submit', pick = null, last = [], tmr, seen = {}, feedReady = false, recSeq = 0, trendCache = {};
   var SEGMENTMODE = 'on';
   var SEGMENT_MAX = 300;
   var CAT = [
@@ -1102,7 +1102,7 @@
   /* ---------- song search ---------- */
   /* iTunes search: normal request first, JSONP as a backup if the browser blocks it */
   function itunes(term, limit, country) {
-    var url = 'https://itunes.apple.com/search?media=music&entity=song&country=' + (country || 'PH') + '&limit=' + limit + '&term=' + encodeURIComponent(term);
+    var url = 'https://itunes.apple.com/search?media=music&entity=song&country=' + (country || chartCountry()) + '&limit=' + limit + '&term=' + encodeURIComponent(term);
     return fetch(url).then(function (r) { return r.json(); }).catch(function () {
       return new Promise(function (res, rej) {
         var cb = 'it' + Date.now() + Math.floor(Math.random() * 1e4), el = document.createElement('script');
@@ -1113,6 +1113,27 @@
         el.src = url + '&callback=' + cb; document.head.appendChild(el);
       });
     });
+  }
+  /* Recommendations use coarse browser locale/timezone only; no GPS, IP or exact location is collected. */
+  function chartCountry() {
+    var lang = (navigator.language || '').replace('_', '-'), m = lang.match(/-([A-Za-z]{2}|[0-9]{3})$/);
+    var tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
+    var tzCountry = { 'asia/manila': 'PH', 'asia/tokyo': 'JP', 'asia/seoul': 'KR', 'asia/singapore': 'SG', 'asia/kuala_lumpur': 'MY', 'asia/jakarta': 'ID', 'asia/bangkok': 'TH', 'europe/london': 'GB', 'europe/paris': 'FR', 'europe/berlin': 'DE', 'america/new_york': 'US', 'america/los_angeles': 'US', 'america/toronto': 'CA', 'australia/sydney': 'AU' };
+    var code = m && m[1] && /^[A-Za-z]{2}$/.test(m[1]) ? m[1].toUpperCase() : tzCountry[tz];
+    return code || 'PH';
+  }
+  function chartCountryName(code) {
+    try { return new Intl.DisplayNames([navigator.language || 'en'], { type: 'region' }).of(code) || code; } catch (e) { return code; }
+  }
+  function trendingSongs(country) {
+    if (trendCache[country]) return trendCache[country];
+    var url = 'https://rss.applemarketingtools.com/api/v2/' + country.toLowerCase() + '/music/most-played/100/songs.json';
+    trendCache[country] = fetch(url).then(function (r) { if (!r.ok) throw new Error('chart'); return r.json(); }).then(function (d) {
+      return (d.feed && d.feed.results || []).map(function (x) { return { t: x.name, a: x.artistName, c: x.artworkUrl100, p: '' }; });
+    }).then(function (rs) { if (!rs.length) throw new Error('empty chart'); return rs; }).catch(function (e) {
+      delete trendCache[country]; throw e;
+    });
+    return trendCache[country];
   }
 
   var ARTC = lget('anon-art', {}), artTried = {}, artBusy = false;
@@ -1146,9 +1167,9 @@
       });
     })();
   }
-  function draw(items, raw, isRec) {
+  function draw(items, raw, isRec, recLabel) {
     last = items;
-    var head = isRec ? '<div class="res-head">Recommended for you</div>' : '';
+    var head = isRec ? '<div class="res-head">' + esc(recLabel || 'Recommended for you') + '</div>' : '';
     var free = raw ? '<button data-free="1">' + art('#999') + '<span><b>Use "' + esc(raw) + '"</b><span>Not listed? Add it as typed</span></span></button>' : '';
     $('res').innerHTML = head + items.map(function (s, i) {
       return '<div class="song-result"><button type="button" class="song-result-pick" data-i="' + i + '">' + art(s.c, s.t + ' ' + s.a) + '<span><b>' + esc(s.t) + '</b><span>' + esc(s.a) + '</span></span></button><button type="button" class="song-result-preview play-pick" data-preview-i="' + i + '" aria-label="Preview ' + esc(s.t) + '">' + I_PLAY + '</button></div>';
@@ -1172,7 +1193,12 @@
     }).catch(function () { go(''); }).then(function () { button.disabled = false; });
   }
   function showRecs() {
-    draw(CAT.map(function (s) { return { t: s[0], a: s[1], c: s[2] }; }), '', true);
+    var country = chartCountry(), label = 'Trending in ' + chartCountryName(country), seq = ++recSeq;
+    draw(CAT.map(function (s) { return { t: s[0], a: s[1], c: s[2] }; }), '', true, label);
+    trendingSongs(country).then(function (rs) {
+      if (seq !== recSeq || $('q').value.trim() || pick) return;
+      draw(rs, '', true, label);
+    }).catch(function () {});
   }
   $('q').onfocus = function () {
     if (!$('q').value.trim() && !pick) showRecs();
@@ -1180,6 +1206,7 @@
   $('q').oninput = function () {
     var raw = $('q').value.trim(), v = norm(raw);
     clearTimeout(tmr);
+    recSeq++;
     if (!v) { showRecs(); return; }
     draw(CAT.filter(function (s) { return norm(s[0] + ' ' + s[1]).indexOf(v) > -1; }).map(function (s) { return { t: s[0], a: s[1], c: s[2] }; }), raw);
     tmr = setTimeout(function () {
