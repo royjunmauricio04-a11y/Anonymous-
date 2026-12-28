@@ -1149,6 +1149,20 @@
     if (dur) dur.textContent = fmtSec(seg.end - seg.start) + ' selected';
     var track = $('pickTrack');
     if (track) { track.style.setProperty('--seg-left', (seg.start / seg.duration * 100) + '%'); track.style.setProperty('--seg-right', (100 - seg.end / seg.duration * 100) + '%'); }
+    var head = document.querySelector('.segment-playhead');
+    if (head && au && Number.isFinite(au.currentTime)) head.style.left = Math.max(0, Math.min(100, au.currentTime / seg.duration * 100)) + '%';
+  }
+  function liveSeekSegment(which) {
+    if (!pick || !au || !pb || !pb.classList.contains('play-pick')) return;
+    var seg = normalizePickSegment(), now = Number(au.currentTime) || seg.start;
+    au._segmentEnd = seg.end;
+    /* Keep the preview audible while dragging. If the playhead is outside the new range,
+       restart at the adjusted start instead of requiring another Play tap. */
+    if (which === 'start' || now < seg.start || now >= seg.end - .03) {
+      try { au.currentTime = seg.start; } catch (e) {}
+    }
+    au.play().catch(function () {});
+    paintSegmentUI();
   }
   function bindSegmentUI() {
     var a = $('pickStart'), b = $('pickEnd');
@@ -1159,6 +1173,7 @@
       else pick[5] = Math.max(Number(b.value), seg.start + .5);
       normalizePickSegment(); paintSegmentUI();
       if (au && !au.paused) au._segmentEnd = pick[5];
+      liveSeekSegment(which);
     };
     a.oninput = function () { update('start'); };
     b.oninput = function () { update('end'); };
@@ -2992,7 +3007,10 @@
     }
   };
   au.onended = function () { au._segmentEnd = null; rst(); };
-  au.ontimeupdate = function () { if (au._segmentEnd != null && au.currentTime >= au._segmentEnd - .03) { au.pause(); au.currentTime = au._segmentEnd; au._segmentEnd = null; rst(); } };
+  au.ontimeupdate = function () {
+    if (pick && pb && pb.classList.contains('play-pick')) paintSegmentUI();
+    if (au._segmentEnd != null && au.currentTime >= au._segmentEnd - .03) { au.pause(); au.currentTime = au._segmentEnd; au._segmentEnd = null; rst(); }
+  };
   au.onerror = function () { if (pb && pb.dataset) { delete pb.dataset.src; } rst(); };
   /* iOS Safari: the first play() must happen inside a real tap or it is blocked.
      One silent blip on the very first touch unlocks audio for all previews. */

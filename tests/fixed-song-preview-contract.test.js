@@ -16,4 +16,7 @@ test('song picker presents a 30-second waveform with an editable range', () => {
   assert.match(app, /aria-label="Preview end time"/);
   assert.match(css, /\.fixed-preview \.segment-range\{display:block\}/);
   assert.match(css, /\.fixed-preview \.segment-selected\{inset:0/);
+  assert.match(app, /liveSeekSegment/);
+  assert.match(app, /au\.play\(\)\.catch/);
+  assert.match(app, /if \(pick && pb && pb\.classList\.contains\('play-pick'\)\) paintSegmentUI\(\);/);
 });
