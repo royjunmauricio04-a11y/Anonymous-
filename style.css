@@ -2499,3 +2499,47 @@ body.message-view-bg .foot .link,body.message-view-bg .foot .fine{color:var(--ca
   body:not(.lp) .tabs button{height:58px;gap:3px;font-size:.58rem}
   body:not(.lp) .tabs button svg{width:19px;height:19px}
 }
+
+/* Responsive polish: fluid gutters, stable safe-area offsets, and calmer page changes. */
+html,body{overflow-x:clip}
+body:not(.lp) main{width:100%;padding-inline:clamp(14px,4.8vw,40px)}
+body:not(.lp) .topbar{margin-inline:calc(-1 * clamp(14px,4.8vw,40px));padding-inline:clamp(14px,4.8vw,40px)}
+body:not(.lp) #detail,body:not(.lp) #customWrap{width:100%;min-width:0}
+img,svg,video{max-width:100%}
+.support-overlay{padding:0 max(0px,env(safe-area-inset-left)) max(0px,env(safe-area-inset-bottom)) max(0px,env(safe-area-inset-right))}
+.support-sheet{width:min(100%,560px);max-height:min(90svh,760px);padding-bottom:env(safe-area-inset-bottom)}
+.support-body{padding-inline:clamp(14px,4.8vw,24px)}
+.share-popup{width:min(480px,calc(100% - max(24px,env(safe-area-inset-left) + env(safe-area-inset-right) + 24px)))}
+.pf-stats{min-width:0}
+.pf-stats>div{min-width:0}
+.pf-stats span{overflow-wrap:anywhere}
+.inbox-tools{flex-wrap:wrap}
+.inbox-filters{min-width:0;overflow-x:auto;scrollbar-width:none}
+.inbox-filters::-webkit-scrollbar{display:none}
+main>section:not([hidden]),main>#detail:not([hidden]){animation:sectionReveal .22s cubic-bezier(.2,.75,.25,1) both}
+@keyframes sectionReveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:420px){
+  .pf-stats b{font-size:clamp(1.05rem,6vw,1.35rem)}
+  .pf-stats span{font-size:.7rem;line-height:1.2}
+  .pf-link-row{gap:6px}
+  .pf-link-row .btn{flex:1 1 auto;padding-inline:12px}
+  #submit .submit-form-card{padding-inline:clamp(14px,4vw,18px)}
+  .act-row{align-items:flex-start}
+  .act-row>div{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:359px){
+  body:not(.lp) main{padding-inline:14px}
+  body:not(.lp) .topbar{margin-inline:-14px;padding-inline:14px}
+  .tabs .tl{font-size:.56rem}
+  .support-fab{right:12px}
+}
+@media(min-width:900px){
+  body:not(.lp) main{width:min(100%,1280px)}
+  body:not(.lp) .topbar{margin-inline:-40px;padding-inline:40px}
+}
+@media(min-width:1440px){
+  body:not(.lp) .topbar{margin-inline:-56px;padding-inline:56px}
+}
+@media(prefers-reduced-motion:reduce){
+  main>section:not([hidden]),main>#detail:not([hidden]){animation:none}
+}

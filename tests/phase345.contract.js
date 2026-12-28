@@ -13,5 +13,5 @@ assert(app.includes('Too many attempts right now') && app.includes('draft is sti
 assert(app.includes('song-result-preview') && app.includes('previewSearchSong'), 'pre-selection song preview is missing');
 assert(app.includes('Drag either handle to choose any part'), 'editable song range guidance is missing');
 assert(require('fs').readFileSync('style.css', 'utf8').includes('.fixed-preview .segment-range{display:block}'), 'song range handles are not visible');
-assert(sw.includes('anon-shell-v20-45') && sw.includes("'./love-safe-code.js'"), 'service worker cache/helper was not updated');
+assert(sw.includes('anon-shell-v20-46') && sw.includes("'./love-safe-code.js'"), 'service worker cache/helper was not updated');
 console.log('phase345 contract: 8/8 passed');
