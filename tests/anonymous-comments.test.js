@@ -78,5 +78,5 @@ test('comment reads expose no author identity and writes are authenticated-only'
 });
 
 test('updated guest/comments UI invalidates the cached service-worker shell', () => {
-  assert.match(sw, /anon-shell-v20-47/);
+  assert.match(sw, /anon-shell-v20-48/);
 });

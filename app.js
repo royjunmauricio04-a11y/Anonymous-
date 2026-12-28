@@ -1199,7 +1199,12 @@
   });
   $('res').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.previewI != null) { previewSearchSong(last[+b.dataset.previewI], b); return; }
+    if (b.dataset.previewI != null) {
+      e.preventDefault(); e.stopPropagation();
+      $('res').hidden = false;
+      previewSearchSong(last[+b.dataset.previewI], b);
+      return;
+    }
     if (b.dataset.free) { var t = $('q').value.trim().split(' - '); pick = initPick(t[0], t[1] || 'Unknown artist', '#999', ''); }
     else { var o = last[+b.dataset.i]; pick = initPick(o.t, o.a, o.c, o.p || ''); }
     $('res').hidden = true; $('q').value = ''; $('q').hidden = true;
