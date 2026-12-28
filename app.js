@@ -12,7 +12,7 @@
   var $ = function (i) { return document.getElementById(i); };
   var LS = 'anon-msgs', US = 'anon-user', SENT = 'anon-sent';
   var SECS = ['gate', 'maint', 'home', 'submit', 'browse', 'mybox', 'profile', 'history', 'settings', 'detail'];
-  var cache = {}, cur = 'submit', pick = null, last = [], tmr, seen = {}, feedReady = false, recSeq = 0, trendCache = {};
+  var cache = {}, cur = 'submit', pick = null, last = [], tmr, seen = {}, feedReady = false, recSeq = 0, trendCache = {}, recCategory = 'trending';
   var SEGMENTMODE = 'on';
   var SEGMENT_MAX = 300;
   var CAT = [
@@ -41,6 +41,14 @@
     ["Yellow", "Coldplay", "#D9B441"],
     ["Photograph", "Ed Sheeran", "#5E6B73"]
   ];
+  var DISCOVERY = {
+    trending: { label: 'Trending', term: '' },
+    love: { label: 'Love songs', term: 'love songs' },
+    opm: { label: 'OPM / Filipino', term: 'Filipino OPM' },
+    chill: { label: 'Chill', term: 'chill music' },
+    heartbreak: { label: 'Heartbreak', term: 'sad heartbreak songs' },
+    throwback: { label: 'Throwback', term: '2000s hits' }
+  };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function norm(s) { return String(s).trim().toLowerCase(); }
@@ -1135,6 +1143,17 @@
     });
     return trendCache[country];
   }
+  function discoverySongs(category, country) {
+    if (category === 'trending') return trendingSongs(country);
+    var key = category + ':' + country;
+    if (trendCache[key]) return trendCache[key];
+    trendCache[key] = itunes(DISCOVERY[category].term, 50, country).then(function (d) {
+      return (d.results || []).map(function (x) { return { t: x.trackName, a: x.artistName, c: x.artworkUrl100, p: x.previewUrl || '' }; });
+    }).then(function (rs) { if (!rs.length) throw new Error('empty discovery feed'); return rs; }).catch(function (e) {
+      delete trendCache[key]; throw e;
+    });
+    return trendCache[key];
+  }
 
   var ARTC = lget('anon-art', {}), artTried = {}, artBusy = false;
   function art(c, q) {
@@ -1169,7 +1188,7 @@
   }
   function draw(items, raw, isRec, recLabel) {
     last = items;
-    var head = isRec ? '<div class="res-head">' + esc(recLabel || 'Recommended for you') + '</div>' : '';
+    var head = isRec ? '<div class="res-head"><span>' + esc(recLabel || 'Recommended for you') + '</span><div class="res-filters" role="tablist" aria-label="Song ideas">' + Object.keys(DISCOVERY).map(function (k) { return '<button type="button" data-rec="' + k + '" role="tab" aria-selected="' + (k === recCategory ? 'true' : 'false') + '">' + esc(DISCOVERY[k].label) + '</button>'; }).join('') + '</div></div>' : '';
     var free = raw ? '<button data-free="1">' + art('#999') + '<span><b>Use "' + esc(raw) + '"</b><span>Not listed? Add it as typed</span></span></button>' : '';
     $('res').innerHTML = head + items.map(function (s, i) {
       return '<div class="song-result"><button type="button" class="song-result-pick" data-i="' + i + '">' + art(s.c, s.t + ' ' + s.a) + '<span><b>' + esc(s.t) + '</b><span>' + esc(s.a) + '</span></span></button><button type="button" class="song-result-preview play-pick" data-preview-i="' + i + '" aria-label="Preview ' + esc(s.t) + '">' + I_PLAY + '</button></div>';
@@ -1192,10 +1211,11 @@
       go(u || '');
     }).catch(function () { go(''); }).then(function () { button.disabled = false; });
   }
-  function showRecs() {
-    var country = chartCountry(), label = 'Trending in ' + chartCountryName(country), seq = ++recSeq;
+  function showRecs(category) {
+    recCategory = category || recCategory || 'trending';
+    var country = chartCountry(), label = DISCOVERY[recCategory].label + ' in ' + chartCountryName(country), seq = ++recSeq;
     draw(CAT.map(function (s) { return { t: s[0], a: s[1], c: s[2] }; }), '', true, label);
-    trendingSongs(country).then(function (rs) {
+    discoverySongs(recCategory, country).then(function (rs) {
       if (seq !== recSeq || $('q').value.trim() || pick) return;
       draw(rs, '', true, label);
     }).catch(function () {});
@@ -1226,6 +1246,11 @@
   });
   $('res').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.rec) {
+      e.preventDefault(); e.stopPropagation();
+      showRecs(b.dataset.rec);
+      return;
+    }
     if (b.dataset.previewI != null) {
       e.preventDefault(); e.stopPropagation();
       $('res').hidden = false;

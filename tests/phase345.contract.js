@@ -14,6 +14,7 @@ assert(app.includes('song-result-preview') && app.includes('previewSearchSong'),
 assert(app.includes('e.preventDefault(); e.stopPropagation();') && app.includes("$('res').hidden = false;"), 'preview clicks must keep recommendations open');
 assert(app.includes('trendingSongs') && app.includes('music/most-played/100/songs.json'), 'country trending song recommendations are missing');
 assert(app.includes('chartCountry()') && app.includes('no GPS, IP or exact location'), 'country recommendations must use privacy-safe coarse locale data');
+assert(app.includes('love songs') && app.includes('Filipino OPM') && app.includes('2000s hits') && app.includes('data-rec='), 'song discovery categories are missing');
 assert(app.includes('Drag either handle to choose any part'), 'editable song range guidance is missing');
 assert(require('fs').readFileSync('style.css', 'utf8').includes('.fixed-preview .segment-range{display:block}'), 'song range handles are not visible');
 assert(sw.includes('anon-shell-v20-48') && sw.includes("'./love-safe-code.js'"), 'service worker cache/helper was not updated');

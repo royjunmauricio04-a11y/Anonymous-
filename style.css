@@ -317,7 +317,7 @@ body.lp #sText::placeholder{color:#6b6b74!important;-webkit-text-fill-color:#6b6
 }
 .pick .x:hover{background:var(--border)}
 /* recommendation header inside results */
-.res-head{padding:8px 12px 4px;font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.res-head{padding:8px 12px 4px;font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.res-filters{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none;text-transform:none;letter-spacing:0}.res-filters::-webkit-scrollbar{display:none}.res-filters button{flex:none;width:auto;border:1px solid var(--border);border-radius:999px;padding:5px 9px;background:var(--surface);color:var(--muted);font:600 .72rem inherit}.res-filters button[aria-selected="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
 
 /* ---------- theme toggle ---------- */
 .theme-row{display:flex;gap:6px;justify-content:center;margin:0 0 14px}
