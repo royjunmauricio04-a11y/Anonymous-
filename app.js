@@ -1151,9 +1151,25 @@
     var head = isRec ? '<div class="res-head">Recommended for you</div>' : '';
     var free = raw ? '<button data-free="1">' + art('#999') + '<span><b>Use "' + esc(raw) + '"</b><span>Not listed? Add it as typed</span></span></button>' : '';
     $('res').innerHTML = head + items.map(function (s, i) {
-      return '<button data-i="' + i + '">' + art(s.c, s.t + ' ' + s.a) + '<span><b>' + esc(s.t) + '</b><span>' + esc(s.a) + '</span></span></button>';
+      return '<div class="song-result"><button type="button" class="song-result-pick" data-i="' + i + '">' + art(s.c, s.t + ' ' + s.a) + '<span><b>' + esc(s.t) + '</b><span>' + esc(s.a) + '</span></span></button><button type="button" class="song-result-preview play-pick" data-preview-i="' + i + '" aria-label="Preview ' + esc(s.t) + '">' + I_PLAY + '</button></div>';
     }).join('') + free;
     $('res').hidden = false; hydrateArt();
+  }
+  function previewSearchSong(song, button) {
+    if (!song || !button) return;
+    if (pb === button) { au.pause(); rst(); return; }
+    if (pb) rst();
+    function go(u) {
+      if (!u) { button.innerHTML = I_PLAY; toast('No preview is available for this song.', true); return; }
+      song.p = u; pb = button; button.innerHTML = I_PAUSE; au.src = u; au.currentTime = 0; au._segmentEnd = 30;
+      au.play().catch(function () { rst(); toast('Could not play preview.', true); });
+    }
+    if (song.p && /^https:\/\//.test(song.p)) { go(song.p); return; }
+    button.disabled = true; button.innerHTML = I_SPIN;
+    itunes(song.t + ' ' + song.a, 1).then(function (d) {
+      var u = d.results && d.results[0] && d.results[0].previewUrl;
+      go(u || '');
+    }).catch(function () { go(''); }).then(function () { button.disabled = false; });
   }
   function showRecs() {
     draw(CAT.map(function (s) { return { t: s[0], a: s[1], c: s[2] }; }), '', true);
@@ -1183,6 +1199,7 @@
   });
   $('res').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.previewI != null) { previewSearchSong(last[+b.dataset.previewI], b); return; }
     if (b.dataset.free) { var t = $('q').value.trim().split(' - '); pick = initPick(t[0], t[1] || 'Unknown artist', '#999', ''); }
     else { var o = last[+b.dataset.i]; pick = initPick(o.t, o.a, o.c, o.p || ''); }
     $('res').hidden = true; $('q').value = ''; $('q').hidden = true;
@@ -1197,9 +1214,9 @@
       '<div class="pt"><b>' + esc(pick[0]) + '</b><span>' + esc(pick[1]) + '</span></div>' +
       '<button type="button" class="play-pick" id="pickPlay" aria-label="Play selected song segment">' + I_PLAY + '</button>' +
       '<button type="button" class="x" id="x" aria-label="Remove song">' + I_X + '</button></div>' +
-      '<div class="segment-picker fixed-preview" aria-label="30-second song preview"><div class="segment-head"><b>30-second preview</b><span id="pickDuration">0:30</span></div>' +
+      '<div class="segment-picker fixed-preview" aria-label="Editable song preview"><div class="segment-head"><b>Choose the part they will hear</b><span id="pickDuration">0:30</span></div><p class="segment-help">Drag either handle to choose any part of the 30-second preview.</p>' +
       '<div class="segment-track" id="pickTrack"><div class="segment-wave" aria-hidden="true">' + segWave + '</div><div class="segment-selected"></div><div class="segment-playhead" aria-hidden="true"></div>' +
-      '<input id="pickStart" class="segment-range segment-range-start" type="range" min="0" max="29.5" step="0.1" value="0" tabindex="-1" aria-hidden="true"><input id="pickEnd" class="segment-range segment-range-end" type="range" min="0.5" max="30" step="0.1" value="30" tabindex="-1" aria-hidden="true"></div>' +
+      '<input id="pickStart" class="segment-range segment-range-start" type="range" min="0" max="29.5" step="0.1" value="0" aria-label="Preview start time"><input id="pickEnd" class="segment-range segment-range-end" type="range" min="0.5" max="30" step="0.1" value="30" aria-label="Preview end time"></div>' +
       '<div class="segment-times"><span id="pickStartLabel">0:00</span><span id="pickEndLabel">0:30</span></div></div>';
     bindSegmentUI();
     $('x').onclick = function () {
@@ -1216,6 +1233,7 @@
         normalizePickSegment();
         pb = b; b.innerHTML = I_PAUSE;
         au.src = u;
+        au.currentTime = pick[4];
         au._segmentEnd = pick[5];
         au.play().then(function () { paintSegmentUI(); }).catch(function () { rst(); toast('Could not play preview.', true); });
       }
